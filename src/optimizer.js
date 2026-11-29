@@ -269,6 +269,13 @@ function saveTuned(rep) {
 
 if (require.main === module) {
   const { base, live } = loadConfigs();
+  // What-if: other order latency, e.g.  npm.cmd run optimize -- --delay 300   (default 1500 ms from config.json)
+  const di = process.argv.indexOf('--delay');
+  if (di > 0) {
+    const d = Number(process.argv[di + 1]);
+    base.executor.delayMs = d; live.executor.delayMs = d;
+    console.log(`WAS-WÄRE-WENN: Verzögerung ${d} ms statt Standard (nur Berechnung, ändert nichts am Bot)`);
+  }
   const t0 = Date.now();
   const grad = base.strategy !== 'newTokens';
   const rep = grad ? optimizeGrad(base, live) : optimize(base, live);
@@ -285,7 +292,7 @@ if (require.main === module) {
   console.log(`\nBestes Ø-Ergebnis je ${grad ? 'SOL-Stufe beim Einstieg' : 'Einstiegszeitpunkt'}:`, Object.entries(rep.byWindow).map(([w, b]) => `${w}${grad ? ' SOL' : 's'}: ${b ? b.avgPct.toFixed(2) + '% (' + b.n + ')' : '-'}`).join(' · '));
   console.log('\nParameter:', JSON.stringify(rep.best.params));
   console.log(`\nEmpfehlung: ${rep.recommended ? 'ÜBERNEHMEN' : 'nicht übernehmen'} – ${rep.reason} (${rep.runtimeMs} ms)`);
-  if (process.argv.includes('--apply')) {
+  if (process.argv.includes('--apply') && di < 0) {
     if (rep.recommended) { saveTuned(rep); console.log('→ data/tuned.json geschrieben, wird beim nächsten Start geladen.'); }
     else console.log('→ Nichts geschrieben.');
   }

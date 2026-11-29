@@ -70,5 +70,6 @@ Der Optimizer arbeitet für die aktive Strategie: Er spielt die aufgezeichneten 
   Werte aus einer älteren Strategie-Version werden ignoriert.
 - `npm.cmd run diagnose` analysiert die Trades der Strategie „ältere Tokens“: Verteilung, Alter beim Kauf, Kursverlauf direkt
   nach dem Einstieg, Merkmale der großen Verlierer und wer bei den Abstürzen verkauft hat.
+- `npm.cmd run optimize -- --delay 300` rechnet „was wäre, wenn die Order nur 0,3 s statt 1,5 s bräuchte“ (ändert nichts am Bot).
 - `npm.cmd run optimize` zeigt den Bericht inkl. bestem Ergebnis je Einstiegszeitpunkt, `npm.cmd run report` fasst die bisherigen Trades zusammen.
 - Kein Backtest garantiert zukünftige Gewinne.

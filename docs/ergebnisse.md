@@ -40,6 +40,27 @@ Nur Tokens mit bekannter Wallet-Historie, Whale-Filter (größte Wallet ≤ 15 %
 - Vermutung (noch nicht mit Daten bestätigt): Ohne Mindestalter und mit „nur bekannte Vorgeschichte“ handelt V5 direkt nach dem
   Start nur sehr junge Tokens (in V3: 30 s – 2 min → Ø −8,4 %).
 
+### Gesamtauswertung (Export des Nutzers, 29.11.2026, 27.11. 18:56 – 29.11. 17:29)
+Strategie „ältere Tokens“ (V3–V5): **796 Trades, Ø −3,9 %** pro Trade.
+| Ergebnis | Trades | Summe %-Punkte |
+|---|---|---|
+| ≤ −40 % | 73 | −5934,1 |
+| −40 bis −10 % | 241 | −3866,6 |
+| −10 bis 0 % | 147 | −725,4 |
+| 0 bis +10 % | 109 | +502,4 |
+| > +10 % | 226 | +6952,9 |
+
+- Nach Token-Alter: < 30 s −1,8 % · 30 s–2 min −4,7 % · 2–10 min −5,1 % · > 10 min −1,8 % · unbekannt −5,2 %.
+- Nach Zeit seit Bot-Start: 0–30 min **−7,2 %** · 30 min–2 h −3,7 % · 2–6 h −1,6 % · > 6 h −6,0 % (> 6 h = überwiegend V5).
+- Bekannte vs. unbekannte Wallet-Historie: −3,9 % vs −3,8 % → **kein Unterschied** (V5-Annahme widerlegt).
+- Große Verlierer vs. Rest beim Kauf: größte Wallet 12,8 vs 7,6–8,2 %, Frühkäufer 40,9 vs 24–28 %, Dev 7,4 vs 2,9–4,1 %.
+- V5 (letzte 24 h): 167 Trades, Ø −5,8 %.
+- **Optimizer (2.500 Tokens, 20 h, ~600.000 Kombinationen):** bestes Ergebnis auf allen Daten ≈ **+0,1 %** pro Trade
+  (Überanpassung), im Test-Zeitraum in allen ~60 Läufen negativ. V6-Startwerte nachgespielt: 29 Trades in 20 h, Ø −5,4 %.
+
+**Fazit:** Mit kostenlosen Daten, 1,5 s Verzögerung und ~2,6 % Kosten pro Runde findet sich keine Regel mit Gewinn.
+Offene Frage: Würde geringere Verzögerung helfen? → `npm.cmd run optimize -- --delay 300` (Was-wäre-wenn).
+
 ### V6 (ab 29.11.2026)
 Mindestalter 10 min **und** bekannte Vorgeschichte **und** Whale-Filter, 30 min Aufwärmphase nach jedem Start (nur beobachten),
 Optimizer übernimmt nur noch bei ≥ 30 Test-Trades und t ≥ 1,5. Ergebnisse folgen.
