@@ -215,20 +215,41 @@ class Bot {
     if (this.positions.has(e.mint)) return this.checkPosition(t);
     if (st.entered || t.stage === 'buying') return;
     // 2./3. Filter + Analyst: progress window and buying momentum (one entry per token)
-    const m = G.signal(st, now, g.entry);
-    if (!m) return;
+    const { m, reason } = G.check(st, now, g.entry);
+    if (!m) {
+      // tokens WITH buying pressure that a safety rule stopped -> dashboard statistics
+      if (reason !== 'range' && reason !== 'momentum' && reason !== 'entered') this.noteBlock(e.mint, reason, now);
+      return;
+    }
     // Warm-up after a start: only observe (wallet histories and momentum buffers are still incomplete)
     const warm = (g.warmupMinutes || 0) * 60000;
     if (now - this.startedAt < warm) {
+      this.noteBlock(e.mint, 'warmup', now);
       if (!this.warmLogged) { this.warmLogged = true; this.logger.log('analyst', `Aufwärmphase: in den ersten ${g.warmupMinutes} min nach dem Start wird nur beobachtet, nicht gekauft`); }
       this.touch('analyst', `Aufwärmphase – Signal ${t.symbol} nur beobachtet`, 'Aufwärmphase');
       return;
     }
+    this.noteBlock(e.mint, 'bought', now);
     st.entered = true;
     const why = G.describeSignal(st, m, g.entry);
     this.touch('analyst', `✓ ${t.symbol}: ${why}`);
     this.logger.decision('analyst', 'APPROVE', { mint: t.mint, symbol: t.symbol, reason: `Graduation-Signal: ${why}` });
     this.executeBuy(t, { mode: 'grad', reason: why });
+  }
+
+  // per token the latest decision (blocked by which rule / bought) for the dashboard: "why no trades?"
+  noteBlock(mint, reason, now) {
+    if (!this.blocks) this.blocks = new Map();
+    this.blocks.set(mint, { reason, t: now });
+  }
+  blockStats(windowMs = 3600000) {
+    const now = Date.now(), out = {};
+    if (!this.blocks) return out;
+    for (const [mint, b] of this.blocks) {
+      if (now - b.t > windowMs) { this.blocks.delete(mint); continue; }
+      out[b.reason] = (out[b.reason] || 0) + 1;
+    }
+    return out;
   }
 
   endTracking(mint, why) {
@@ -479,6 +500,7 @@ class Bot {
       cash: this.cash, equity: this.equityNow(), startCapital: this.cfg.startCapital, positionSize: this.positionSize(),
       sizing: this.cfg.executor.sizing === 'percent' ? `${this.cfg.executor.positionSizePct}% vom Guthaben` : 'fest',
       agents: this.agents, equityCurve: this.equity,
+      blockStats: this.mode === 'graduation' ? this.blockStats() : null,
       warmupLeftS: this.mode === 'graduation' ? Math.max(0, Math.round(((this.cfg.graduation.warmupMinutes || 0) * 60000 - (Date.now() - this.startedAt)) / 1000)) : 0,
       positions: [...this.positions.values()].map((p) => ({ symbol: p.symbol, mint: p.mint, costSol: p.costSol,
         pnlPct: p.netPct, trailing: p.trailing, heldS: Math.round((Date.now() - p.openedAt) / 1000) })),

@@ -43,7 +43,7 @@ button{margin-top:12px;background:var(--acc);color:#fff;border:0;border-radius:8
 <div class="card"><h2>Geschlossene Trades</h2><div style="max-height:260px;overflow:auto"><table><thead><tr><th>Token</th><th>PnL</th><th>Grund</th></tr></thead><tbody id="closed"></tbody></table></div></div>
 <div class="card"><h2>Optimizer</h2><div id="opt" class="t">-</div>
  <button id="optbtn" onclick="runOpt()">Jetzt optimieren</button></div>
-<div class="card"><h2 id="stratTitle">Strategie (aktiv)</h2><table><tbody id="strat"></tbody></table><div class="t" id="stratsub" style="margin-top:8px;font-size:12px"></div></div>
+<div class="card"><h2 id="stratTitle">Strategie (aktiv)</h2><table><tbody id="strat"></tbody></table><div class="t" id="stratsub" style="margin-top:8px;font-size:12px"></div><div id="blocks" style="margin-top:8px;font-size:13px"></div></div>
 <div class="card wide"><h2>Live-Log</h2><div id="log"></div></div>
 </main>
 <script>
@@ -59,6 +59,9 @@ function draw(pts,start){const c=$('chart'),r=devicePixelRatio||1,w=c.clientWidt
  g.lineTo(X(t1),h-B);g.lineTo(X(t0),h-B);g.closePath();g.fillStyle=gr;g.fill();
  g.fillStyle='#7d869a';g.fillText(new Date(t0).toLocaleTimeString(),L,h-4);const e=new Date(t1).toLocaleTimeString();g.fillText(e,w-g.measureText(e).width-4,h-4)}
 const LBL={minRealSol:['Einstieg ab SOL in der Kurve',' SOL'],maxRealSol:['… bis höchstens',' SOL'],lookbackSeconds:['Kaufdruck gemessen über',' s'],minNetSol:['Min. Netto-Zufluss',' SOL'],minBuyers:['Min. Käufer',''],minSells:['Min. Verkäufe (gegen Pump-Fallen)',''],maxTopBuyerShare:['Max. Anteil größter Käufer (0 = aus)',''],requireKnown:['Nur Tokens mit bekannter Vorgeschichte',''],minAgeSeconds:['Mindestalter des Tokens',' s'],maxEarlyPct:['Bundle-Filter: max. Bestand Frühkäufer (≤3 s)','% Supply'],maxDevPct:['Dev-Filter: max. Bestand des Entwicklers','% Supply'],maxTopHolderPct:['Whale-Filter: max. größte Wallet','% Supply'],maxUnknownPct:['Whale-Filter: max. unbekannte Bestände','% Supply'],exitRealSol:['Verkauf vor Migration ab',' SOL'],observeSeconds:['Einstieg nach',' s'],minScore:['Min. Score',''],minUniqueBuyers:['Min. Käufer',''],maxPriceChangePct:['Max. Δ bei Einstieg','%'],maxTop10Pct:['Max. Top-10-Holder (streng)','%'],stopLossPct:['Stop-Loss','%'],takeProfitPct:['Take-Profit','%'],trailingActivationPct:['Trailing ab','%'],trailingDistancePct:['Trailing-Abstand','%'],maxHoldMinutes:['Max. Haltezeit',' min'],stallExitSeconds:['Exit ohne Trades nach',' s']};
+const BLK={bought:'gekauft',warmup:'Aufwärmphase',unknown:'Vorgeschichte unbekannt',age:'zu jung',whale:'größte Wallet zu groß',unseen:'zu viele unbekannte Bestände',early:'Frühkäufer halten zu viel',dev:'Dev hält zu viel',sells:'zu wenige Verkäufe',topBuyer:'ein Käufer dominiert'};
+function renderBlocks(b){const el=$('blocks');if(!b){el.textContent='';return}const tot=Object.values(b).reduce((a,x)=>a+x,0);
+ el.innerHTML=tot?`<b>Letzte 60 min:</b> ${tot} Tokens mit Kaufdruck – `+Object.entries(b).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`${v}× ${BLK[k]||k}`).join(', '):'<b>Letzte 60 min:</b> noch kein Token mit ausreichendem Kaufdruck im Einstiegsbereich'}
 function renderStrategy(st){document.getElementById('stratTitle').textContent=st.mode==='graduation'?'Strategie V6 – Mindestalter + bekannte Vorgeschichte + Whale-Filter':'Strategie: neue Tokens (aktiv)';$('strat').innerHTML=Object.entries(st.params).map(([k,v])=>`<tr><td>${LBL[k][0]}</td><td>${v===true?'ja':v===false?'nein':v===0&&k!=='stopLossPct'?'aus':v+LBL[k][1]}${st.tunedKeys.includes(k)?'<span class="tuned">optimiert</span>':''}</td></tr>`).join('');
  $('stratsub').textContent=st.tunedAt?'Optimiert am '+new Date(st.tunedAt).toLocaleString():'Startwerte aus config.json (noch nicht optimiert)'}
 const row=(n,x)=>x?`<tr><td>${n}</td><td>${x.n}</td><td class="${cls(x.avgPct)}">${f(x.avgPct,2)}%</td><td>${f(x.winRate*100,0)}%</td><td class="${cls(x.solAt8pct)}">${x.solAt8pct>=0?'+':''}${f(x.solAt8pct,3)}</td></tr>`:'';
@@ -83,7 +86,7 @@ let last;async function refresh(){try{const s=await (await fetch('/api/state')).
   $('costsub').textContent=`Verbindung · ${fd.drops} Abbrüche · ${f(fd.tradesPerSec,0)} Trades/s · ≈ ${f(fd.trafficGBperHour,1)} GB/h`}
  else if(fd.source==='mock'){$('costlbl').textContent='Daten';$('cost').textContent='Mock';$('costsub').textContent='synthetisch, kostenlos'}
  else{$('costlbl').textContent='Datenkosten 24h (echt)';$('cost').textContent=f(u.cost24h,4)+' SOL';$('costsub').textContent=`PumpPortal · ${u.msgs24h} Msgs/24h · Budget ${u.budget} SOL/Tag`}
- renderStrategy(s.strategy);renderOpt(s.optimizer,s.research);
+ renderStrategy(s.strategy);renderBlocks(s.blockStats);renderOpt(s.optimizer,s.research);
  $('agents').innerHTML=Object.entries(s.agents).map(([k,a])=>`<div class="agent"><b>${k}</b><span class="s">${esc(a.state)} · ${a.count} Aktionen</span><span class="la">${esc(a.last)}</span></div>`).join('');
  $('pos').innerHTML=s.positions.map(x=>`<tr><td>${esc(x.symbol)}</td><td>${f(x.costSol)}</td><td class="${cls(x.pnlPct)}">${f(x.pnlPct,1)}%</td><td>${mmss(x.heldS)}</td><td>${x.trailing?'✓':''}</td></tr>`).join('')||'<tr><td colspan=5 class="t">keine</td></tr>';
  $('closed').innerHTML=s.closed.map(x=>`<tr><td>${esc(x.symbol)}</td><td class="${cls(x.pnl)}">${x.pnl>=0?'+':''}${f(x.pnl)} (${f(x.pnlPct,1)}%)</td><td class="t">${esc(x.reason)}</td></tr>`).join('')||'<tr><td colspan=3 class="t">noch keine</td></tr>';

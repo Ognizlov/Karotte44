@@ -61,29 +61,32 @@ function momentum(st, now, lookbackMs) {
 }
 
 // Entry: curve progress within [minRealSol, maxRealSol], strong recent buying, and (optionally) no whales.
-function signal(st, now, en) {
-  if (st.entered || st.real < en.minRealSol || st.real > en.maxRealSol) return null;
+// check() also says WHICH rule blocked a token (shown in the dashboard); signal() is the yes/no version.
+function check(st, now, en) {
+  if (st.entered) return { m: null, reason: 'entered' };
+  if (st.real < en.minRealSol || st.real > en.maxRealSol) return { m: null, reason: 'range' };
   const m = momentum(st, now, en.lookbackSeconds * 1000);
-  if (m.net < en.minNetSol || m.buyers < en.minBuyers) return null;
+  if (m.net < en.minNetSol || m.buyers < en.minBuyers) return { m: null, reason: 'momentum' };
   // only buys and no sells at all is typical for a coordinated pump right before a dump
-  if (en.minSells > 0 && m.sells < en.minSells) return null;
-  if (en.maxTopBuyerShare > 0 && m.topShare > en.maxTopBuyerShare) return null;
-  // only tokens whose wallets the bot has followed since their creation (most rugs come from unknown histories)
-  if (en.requireKnown && !st.holders) return null;
-  if (en.minAgeSeconds > 0 && ageMs(st, now) < en.minAgeSeconds * 1000) return null;
+  if (en.minSells > 0 && m.sells < en.minSells) return { m: null, reason: 'sells' };
+  if (en.maxTopBuyerShare > 0 && m.topShare > en.maxTopBuyerShare) return { m: null, reason: 'topBuyer' };
+  // only tokens whose wallets the bot has followed since their creation
+  if (en.requireKnown && !st.holders) return { m: null, reason: 'unknown' };
+  if (en.minAgeSeconds > 0 && ageMs(st, now) < en.minAgeSeconds * 1000) return { m: null, reason: 'age' };
   if (en.maxTopHolderPct > 0 || en.maxUnknownPct > 0 || en.maxEarlyPct > 0 || en.maxDevPct > 0) {
     const h = holderStats(st);
-    if (!h) return null; // token not seen from creation: wallet distribution unknown -> skip (conservative)
-    if (en.maxTopHolderPct > 0 && h.topPct > en.maxTopHolderPct) return null;
-    if (en.maxUnknownPct > 0 && h.unknownPct > en.maxUnknownPct) return null;
+    if (!h) return { m: null, reason: 'unknown' }; // wallet distribution unknown -> skip (conservative)
+    if (en.maxTopHolderPct > 0 && h.topPct > en.maxTopHolderPct) return { m: null, reason: 'whale' };
+    if (en.maxUnknownPct > 0 && h.unknownPct > en.maxUnknownPct) return { m: null, reason: 'unseen' };
     // wallets that bought in the first 3 s (snipers / bundles) still holding a lot = they can dump on us
-    if (en.maxEarlyPct > 0 && (h.earlyPct === null || h.earlyPct > en.maxEarlyPct)) return null;
+    if (en.maxEarlyPct > 0 && (h.earlyPct === null || h.earlyPct > en.maxEarlyPct)) return { m: null, reason: 'early' };
     // the creator still holding a large bag can dump it at any time
-    if (en.maxDevPct > 0 && (h.devPct === null || h.devPct > en.maxDevPct)) return null;
+    if (en.maxDevPct > 0 && (h.devPct === null || h.devPct > en.maxDevPct)) return { m: null, reason: 'dev' };
     m.holders = h;
   }
-  return m;
+  return { m, reason: null };
 }
+function signal(st, now, en) { return check(st, now, en).m; }
 function describeSignal(st, m, en) {
   const h = m.holders || holderStats(st);
   return `${st.real.toFixed(1)} SOL in der Kurve, letzte ${en.lookbackSeconds}s: netto ${m.net >= 0 ? '+' : ''}${m.net.toFixed(2)} SOL, ${m.buyers} Käufer, `
@@ -184,5 +187,5 @@ function pathAfter(rec, fillDt, keepMs) {
   return { path: path.filter((p) => p[0] <= end - fillDt), endDt: end - fillDt, forced: stop < Infinity && stop <= rec.endDt };
 }
 
-module.exports = { OFFSET, isStandard, newState, ageMs, apply, holderStats, momentum, signal, describeSignal, replayState, evOf, replayEntry,
+module.exports = { OFFSET, isStandard, newState, ageMs, apply, holderStats, momentum, check, signal, describeSignal, replayState, evOf, replayEntry,
   signalRows, firstSignal, pathAfter };
