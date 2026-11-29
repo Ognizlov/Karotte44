@@ -64,3 +64,21 @@ Offene Frage: Würde geringere Verzögerung helfen? → `npm.cmd run optimize --
 ### V6 (ab 29.11.2026)
 Mindestalter 10 min **und** bekannte Vorgeschichte **und** Whale-Filter, 30 min Aufwärmphase nach jedem Start (nur beobachten),
 Optimizer übernimmt nur noch bei ≥ 30 Test-Trades und t ≥ 1,5. Ergebnisse folgen.
+
+## Andere Ansätze: Chart-Analyse bei Bitcoin (Backtest 30.11.2026)
+Echte BTC-USDT-Kerzen von OKX, Long + Short, Signal auf Schlusskurs, Ausführung zum nächsten Eröffnungskurs,
+Kosten 0,06 % (Futures) bzw. 0,10 % (Spot) pro Seite. Parameter auf den ersten 70 % gewählt, auf den letzten 30 % geprüft.
+Getestet: Trendfolge (EMA-Kreuz, 12 Einstellungen), RSI (6), Bollinger-Bänder (3), Ausbruch/Donchian (3).
+
+| Kerzen | Zeitraum | im Test profitable Einstellungen (Futures-Kosten) |
+|---|---|---|
+| 1 min | 60 Tage | 0 von 24 |
+| 5 min | 180 Tage | 0 von 24 |
+| 15 min | 1 Jahr | 0 von 24 |
+| 1 h | 2 Jahre | 9 von 24 (Trendfolge im Test +16 %, aber im Trainingszeitraum −22 % → kein verlässlicher Vorteil) |
+
+Je schneller gehandelt wird, desto schlechter: Die Gebühren pro Trade fressen die kleinen Kursbewegungen auf.
+
+## Funding-Rate (BTC-USDT-Perpetual, OKX, 26.08.–29.11.2026)
+Delta-neutral (BTC kaufen + gleich viel Perpetual short): Summe der Funding-Zahlungen +1,38 % in 95 Tagen
+→ ≈ 5,3 % pro Jahr vor Gebühren, 14 % der Zahlungen negativ. Langsam, keine schnellen Gewinne, Börsen- und Liquidationsrisiko.
