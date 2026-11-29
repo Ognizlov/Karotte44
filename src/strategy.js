@@ -178,7 +178,7 @@ function pathAfter(rec, fillMs) {
 }
 
 // Optimizer results are only valid for the strategy version they were found with.
-const STRATEGY_VERSION = 5;
+const STRATEGY_VERSION = 6;
 // config.json + optimizer overrides (data/tuned.json) -> live parameters
 function mergeConfig(base, tuned) {
   if (tuned && tuned.strategyVersion !== STRATEGY_VERSION) tuned = null;

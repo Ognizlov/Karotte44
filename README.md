@@ -9,7 +9,8 @@ Das Startkapital (2 SOL) ist Spielgeld. Kein Backtest und keine Simulation garan
 - Update: Bot beenden, `git pull`, neu starten.
 - **Selbsttest der Datenquelle:** `npm.cmd run check` (45 s) – zeigt, ob alles ankommt.
 
-Weitere Befehle: `npm.cmd run mock` (synthetische Testdaten), `npm.cmd run optimize` (Optimizer-Bericht).
+Weitere Befehle: `npm.cmd run mock` (synthetische Testdaten), `npm.cmd run optimize` (Optimizer-Bericht),
+`npm.cmd run export` (schreibt alles für eine Analyse in **eine** Datei `export.txt` – zum Schicken an Claude).
 
 ## Datenquelle: kostenlos direkt von der Solana-Blockchain (Standard)
 `src/solanafeed.js` abonniert die Logs des Pump.fun-Programms über den öffentlichen Solana-RPC
@@ -36,7 +37,7 @@ Alternative (kostenpflichtig): `"source": "pumpportal"` in `config.json` – Pum
   **Nur bekannte Vorgeschichte** (`requireKnown`, Standard an): nur Tokens, deren Wallets der Bot seit der Erstellung
   mitzählt – in 385 ausgewerteten Trades kamen 36 von 40 großen Verlusten (≤ −40 %) von Tokens mit unbekannter Vorgeschichte.
   Die Wallet-Historie bleibt 3 h erhalten und wird beim Beenden in `data/scanner.json` gespeichert.
-  **Mindestalter** (`minAgeSeconds`, Standard aus). Für Tokens, die vor dem Bot-Start entstanden sind, gilt als Alter die Laufzeit des Bots.
+  **Mindestalter** (`minAgeSeconds`, Standard 600 s). **Aufwärmphase** (`warmupMinutes`, Standard 30): nach jedem Start nur beobachten. Für Tokens, die vor dem Bot-Start entstanden sind, gilt als Alter die Laufzeit des Bots.
   **Bundle-Filter** (`maxEarlyPct`): max. Bestand der Wallets, die in den ersten 3 s gekauft haben – 0 = aus.
   **Whale-Filter:** Für Tokens, die der Bot ab ihrer Erstellung gesehen hat, zählt er die Bestände jeder Wallet mit.
   `maxTopHolderPct` (größte Wallet in % der Supply, Standard 15) und `maxUnknownPct` (Bestände aus nicht gesehenen Trades) – 0 = aus.

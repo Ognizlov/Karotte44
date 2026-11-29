@@ -56,7 +56,7 @@ class Bot {
   }
 
   start() {
-    this.logger.log('system', `Start – Version 5 (${this.mode === 'graduation' ? 'ältere Tokens: nur bekannte Vorgeschichte + Whale-Filter' : 'neue Tokens'}), Paper-Trading, Kapital ${this.cfg.startCapital} SOL (SIMULATION, kein Wallet)`);
+    this.logger.log('system', `Start – Version 6 (${this.mode === 'graduation' ? 'ältere Tokens: Mindestalter + bekannte Vorgeschichte + Whale-Filter, Aufwärmphase' : 'neue Tokens'}), Paper-Trading, Kapital ${this.cfg.startCapital} SOL (SIMULATION, kein Wallet)`);
     if (this.mode === 'graduation') this.loadScanner();
     if (this.tuned) this.logger.log('system', `Optimierte Parameter geladen: ${JSON.stringify(this.tuned.params)}`);
     if (this.staleTuned) this.logger.log('system', 'Optimierte Werte einer älteren Version ignoriert – Startwerte aus config.json gelten');
@@ -217,6 +217,13 @@ class Bot {
     // 2./3. Filter + Analyst: progress window and buying momentum (one entry per token)
     const m = G.signal(st, now, g.entry);
     if (!m) return;
+    // Warm-up after a start: only observe (wallet histories and momentum buffers are still incomplete)
+    const warm = (g.warmupMinutes || 0) * 60000;
+    if (now - this.startedAt < warm) {
+      if (!this.warmLogged) { this.warmLogged = true; this.logger.log('analyst', `Aufwärmphase: in den ersten ${g.warmupMinutes} min nach dem Start wird nur beobachtet, nicht gekauft`); }
+      this.touch('analyst', `Aufwärmphase – Signal ${t.symbol} nur beobachtet`, 'Aufwärmphase');
+      return;
+    }
     st.entered = true;
     const why = G.describeSignal(st, m, g.entry);
     this.touch('analyst', `✓ ${t.symbol}: ${why}`);
@@ -472,6 +479,7 @@ class Bot {
       cash: this.cash, equity: this.equityNow(), startCapital: this.cfg.startCapital, positionSize: this.positionSize(),
       sizing: this.cfg.executor.sizing === 'percent' ? `${this.cfg.executor.positionSizePct}% vom Guthaben` : 'fest',
       agents: this.agents, equityCurve: this.equity,
+      warmupLeftS: this.mode === 'graduation' ? Math.max(0, Math.round(((this.cfg.graduation.warmupMinutes || 0) * 60000 - (Date.now() - this.startedAt)) / 1000)) : 0,
       positions: [...this.positions.values()].map((p) => ({ symbol: p.symbol, mint: p.mint, costSol: p.costSol,
         pnlPct: p.netPct, trailing: p.trailing, heldS: Math.round((Date.now() - p.openedAt) / 1000) })),
       closed: this.closed.slice(-30).reverse(),

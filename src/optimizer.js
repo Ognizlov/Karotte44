@@ -144,11 +144,12 @@ function optimize(base, live) {
   // Many combinations are tried, so some look good by pure luck. Only accept parameters whose profit
   // also shows up clearly in the later test period they were NOT chosen on.
   const tt = res.test.t.toFixed(1);
-  const ok = res.test.n >= 10 && res.test.avgPct > 0 && res.test.t >= o.minTestT && res.all.sumPct > current.all.sumPct;
+  const minTest = o.minTestTrades || 10;
+  const ok = res.test.n >= minTest && res.test.avgPct > 0 && res.test.t >= o.minTestT && res.all.sumPct > current.all.sumPct;
   return {
     ...report, best: { params, ...res }, byWindow, recommended: ok,
     reason: ok ? `Besser als aktuell und im Test-Zeitraum deutlich profitabel (t=${tt})`
-      : res.test.n < 10 ? `Zu wenige Trades im Test-Zeitraum (${res.test.n}/10)`
+      : res.test.n < minTest ? `Zu wenige Trades im Test-Zeitraum (${res.test.n}/${minTest})`
         : res.test.avgPct <= 0 ? 'Im Test-Zeitraum nicht profitabel – Zufallstreffer'
           : res.test.t < o.minTestT ? `Im Test-Zeitraum nur knapp im Plus (t=${tt} < ${o.minTestT}) – kann Zufall sein`
             : 'Nicht besser als die aktuelle Einstellung',
@@ -175,7 +176,7 @@ function optimizeGrad(base, live) {
   // entry grid; every (token, entry rule) gives at most one entry, identical entries are simulated once
   const entries = [];
   for (const minRealSol of [25, 35, 45]) for (const lookbackSeconds of [30, 60]) for (const minNetSol of [2, 5])
-    for (const minAgeSeconds of [0, 300])                                                       // token age
+    for (const minAgeSeconds of [0, 300, 600])                                                  // token age
       for (const maxTopHolderPct of [0, 15, 10]) for (const maxEarlyPct of [0, 20]) for (const maxDevPct of [0, 6]) {
         // whale / bundle / dev filters need the wallet history anyway -> only "known history" variants then
         const filtered = maxTopHolderPct > 0 || maxEarlyPct > 0 || maxDevPct > 0;
@@ -241,11 +242,12 @@ function optimizeGrad(base, live) {
   const params = { graduation: { entry: entries[best.ei], risk: exits[best.e] } };
   const res = evalIdx(idxOf[best.ei], exits[best.e]);
   const tt = res.test.t.toFixed(1);
-  const ok = res.test.n >= 10 && res.test.avgPct > 0 && res.test.t >= o.minTestT && res.all.sumPct > current.all.sumPct;
+  const minTest = o.minTestTrades || 10;
+  const ok = res.test.n >= minTest && res.test.avgPct > 0 && res.test.t >= o.minTestT && res.all.sumPct > current.all.sumPct;
   return {
     ...report, best: { params, ...res }, recommended: ok,
     reason: ok ? `Besser als aktuell und im Test-Zeitraum deutlich profitabel (t=${tt})`
-      : res.test.n < 10 ? `Zu wenige Trades im Test-Zeitraum (${res.test.n}/10)`
+      : res.test.n < minTest ? `Zu wenige Trades im Test-Zeitraum (${res.test.n}/${minTest})`
         : res.test.avgPct <= 0 ? 'Im Test-Zeitraum nicht profitabel – Zufallstreffer'
           : res.test.t < o.minTestT ? `Im Test-Zeitraum nur knapp im Plus (t=${tt} < ${o.minTestT}) – kann Zufall sein`
             : 'Nicht besser als die aktuelle Einstellung',

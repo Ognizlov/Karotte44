@@ -80,7 +80,8 @@
     "minTrades": 40,
     "minTradesPerHour": 5,
     "trainFraction": 0.7,
-    "minTestT": 1.0
+    "minTestT": 1.5,
+    "minTestTrades": 30
   },
   "dataCost": {
     "solPer10kMessages": 0.01,
@@ -91,6 +92,7 @@
     "maxTrackMinutes": 30,
     "inactiveMinutes": 3,
     "bufferSeconds": 120,
+    "warmupMinutes": 30,
     "entry": {
       "minRealSol": 35,
       "maxRealSol": 60,
@@ -102,7 +104,7 @@
       "requireKnown": true,
       "maxTopHolderPct": 15,
       "maxUnknownPct": 0,
-      "minAgeSeconds": 0,
+      "minAgeSeconds": 600,
       "maxEarlyPct": 0,
       "maxDevPct": 0
     },

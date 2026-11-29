@@ -1,6 +1,6 @@
 {
   "name": "pump-paper-bot",
-  "version": "1.0.0",
+  "version": "6.0.0",
   "description": "Hi GAYYS",
   "main": "index.js",
   "scripts": {
@@ -10,7 +10,8 @@
     "optimize:apply": "node src/optimizer.js --apply",
     "check": "node src/check.js",
     "report": "node src/report.js",
-    "diagnose": "node src/diagnose.js"
+    "diagnose": "node src/diagnose.js",
+    "export": "node src/export.js"
   },
   "repository": {
     "type": "git",

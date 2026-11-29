@@ -106,6 +106,25 @@ for (const [n, fn] of ageB) {
   if (a.length) console.log(`${n.padEnd(18)} ${String(a.length).padStart(4)} Trades | Ø ${f1(sum(a, (x) => x.pct) / a.length)}% | Gewinner ${Math.round(a.filter((x) => x.pct > 0).length / a.length * 100)}% | ≤-40%: ${a.filter((x) => x.pct <= -40).length}`);
 }
 
+// bot starts from log.txt ("Start – ...") -> minutes since the last start before each trade
+const starts = [];
+try {
+  for (const l of fs.readFileSync(path.join(root, 'log.txt'), 'utf8').split('\n')) if (/\[system\] INFO Start – /.test(l)) starts.push(Date.parse(l.slice(0, 24)));
+} catch {}
+if (starts.length) {
+  console.log('\n-- Nach Zeit seit dem Bot-Start --');
+  const since = (x) => { let b = null; for (const st of starts) if (st <= x.buyAt) b = st; return b === null ? null : (x.buyAt - b) / 60000; };
+  for (const [n, lo, hi] of [['0 – 30 min', 0, 30], ['30 min – 2 h', 30, 120], ['2 – 6 h', 120, 360], ['> 6 h', 360, 1e9]]) {
+    const a = A.filter((x) => { const m = since(x); return m !== null && m >= lo && m < hi; });
+    if (a.length) console.log(`${n.padEnd(18)} ${String(a.length).padStart(4)} Trades | Ø ${f1(sum(a, (x) => x.pct) / a.length)}% | Gewinner ${Math.round(a.filter((x) => x.pct > 0).length / a.length * 100)}% | ≤-40%: ${a.filter((x) => x.pct <= -40).length}`);
+  }
+}
+console.log('\n-- Mit / ohne bekannte Wallet-Historie --');
+for (const [n, fn] of [['bekannt', (x) => !!x.h], ['unbekannt', (x) => !x.h]]) {
+  const a = A.filter(fn);
+  if (a.length) console.log(`${n.padEnd(18)} ${String(a.length).padStart(4)} Trades | Ø ${f1(sum(a, (x) => x.pct) / a.length)}% | Gewinner ${Math.round(a.filter((x) => x.pct > 0).length / a.length * 100)}% | ≤-40%: ${a.filter((x) => x.pct <= -40).length}`);
+}
+
 console.log('\n-- Direkt nach dem Einstieg (Kurs) --');
 const med = (arr) => { const a = arr.filter((x) => x !== null && !Number.isNaN(x)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
 console.log(`Signal → Kauf (${delay / 1000} s Verzögerung): Median ${f1(med(A.map((x) => x.toFill)))} % | bei ${Math.round(A.filter((x) => x.toFill > 0).length / A.length * 100)} % teurer gekauft als beim Signal`);

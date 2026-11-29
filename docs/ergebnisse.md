@@ -33,6 +33,13 @@ Aus den kumulierten Zahlen (V3+V4 = 562 Trades) herausgerechnet:
   - Kursanstieg letzte 30 s: 65 % vs 98 / 95 %
 - Stop-Loss-Exits (−10 % eingestellt) realisieren wegen Verzögerung/Gaps im Schnitt −22,9 % (inkl. Rugs).
 
-### V5 (ab 28.11.2026)
-Nur Tokens mit bekannter Wallet-Historie, Whale-Filter (größte Wallet ≤ 15 %). Optimizer testet zusätzlich
-Dev-Bestand (≤ 6 %) und Frühkäufer-Bestand (≤ 20 %). Ergebnisse folgen.
+### V5 (28.–29.11.2026) – 222 Trades in 1748 min (Lauf des Nutzers)
+Nur Tokens mit bekannter Wallet-Historie, Whale-Filter (größte Wallet ≤ 15 %), Mindestalter aus.
+- Ergebnis: **−81,38 %** des Startkapitals, Gewinnquote 44 % → bei festem Einsatz 0,16 SOL ≈ **−4,6 % pro Trade** (schlechter als V4).
+- Verlauf laut Nutzer: nach jedem Start zuerst ca. −20 %, dann Erholung auf ±0, danach stetig fallend.
+- Vermutung (noch nicht mit Daten bestätigt): Ohne Mindestalter und mit „nur bekannte Vorgeschichte“ handelt V5 direkt nach dem
+  Start nur sehr junge Tokens (in V3: 30 s – 2 min → Ø −8,4 %).
+
+### V6 (ab 29.11.2026)
+Mindestalter 10 min **und** bekannte Vorgeschichte **und** Whale-Filter, 30 min Aufwärmphase nach jedem Start (nur beobachten),
+Optimizer übernimmt nur noch bei ≥ 30 Test-Trades und t ≥ 1,5. Ergebnisse folgen.
