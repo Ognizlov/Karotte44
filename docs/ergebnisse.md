@@ -90,3 +90,9 @@ Kauf zur vollen Stunde h (UTC), Verkauf nach 1–4 h; beste Uhrzeit je Coin auf 
 - Beste Uhrzeit je Coin im Test: **bei allen 19 Coins negativ** (Ø −0,08 % bis −0,32 % pro Tag).
 - Alle Coins zusammen: die stärkste Stunde im Training (22:00 UTC, Ø +0,05 % vor Kosten) war im Test negativ (−0,06 %).
   Uhrzeit-Effekte liegen bei 0,02–0,05 % pro Stunde – weit unter den Kosten von 0,12–0,20 % pro Runde.
+
+## Reicht eine Trefferquote von 60 %? (30.11.2026)
+Nötige Trefferquote, um bei Bitcoin nach 0,12 % Kosten pro Runde nicht zu verlieren (p = 0,5 + Kosten / (2 × Ø Bewegung)):
+5 min: unmöglich (> 100 %) · 15 min: 92 % · 1 h: 70 % · 4 h: 60 % · 1 Tag: 54 %.
+Tatsächlich erreicht von einfachen Richtungsregeln (Fortsetzung/Umkehr der letzten 1–24 h, 19 Coins, 190 Varianten, nächste Stunde, Testzeitraum):
+beste 52,8 %, Median 49,5 %, keine Variante ≥ 55 %.
