@@ -82,3 +82,11 @@ Je schneller gehandelt wird, desto schlechter: Die Gebühren pro Trade fressen d
 ## Funding-Rate (BTC-USDT-Perpetual, OKX, 26.08.–29.11.2026)
 Delta-neutral (BTC kaufen + gleich viel Perpetual short): Summe der Funding-Zahlungen +1,38 % in 95 Tagen
 → ≈ 5,3 % pro Jahr vor Gebühren, 14 % der Zahlungen negativ. Langsam, keine schnellen Gewinne, Börsen- und Liquidationsrisiko.
+
+## Uhrzeit-Muster (30.11.2026)
+2 Jahre Stundenkerzen (OKX) von 19 Coins (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, TRX, BNB, SUI, PEPE, SHIB, NEAR, APT, ARB, OP).
+Kauf zur vollen Stunde h (UTC), Verkauf nach 1–4 h; beste Uhrzeit je Coin auf den ersten 70 % gewählt, auf den letzten 30 % geprüft.
+- 1.824 Kombinationen. Nach Futures-Kosten (0,12 % pro Runde) im Trainingszeitraum positiv: 9 (0,5 %), im Test: 64 (3,5 %), **in beiden: 0**.
+- Beste Uhrzeit je Coin im Test: **bei allen 19 Coins negativ** (Ø −0,08 % bis −0,32 % pro Tag).
+- Alle Coins zusammen: die stärkste Stunde im Training (22:00 UTC, Ø +0,05 % vor Kosten) war im Test negativ (−0,06 %).
+  Uhrzeit-Effekte liegen bei 0,02–0,05 % pro Stunde – weit unter den Kosten von 0,12–0,20 % pro Runde.
