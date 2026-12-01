@@ -96,3 +96,19 @@ Nötige Trefferquote, um bei Bitcoin nach 0,12 % Kosten pro Runde nicht zu verli
 5 min: unmöglich (> 100 %) · 15 min: 92 % · 1 h: 70 % · 4 h: 60 % · 1 Tag: 54 %.
 Tatsächlich erreicht von einfachen Richtungsregeln (Fortsetzung/Umkehr der letzten 1–24 h, 19 Coins, 190 Varianten, nächste Stunde, Testzeitraum):
 beste 52,8 %, Median 49,5 %, keine Variante ≥ 55 %.
+
+## Langsamer Trend-Bot auf Tageskursen (01.12.2026)
+Spot, kein Hebel: Coin halten, solange der Tagesschluss über dem N-Tage-Durchschnitt liegt, sonst USDT.
+Signal am Schlusskurs, Handel zum nächsten Eröffnungskurs, 0,15 % Kosten pro Seite. OKX-Tageskurse 11.01.2018 – 01.12.2026.
+- **Alle getesteten Einstellungen (20/50/100/150/200 Tage) schlugen Kaufen & Halten** über den Gesamtzeitraum, mit kleineren Abstürzen.
+- Mischung (je 1/3 auf 50/100/150 Tage):
+
+| | Gesamt seit 2018 | Neuere 30 % (ab 04/2024, fallender Markt) |
+|---|---|---|
+| BTC Mischung | ×21,2 (41 %/Jahr), größter Absturz −45 %, schlechtestes Jahr 2022 −29 % | ×1,10 (+4 %/Jahr), Absturz −28 % |
+| BTC Kaufen & Halten | ×4,57, größter Absturz −77 % | ×0,86, Absturz −53 % |
+| ETH Mischung | ×17,5 (38 %/Jahr), größter Absturz −63 %, schlechtestes Jahr 2022 −32 % | ×1,23 (+8 %/Jahr), Absturz −29 % |
+| ETH Kaufen & Halten | ×1,42, größter Absturz −94 % | ×0,47, Absturz −68 % |
+
+Die hohen Gesamtwerte stammen vor allem aus den großen Trends 2018–2021. In Seitwärtsphasen verliert die Strategie durch Fehlsignale.
+Vergangene Ergebnisse garantieren nichts.
