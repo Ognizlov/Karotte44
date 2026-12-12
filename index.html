@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falsche Frage</title>
+<meta name="claude:search" content="Ein lustiges Partyspiel zum Handy-Weiterreichen: Alle Spieler bekommen dieselbe Frage, nur der Imposter bekommt heimlich eine andere, peinliche Frage. Danach werden die Antworten aufgedeckt, die Gruppe diskutiert und stimmt ab, wer die falsche Frage hatte. Knallgelbes Comic-Design mit Blob-Figuren, Punktestand und über 40 Fragenpaaren. Ähnlich wie Imposter-, Spyfall- oder Werwolf-Spiele.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffd23f,#1b1730);
+--card:light-dark(#fffaf0,#2a2447);
+--ink:light-dark(#1d1a14,#fff6dc);
+--soft:light-dark(#5c5240,#c9bfe6);
+--hot:#ff3d6e;--sea:#16b3a5;--line:light-dark(#1d1a14,#0d0b18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1,h2,.big{font-family:"Luckiest Guy",Impact,sans-serif;font-weight:400;line-height:1.05;letter-spacing:.5px;margin:0}
+h1{font-size:clamp(40px,11vw,60px);color:var(--ink)}
+h2{font-size:clamp(28px,7vw,40px);margin-bottom:8px}
+p{margin:.4em 0}
+.sub{color:var(--soft);font-weight:700}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:20px;box-shadow:6px 6px 0 var(--line);margin:18px 0}
+button,input{font:inherit}
+button{cursor:pointer;border:3px solid var(--line);border-radius:16px;min-height:52px;padding:10px 20px;font-weight:900;font-size:18px;background:var(--hot);color:#fff;box-shadow:4px 4px 0 var(--line);transition:transform .08s}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+button.alt{background:var(--card);color:var(--ink)}
+button.sea{background:var(--sea)}
+button.wide{width:100%}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:4px solid var(--sea);outline-offset:3px}
+input{width:100%;font-size:18px;padding:12px 14px;border:3px solid var(--line);border-radius:14px;background:light-dark(#fff,#191530);color:var(--ink);min-height:52px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 180px}
+ul{list-style:none;padding:0;margin:12px 0 0}
+.chip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 8px 8px 16px;border:3px solid var(--line);border-radius:14px;margin-bottom:8px;font-weight:800;background:light-dark(#fff,#211c3b)}
+.chip button{min-height:44px;width:44px;padding:0;font-size:22px;box-shadow:none;background:transparent;color:var(--ink);border-color:transparent}
+.hero{display:block;width:100%;height:auto;max-height:42vh;margin:6px 0 4px}
+.q{font-size:clamp(24px,6vw,32px);font-weight:900;line-height:1.2;margin:10px 0 16px}
+.tag{display:inline-block;background:var(--ink);color:var(--bg);font-weight:900;font-size:14px;border-radius:99px;padding:3px 12px}
+.ans{display:grid;gap:10px;margin-top:12px}
+.ans div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:3px dashed light-dark(#e3d8bf,#433b68);padding:8px 2px}
+.ans b{font-size:16px;color:var(--soft)}
+.ans span{font-size:22px;font-weight:900;text-align:end;overflow-wrap:anywhere}
+.vote{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.vote button{background:var(--card);color:var(--ink)}
+.vote button[aria-pressed=true]{background:var(--hot);color:#fff}
+.score div{display:flex;justify-content:space-between;font-weight:800;padding:6px 0;border-bottom:2px solid light-dark(#efe4c8,#3a3360)}
+.score i{font-style:normal;font-family:"Luckiest Guy",sans-serif;font-size:22px}
+.center{text-align:center}
+.pass{min-height:60vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+.pass .big{font-size:clamp(44px,13vw,72px);color:var(--hot);-webkit-text-stroke:2px var(--line);overflow-wrap:anywhere}
+.stepper{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.stepper i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+.stepper i.on{background:var(--sea)}
+.banner{border-radius:22px;border:3px solid var(--line);padding:18px;text-align:center;box-shadow:6px 6px 0 var(--line);color:#fff}
+.banner.win{background:var(--sea)}.banner.lose{background:var(--hot)}
+.banner .big{font-size:clamp(30px,8vw,44px)}
+.small{font-size:14px;color:var(--soft)}
+.err{color:var(--hot);font-weight:800;min-height:1.5em}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.wob{animation:wob 2.6s ease-in-out infinite;transform-origin:50% 100%}@keyframes wob{50%{transform:rotate(-4deg) translateY(-4px)}}}
+</style>
+</head>
+<body>
+<main id="app"><h1>Falsche Frage</h1><p class="sub">Lädt …</p></main>
+
+<script>
+{
+const PAIRS=[
+["Wie oft putzt du dir am Tag die Zähne?","Wie oft furzt du am Tag?"],
+["Wie viele Tassen Kaffee trinkst du am Tag?","Wie oft popelst du am Tag?"],
+["Wie viele Minuten brauchst du morgens im Bad?","Wie viele Minuten sitzt du durchschnittlich auf dem Klo?"],
+["Wie viele Stunden schläfst du pro Nacht?","Wie viele Stunden am Tag denkst du ans Essen?"],
+["Wie oft duschst du pro Woche?","Wie oft pro Woche trägst du dieselbe Unterhose?"],
+["In welchem Alter bist du von zu Hause ausgezogen (oder willst es)?","Bis zu welchem Alter hast du ins Bett gemacht?"],
+["Was ist dein Lieblingsessen?","Was hast du schon mal vom Boden gegessen?"],
+["Wohin würdest du gern in den Urlaub fahren?","Wo würdest du dich verstecken, wenn du was richtig Peinliches angestellt hast?"],
+["Welches Tier wärst du gern?","Welches Tier riecht wie dein Zimmer?"],
+["Was nimmst du mit auf eine einsame Insel?","Was versteckst du vor deinen Eltern?"],
+["Wie alt möchtest du werden?","Wie alt fühlst du dich nach drei Bier?"],
+["Wie viel Geld gibst du für ein richtig gutes Abendessen aus?","Für wie viel Geld würdest du eine Woche nicht duschen?"],
+["Wie oft gehst du im Monat feiern?","Wie oft weinst du im Monat?"],
+["Was isst du am liebsten zum Frühstück?","Was ist das Ekligste, das du je gegessen hast?"],
+["Wie viele gute Freunde hast du?","Wie viele Spinnen hast du schon im Schlaf verschluckt?"],
+["Wie viele Stunden am Tag bist du am Handy?","Wie viele Stunden am Tag schaust du heimlich in den Spiegel?"],
+["Wie viele Kinder möchtest du mal haben?","Wie viele Pizzen schaffst du allein?"],
+["Wie viele Minuten brauchst du zum Einschlafen?","Wie viele Minuten hältst du im Aufzug einen Pups zurück?"],
+["Wie viele Sprachen sprichst du?","Wie viele Schimpfwörter kennst du auf Englisch?"],
+["Ab wie viel Grad ist es dir draußen zu warm?","Bei wie viel Grad wäschst du deine Socken?"],
+["Wie oft am Tag schaust du aufs Handy?","Wie oft am Tag schnüffelst du an deinen Achseln?"],
+["Wie viele Tage könntest du ohne Fleisch leben?","Wie viele Tage am Stück trägst du dieselbe Jogginghose?"],
+["Was machst du an einem perfekten Sonntag?","Was machst du, wenn niemand zuguckt?"],
+["Wie viele Kilo wiegt dein Koffer im Urlaub?","Wie viele Kilo Chips isst du im Jahr?"],
+["Wie oft telefonierst du pro Woche mit deinen Eltern?","Wie oft redest du pro Woche mit deinen Pflanzen?"],
+["Wie lange würdest du für ein Konzert anstehen?","Wie lange scrollst du auf dem Klo am Handy?"],
+["Was ist dein größtes Talent?","Was ist deine ekligste Angewohnheit?"],
+["Wie oft warst du schon richtig verliebt?","Wie oft bist du schon gegen eine Glastür gelaufen?"],
+["Was würdest du mit einer Million Euro machen?","Was würdest du tun, wenn du einen Tag unsichtbar wärst?"],
+["Wie viele Sekunden kannst du die Luft anhalten?","Wie viele Sekunden dauert dein längster Rülpser?"],
+["Wie oft im Jahr gehst du zum Friseur?","Wie oft im Jahr schneidest du dir die Fußnägel?"],
+["Wie viele Gläser Wasser trinkst du am Tag?","Wie oft am Tag sagst du „Digga“?"],
+["Wer in dieser Runde kocht am besten?","Wer in dieser Runde furzt am lautesten?"],
+["Wer in dieser Runde wird als Erstes berühmt?","Wer in dieser Runde landet als Erstes im Knast?"],
+["Wer in dieser Runde würde am längsten in der Wildnis überleben?","Wer in dieser Runde riecht morgens am schlimmsten?"],
+["Wie viele Paar Schuhe besitzt du?","Wie viele Socken hast du schon in der Waschmaschine verloren?"],
+["Welches Lied hörst du gerade am liebsten?","Welches Lied singst du heimlich unter der Dusche?"],
+["Welchen Promi würdest du gern mal treffen?","Welcher Promi sieht aus wie dein Opa?"],
+["Wie viele Stunden am Wochenende verbringst du draußen?","Wie viele Stunden am Wochenende liegst du in Unterhose auf dem Sofa?"],
+["Was bestellst du immer beim Lieferdienst?","Was würdest du nie im Leben essen, nicht mal für 100 €?"],
+["Wie viele Apps hast du auf dem Handy?","Wie viele ungelesene Nachrichten ignorierst du gerade?"],
+["Wie oft gehst du pro Woche Sport machen?","Wie oft pro Woche isst du nachts heimlich aus dem Kühlschrank?"]
+];
+
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let players=store.get('ff-players',[]);
+let scores={};
+let used=[];
+let round=null; // {pair, imp, turn, answers, revealed, vote}
+let roundNo=0;
+
+const hero=`<svg class="hero" viewBox="0 0 400 210" role="img" aria-label="Vier Blob-Figuren, eine davon verkleidet mit Brille und Schnurrbart und einer kleinen Pupswolke">
+<ellipse cx="200" cy="196" rx="190" ry="10" fill="#0003"/>
+${[[60,'#16b3a5',0],[150,'#ff8a3d',1],[250,'#7ed957',2]].map(([x,c,i])=>`
+<g class="wob" style="animation-delay:${i*.4}s"><path d="M${x-40} 192 Q${x-44} 110 ${x} 104 Q${x+44} 110 ${x+40} 192Z" fill="${c}" stroke="#1d1a14" stroke-width="4"/>
+<circle cx="${x-13}" cy="140" r="9" fill="#fff" stroke="#1d1a14" stroke-width="3"/><circle cx="${x+13}" cy="140" r="9" fill="#fff" stroke="#1d1a14" stroke-width="3"/>
+<circle cx="${x-11+i}" cy="141" r="4" fill="#1d1a14"/><circle cx="${x+15+i}" cy="141" r="4" fill="#1d1a14"/>
+<path d="M${x-10} 160 Q${x} 170 ${x+10} 160" fill="none" stroke="#1d1a14" stroke-width="4" stroke-linecap="round"/></g>`).join('')}
+<g class="wob" style="animation-delay:1.2s"><path d="M300 192 Q296 98 342 92 Q388 98 384 192Z" fill="#ff3d6e" stroke="#1d1a14" stroke-width="4"/>
+<circle cx="327" cy="130" r="13" fill="#fff" stroke="#1d1a14" stroke-width="4"/><circle cx="357" cy="130" r="13" fill="#fff" stroke="#1d1a14" stroke-width="4"/>
+<path d="M340 130h4" stroke="#1d1a14" stroke-width="4"/><circle cx="324" cy="132" r="4" fill="#1d1a14"/><circle cx="354" cy="132" r="4" fill="#1d1a14"/>
+<path d="M336 136 q6 14 12 0" fill="#ffb0c4" stroke="#1d1a14" stroke-width="3"/>
+<path d="M322 154 q10 -10 20 -2 q10 -8 20 2 q-10 8 -20 2 q-10 6 -20 -2z" fill="#1d1a14"/>
+<path d="M378 112 q6 10 0 14 q-6 -4 0 -14z" fill="#8fd3ff" stroke="#1d1a14" stroke-width="2"/></g>
+<g fill="#c6e86b" stroke="#1d1a14" stroke-width="3" opacity=".95"><circle cx="292" cy="182" r="9"/><circle cx="280" cy="170" r="7"/><circle cx="270" cy="160" r="5"/></g>
+<text x="360" y="62" font-family="Luckiest Guy,Impact" font-size="34" fill="#1d1a14" text-anchor="middle">?!</text>
+</svg>`;
+
+function setup(){
+  app.innerHTML=`<div class="pop">
+  <h1>Falsche Frage</h1>
+  <p class="sub">Alle kriegen dieselbe Frage. Bis auf einen. Und der weiß es nicht mal.</p>
+  ${hero}
+  <div class="card">
+    <h2>Wer spielt mit?</h2>
+    <form id="addf" class="row"><input id="nm" maxlength="18" placeholder="Name eingeben" autocomplete="off" aria-label="Spielername"><button type="submit" class="sea">Dazu</button></form>
+    <p class="err" id="err"></p>
+    <ul id="pl">${players.map((p,i)=>`<li class="chip">${esc(p)}<button type="button" data-del="${i}" aria-label="${esc(p)} entfernen">×</button></li>`).join('')}</ul>
+    <button id="go" class="wide" ${players.length<3?'disabled':''}>Los geht's${players.length<3?` (noch ${3-players.length})`:''}</button>
+  </div>
+  <div class="card">
+    <h2>So geht's</h2>
+    <p>1. Das Handy geht reihum. Jeder sieht heimlich seine Frage und tippt eine Antwort ein.</p>
+    <p>2. Einer – der Imposter – hat eine andere, deutlich peinlichere Frage bekommen.</p>
+    <p>3. Alle Antworten werden aufgedeckt. Diskutiert, lacht, beschuldigt euch.</p>
+    <p>4. Stimmt ab, wer die falsche Frage hatte. Erwischt? Alle anderen kriegen 1 Punkt. Entkommen? Der Imposter kriegt 2.</p>
+  </div></div>`;
+  const nm=document.getElementById('nm');
+  document.getElementById('addf').onsubmit=e=>{e.preventDefault();
+    const v=nm.value.trim();const err=document.getElementById('err');
+    if(!v){err.textContent='Bitte einen Namen eingeben.';return}
+    if(players.some(p=>p.toLowerCase()===v.toLowerCase())){err.textContent='Den Namen gibt es schon.';return}
+    players.push(v);store.set('ff-players',players);setup();document.getElementById('nm').focus()};
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{players.splice(+b.dataset.del,1);store.set('ff-players',players);setup()});
+  document.getElementById('go').onclick=()=>{scores=Object.fromEntries(players.map(p=>[p,scores[p]||0]));roundNo=0;newRound()};
+}
+
+function newRound(){
+  if(used.length>=PAIRS.length)used=[];
+  let i;do{i=rnd(PAIRS.length)}while(used.includes(i));used.push(i);
+  roundNo++;
+  round={pair:PAIRS[i],imp:rnd(players.length),turn:0,answers:[],vote:null,starter:rnd(players.length)};
+  passScreen();
+}
+
+const dots=()=>`<div class="stepper" aria-label="Spieler ${round.turn+1} von ${players.length}">${players.map((_,i)=>`<i class="${i<round.turn?'on':''}"></i>`).join('')}</div>`;
+
+function passScreen(){
+  const p=players[round.turn];
+  app.innerHTML=`<div class="pass pop">
+    <span class="tag">Runde ${roundNo}</span>
+    <p class="sub">Gib das Handy an</p>
+    <div class="big">${esc(p)}</div>
+    <p class="sub">Niemand sonst guckt hin!</p>
+    <button id="show" class="wide">Ich bin ${esc(p)} – Frage zeigen</button>
+    ${dots()}
+  </div>`;
+  document.getElementById('show').onclick=questionScreen;
+}
+
+function questionScreen(){
+  const p=players[round.turn];
+  const q=round.pair[round.turn===round.imp?1:0];
+  app.innerHTML=`<div class="pop">
+    <span class="tag">Nur für ${esc(p)}</span>
+    <div class="card">
+      <p class="sub">Deine Frage:</p>
+      <p class="q">${esc(q)}</p>
+      <form id="af"><input id="ai" maxlength="40" placeholder="Deine Antwort" autocomplete="off" aria-label="Deine Antwort"><p class="err" id="err"></p>
+      <button class="wide" type="submit">Antwort abgeben & verstecken</button></form>
+    </div>
+    <p class="small center">Tipp: Kurz antworten – eine Zahl oder ein paar Wörter. Bei „Wer“-Fragen einen Namen aus der Runde.</p>
+  </div>`;
+  const ai=document.getElementById('ai');ai.focus();
+  document.getElementById('af').onsubmit=e=>{e.preventDefault();
+    const v=ai.value.trim();if(!v){document.getElementById('err').textContent='Schreib irgendwas rein!';return}
+    round.answers[round.turn]=v;round.turn++;
+    round.turn<players.length?passScreen():readyScreen()};
+}
+
+function readyScreen(){
+  app.innerHTML=`<div class="pass pop">
+    <div class="big" style="color:var(--sea)">Alle fertig!</div>
+    <p class="sub">Legt das Handy in die Mitte, damit alle draufschauen können.</p>
+    <button id="rev" class="wide">Antworten aufdecken</button>
+  </div>`;
+  document.getElementById('rev').onclick=revealScreen;
+}
+
+function revealScreen(){
+  app.innerHTML=`<div class="pop">
+    <span class="tag">Runde ${roundNo}</span>
+    <div class="card">
+      <p class="sub">Die Frage für (fast) alle war:</p>
+      <p class="q">${esc(round.pair[0])}</p>
+      <div class="ans">${players.map((p,i)=>`<div><b>${esc(p)}</b><span>${esc(round.answers[i])}</span></div>`).join('')}</div>
+    </div>
+    <div class="card">
+      <h2>Wer war's?</h2>
+      <p class="sub">${esc(players[round.starter])} fängt mit der Diskussion an. Dann tippt auf euren Verdächtigen.</p>
+      <div class="vote">${players.map((p,i)=>`<button type="button" data-v="${i}" aria-pressed="false">${esc(p)}</button>`).join('')}</div>
+      <p style="margin-top:16px"><button id="conf" class="wide sea" disabled>Verdächtigen auswählen</button></p>
+    </div>
+  </div>`;
+  const conf=document.getElementById('conf');
+  app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+    round.vote=+b.dataset.v;
+    app.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    conf.disabled=false;conf.textContent=`${players[round.vote]} entlarven!`});
+  conf.onclick=resultScreen;
+}
+
+function resultScreen(){
+  const imp=players[round.imp],caught=round.vote===round.imp;
+  if(caught)players.forEach((p,i)=>{if(i!==round.imp)scores[p]=(scores[p]||0)+1});
+  else scores[imp]=(scores[imp]||0)+2;
+  const ranked=[...players].sort((a,b)=>scores[b]-scores[a]);
+  app.innerHTML=`<div class="pop">
+    <div class="banner ${caught?'win':'lose'}">
+      <p>Der Imposter war …</p>
+      <div class="big">${esc(imp)}</div>
+      <p><b>${caught?'Erwischt! Alle anderen bekommen 1 Punkt.':`Entkommen! Ihr habt ${esc(players[round.vote])} beschuldigt. ${esc(imp)} bekommt 2 Punkte.`}</b></p>
+    </div>
+    <div class="card">
+      <p class="sub">${esc(imp)} hatte diese Frage:</p>
+      <p class="q">${esc(round.pair[1])}</p>
+      <p class="sub">… und hat geantwortet: <b style="color:var(--hot);font-size:22px">${esc(round.answers[round.imp])}</b></p>
+    </div>
+    <div class="card score">
+      <h2>Punkte</h2>
+      ${ranked.map((p,i)=>`<div><span>${esc(p)}${i===0&&scores[p]>0?' <span class="tag">vorne</span>':''}</span><i>${scores[p]}</i></div>`).join('')}
+    </div>
+    <div class="row"><button id="next" class="wide">Nächste Runde</button><button id="menu" class="alt wide">Spieler ändern</button></div>
+  </div>`;
+  document.getElementById('next').onclick=newRound;
+  document.getElementById('menu').onclick=setup;
+}
+
+setup();
+}
+</script>
+</body>
+</html>
