@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Falsche Frage</title>
-<meta name="claude:search" content="Ein lustiges Partyspiel zum Handy-Weiterreichen: Alle Spieler bekommen dieselbe Frage, nur der Imposter bekommt heimlich eine andere, peinliche Frage. Danach werden die Antworten aufgedeckt, die Gruppe diskutiert und stimmt ab, wer die falsche Frage hatte. Knallgelbes Comic-Design mit Blob-Figuren, Punktestand und über 40 Fragenpaaren. Ähnlich wie Imposter-, Spyfall- oder Werwolf-Spiele.">
+<meta name="claude:search" content="Ein lustiges Partyspiel zum Handy-Weiterreichen: Alle Spieler bekommen dieselbe Frage, nur der Imposter bekommt heimlich eine andere, peinliche Frage. Danach werden die Antworten aufgedeckt, die Gruppe diskutiert und stimmt ab, wer die falsche Frage hatte. Knallgelbes Comic-Design mit Blob-Figuren, Punktestand und drei Modi: Klassisch, Spicy ab 18 und Funny mit absurden Fragen. Ähnlich wie Imposter-, Spyfall- oder Werwolf-Spiele.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -60,6 +60,10 @@ ul{list-style:none;padding:0;margin:12px 0 0}
 .banner.win{background:var(--sea)}.banner.lose{background:var(--hot)}
 .banner .big{font-size:clamp(30px,8vw,44px)}
 .small{font-size:14px;color:var(--soft)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+.modes button{background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:2px;padding:12px 14px}
+.modes .big{font-size:26px}.modes small{font-size:14px;font-weight:700;opacity:.85}
+.modes button[aria-pressed=true]{background:var(--mc);color:#fff}
 .err{color:var(--hot);font-weight:800;min-height:1.5em}
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
 .wob{animation:wob 2.6s ease-in-out infinite;transform-origin:50% 100%}@keyframes wob{50%{transform:rotate(-4deg) translateY(-4px)}}}
@@ -115,6 +119,66 @@ const PAIRS=[
 ["Wie oft gehst du pro Woche Sport machen?","Wie oft pro Woche isst du nachts heimlich aus dem Kühlschrank?"]
 ];
 
+const SPICY=[
+["Wie viele Dates hattest du dieses Jahr?","Wie viele Leute hast du schon geghostet?"],
+["Wie viele Monate ging deine längste Beziehung?","Wie viele Tage am Stück hast du schon mal nicht geduscht?"],
+["Wer in dieser Runde wäre das beste Date?","Wer in dieser Runde küsst bestimmt am schlechtesten?"],
+["Was ist dein bester Anmachspruch?","Was ist das Peinlichste, das du je betrunken gesagt hast?"],
+["Wie viele Leute hast du schon geküsst?","Wie viele Leute hast du schon heimlich auf Instagram gestalkt?"],
+["Wie alt warst du bei deinem ersten Kuss?","Wie alt warst du, als du zuletzt im Bett deiner Eltern geschlafen hast?"],
+["Was trägst du am liebsten zum Schlafen?","Was trägst du, wenn dich garantiert keiner sieht?"],
+["Wo hattest du dein bestes Date?","Wo hast du schon mal rumgeknutscht, wo man es definitiv nicht sollte?"],
+["Wie oft am Tag schreibst du deinem Schwarm?","Wie oft am Tag checkst du das Profil von deinem Ex?"],
+["Wer in dieser Runde flirtet am meisten?","Wer in dieser Runde hat die peinlichsten Nachrichten an Ex-Partner geschickt?"],
+["Wie viele Dating-Apps hattest du schon?","Wie oft hast du schon gelogen, um aus einem Date rauszukommen?"],
+["Welche Eigenschaft findest du am attraktivsten?","Welche Eigenschaft an dir verheimlichst du beim ersten Date?"],
+["Wie viele Minuten brauchst du, um dich für ein Date fertig zu machen?","Wie viele Minuten hast du schon an einem einzigen Dating-Selfie bearbeitet?"],
+["Wie viel Euro gibst du bei einem ersten Date aus?","Für wie viel Euro würdest du deinen Ex nochmal küssen?"],
+["Welchen Promi findest du heiß?","Welchen Lehrer oder Chef fandest du mal heimlich heiß?"],
+["Wie oft im Monat gehst du feiern?","Wie oft im Monat schreibst du nachts betrunken jemandem?"],
+["Wie viele Leute aus dieser Runde lädst du zu deiner Hochzeit ein?","Wie viele Leute aus dieser Runde würdest du daten?"],
+["Wer in dieser Runde heiratet als Erstes?","Wer in dieser Runde hatte die meisten Dates?"],
+["Was ist das Romantischste, was du je gemacht hast?","Was ist das Peinlichste, was dir beim Knutschen passiert ist?"],
+["Wie viele Sekunden dauert ein perfekter Kuss?","Wie viele Sekunden hast du schon jemandem heimlich auf den Hintern geschaut?"],
+["Was würdest du bei einem Date nie bestellen?","Was würdest du bei einem Date nie zugeben?"],
+["Wie viele Herzen hast du schon gebrochen?","Wie oft wurdest du schon per Nachricht abserviert?"],
+["Wie viele Kontakte hast du mit Emoji im Handy gespeichert?","Wie viele Kontakte hast du unter falschem Namen gespeichert?"],
+["Ab wie viel Uhr ist ein Date zu spät?","Um wie viel Uhr hast du dich schon mal heimlich bei jemandem rausgeschlichen?"]
+];
+
+const FUNNY=[
+["Wie viele Hühner könntest du im Kampf besiegen?","Wie viele Hühner bräuchte es, um dich zu besiegen?"],
+["Welches Gemüse wärst du?","Welches Gemüse sieht aus wie dein Gesicht am Morgen?"],
+["Wie viele Bananen passen in deinen Rucksack?","Wie viele Bananen schaffst du in einer Minute?"],
+["Wie würdest du deinen Hund nennen?","Wie heißt dein Hintern mit Vornamen?"],
+["Was nimmst du bei einer Zombie-Apokalypse als Waffe?","Was isst du bei einer Zombie-Apokalypse als Erstes?"],
+["Was schreist du, wenn du im Lotto gewinnst?","Was schreist du, wenn du barfuß auf einen Legostein trittst?"],
+["Wie viele Sekunden kannst du auf einem Bein stehen?","Wie viele Sekunden kannst du einen Pinguin anschauen, ohne zu lachen?"],
+["Welches Geräusch macht ein Einhorn?","Welches Geräusch machst du beim Aufstehen vom Sofa?"],
+["Welche Superkraft hättest du gern?","Welche nutzlose Superkraft hast du wirklich?"],
+["Wie viele Gummibärchen passen in deinen Mund?","Wie viele Gummibärchen hast du schon aus fremden Tüten geklaut?"],
+["Welches Möbelstück wärst du?","Welches Möbelstück hast du schon mal angeschrien?"],
+["Wer in dieser Runde wäre der beste Pirat?","Wer in dieser Runde würde gegen eine Ente verlieren?"],
+["Wer in dieser Runde wäre ein guter Bürgermeister?","Wer in dieser Runde würde sich mit einem Toaster anfreunden?"],
+["Wie lautet dein Rapper-Name?","Wie heißt deine Lieblingsunterhose?"],
+["Was steht auf deinem Grabstein?","Was steht hinten auf deiner Unterhose?"],
+["Wie viele Kilometer würdest du für Pommes laufen?","Wie viele Kilometer würdest du vor einer wütenden Gans wegrennen?"],
+["Welches Tier hättest du gern als Haustier?","Welches Tier würde dich als Haustier halten?"],
+["Was ist dein Lieblingsdinosaurier?","Welcher Dinosaurier wäre dein Opa?"],
+["Wie viele Löffel kannst du dir ins Gesicht hängen?","Wie viele Löffel Senf würdest du für 10 € essen?"],
+["Wie viele Tage würdest du allein in einem Bällebad überleben?","Wie viele Tage würdest du eingesperrt in einem Möbelhaus überleben?"],
+["Was ist dein Lieblingswort?","Was sagst du, wenn du niest?"],
+["In welcher Sportart wärst du Weltmeister?","In welcher Sportart würdest du dich am peinlichsten verletzen?"],
+["Wie viele Tauben hast du heute gesehen?","Wie viele Tauben sind heimlich deine Freunde?"],
+["Was würdest du einem Alien als Erstes zeigen?","Was würde ein Alien als Erstes an dir komisch finden?"]
+];
+
+const MODES={
+klassisch:{name:'Klassisch',desc:'Alltagsfragen mit peinlichem Twist',col:'var(--sea)',pairs:PAIRS},
+spicy:{name:'Spicy',desc:'Dates, Flirts und Ex-Geschichten. Ab 18',col:'var(--hot)',pairs:SPICY},
+funny:{name:'Funny',desc:'Völlig absurder Quatsch',col:'#ff8a3d',pairs:FUNNY}
+};
+
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=n=>Math.floor(Math.random()*n);
@@ -122,7 +186,8 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 
 let players=store.get('ff-players',[]);
 let scores={};
-let used=[];
+let used={};
+let mode=store.get('ff-mode','klassisch');if(!MODES[mode])mode='klassisch';
 let round=null; // {pair, imp, turn, answers, revealed, vote}
 let roundNo=0;
 
@@ -149,6 +214,10 @@ function setup(){
   <p class="sub">Alle kriegen dieselbe Frage. Bis auf einen. Und der weiß es nicht mal.</p>
   ${hero}
   <div class="card">
+    <h2>Modus</h2>
+    <div class="modes">${Object.entries(MODES).map(([k,m])=>`<button type="button" data-m="${k}" aria-pressed="${k===mode}" style="--mc:${m.col}"><span class="big">${m.name}</span><small>${m.desc}</small></button>`).join('')}</div>
+  </div>
+  <div class="card">
     <h2>Wer spielt mit?</h2>
     <form id="addf" class="row"><input id="nm" maxlength="18" placeholder="Name eingeben" autocomplete="off" aria-label="Spielername"><button type="submit" class="sea">Dazu</button></form>
     <p class="err" id="err"></p>
@@ -168,15 +237,18 @@ function setup(){
     if(!v){err.textContent='Bitte einen Namen eingeben.';return}
     if(players.some(p=>p.toLowerCase()===v.toLowerCase())){err.textContent='Den Namen gibt es schon.';return}
     players.push(v);store.set('ff-players',players);setup();document.getElementById('nm').focus()};
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;store.set('ff-mode',mode);
+    app.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{players.splice(+b.dataset.del,1);store.set('ff-players',players);setup()});
   document.getElementById('go').onclick=()=>{scores=Object.fromEntries(players.map(p=>[p,scores[p]||0]));roundNo=0;newRound()};
 }
 
 function newRound(){
-  if(used.length>=PAIRS.length)used=[];
-  let i;do{i=rnd(PAIRS.length)}while(used.includes(i));used.push(i);
+  const list=MODES[mode].pairs,u=used[mode]=used[mode]||[];
+  if(u.length>=list.length)u.length=0;
+  let i;do{i=rnd(list.length)}while(u.includes(i));u.push(i);
   roundNo++;
-  round={pair:PAIRS[i],imp:rnd(players.length),turn:0,answers:[],vote:null,starter:rnd(players.length)};
+  round={pair:list[i],imp:rnd(players.length),turn:0,answers:[],vote:null,starter:rnd(players.length)};
   passScreen();
 }
 
@@ -185,7 +257,7 @@ const dots=()=>`<div class="stepper" aria-label="Spieler ${round.turn+1} von ${p
 function passScreen(){
   const p=players[round.turn];
   app.innerHTML=`<div class="pass pop">
-    <span class="tag">Runde ${roundNo}</span>
+    <span class="tag">Runde ${roundNo} · ${MODES[mode].name}</span>
     <p class="sub">Gib das Handy an</p>
     <div class="big">${esc(p)}</div>
     <p class="sub">Niemand sonst guckt hin!</p>
@@ -226,7 +298,7 @@ function readyScreen(){
 
 function revealScreen(){
   app.innerHTML=`<div class="pop">
-    <span class="tag">Runde ${roundNo}</span>
+    <span class="tag">Runde ${roundNo} · ${MODES[mode].name}</span>
     <div class="card">
       <p class="sub">Die Frage für (fast) alle war:</p>
       <p class="q">${esc(round.pair[0])}</p>
