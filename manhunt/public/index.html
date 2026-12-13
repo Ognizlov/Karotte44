@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Manhunt</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/leaflet/leaflet.js"></script>
+</head>
+<body class="s-home">
+
+<div id="map"></div>
+
+<!-- Startseite -->
+<section id="home" class="screen">
+  <div class="home-box">
+    <h1>MAN<span>HUNT</span></h1>
+    <p class="sub">Verstecken &amp; Jagen in der echten Welt</p>
+    <label>Dein Name
+      <input id="name" maxlength="20" autocomplete="nickname" placeholder="z. B. Till">
+    </label>
+    <button id="btnCreate" class="primary">Lobby erstellen</button>
+    <div class="or">oder</div>
+    <div class="join-row">
+      <input id="code" inputmode="numeric" pattern="\d*" maxlength="4" placeholder="Code">
+      <button id="btnJoin">Beitreten</button>
+    </div>
+    <p id="homeErr" class="err"></p>
+    <details class="howto">
+      <summary>Wie funktioniert's?</summary>
+      <ul>
+        <li>Alle öffnen diese Seite auf dem Handy und erlauben den Standort.</li>
+        <li>Der Host legt Zone, Zeit und Sucher fest.</li>
+        <li>Die Zone schrumpft im Laufe der Runde Richtung Endzone.</li>
+        <li>Sucher sehen in Abständen kurz die Positionen der Versteckten – aber veraltet.</li>
+        <li>Wer die Zone verlässt, ist für Sucher live sichtbar.</li>
+        <li>Bildschirm anlassen – sonst stoppt das GPS.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<!-- Lobby -->
+<section id="lobby" class="screen">
+  <div class="lobby-head">
+    <div>
+      <div class="muted small">Lobby-Code</div>
+      <div id="lobbyCode" class="code"></div>
+    </div>
+    <div class="head-btns">
+      <button id="btnShare" class="small-btn">Teilen</button>
+      <button id="btnLeave" class="small-btn ghost">Verlassen</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Spieler <span id="playerCount" class="muted"></span></div>
+    <ul id="playerList" class="players"></ul>
+    <div id="seekerTools" class="row host-only">
+      <button id="btnRandomSeeker" class="small-btn">🎲 Sucher zufällig</button>
+      <label class="inline">Anzahl <input id="seekerCount" type="number" min="1" max="10" value="1"></label>
+    </div>
+    <p class="muted small host-only">Tippe auf eine Rolle, um sie zu wechseln.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Zone</div>
+    <div class="seg" id="shapeSeg">
+      <button data-v="circle">⬤ Kreis</button>
+      <button data-v="square">◼ Viereck</button>
+    </div>
+    <div class="host-only map-tools">
+      <button id="btnStartHere" class="small-btn">📍 Startzone um meinen Standort</button>
+      <button id="btnPickStart" class="small-btn">👆 Startzone auf Karte tippen</button>
+      <button id="btnPickFinal" class="small-btn">👆 Endzone auf Karte tippen</button>
+      <button id="btnRandomFinal" class="small-btn accent">🎲 Endzone zufällig (freie Fläche)</button>
+    </div>
+    <p id="pickHint" class="hint hidden"></p>
+    <div id="zoneSliders"></div>
+    <p id="finalCheck" class="small"></p>
+    <p id="zoneInfo" class="muted small"></p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Regeln</div>
+    <div id="ruleSliders"></div>
+    <label class="toggle"><input type="checkbox" id="outsideVisible"> Wer die Zone verlässt, ist für Sucher live sichtbar</label>
+    <label class="toggle"><input type="checkbox" id="caughtBecomeSeekers"> Gefangene werden zu Suchern</label>
+  </div>
+
+  <div class="start-bar">
+    <button id="btnStart" class="primary host-only">Spiel starten</button>
+    <p id="waitHost" class="muted guest-only">Warte, bis der Host das Spiel startet …</p>
+  </div>
+</section>
+
+<!-- Spiel -->
+<section id="game" class="screen">
+  <div class="hud">
+    <div class="hud-top">
+      <span id="roleBadge" class="badge"></span>
+      <span id="timer" class="timer">--:--</span>
+    </div>
+    <div class="hud-sub">
+      <span id="zoneStatus"></span>
+      <span id="revealStatus"></span>
+    </div>
+  </div>
+  <div id="outsideWarn" class="warn hidden">⚠️ Du bist außerhalb der Zone!</div>
+  <div id="eyesClosed" class="overlay hidden">
+    <div>
+      <div class="big">🙈</div>
+      <h2>Augen zu!</h2>
+      <p>Die Versteckten laufen los.</p>
+      <div id="eyesTimer" class="timer huge">--:--</div>
+    </div>
+  </div>
+  <div class="game-btns">
+    <button id="btnCenter" class="round" title="Auf mich zentrieren">◎</button>
+    <button id="btnZoneFit" class="round" title="Zone zeigen">⬚</button>
+  </div>
+  <div class="bottom-bar">
+    <button id="btnPlayers">👥 Spieler</button>
+    <button id="btnCaughtSelf" class="danger hidden">Ich wurde gefangen</button>
+  </div>
+  <div id="sheet" class="sheet hidden">
+    <div class="sheet-head">
+      <b>Spieler</b>
+      <button id="btnCloseSheet" class="small-btn ghost">Schließen</button>
+    </div>
+    <ul id="gamePlayers" class="players"></ul>
+    <button id="btnEnd" class="danger host-only">Spiel für alle beenden</button>
+  </div>
+</section>
+
+<!-- Ende -->
+<section id="ended" class="screen">
+  <div class="end-box">
+    <h2 id="winner"></h2>
+    <p id="endReason" class="muted"></p>
+    <ul id="endList" class="players"></ul>
+    <button id="btnBackLobby" class="primary host-only">Zurück zur Lobby</button>
+    <p class="muted guest-only">Der Host kann eine neue Runde starten.</p>
+    <button id="btnLeave2" class="ghost">Lobby verlassen</button>
+  </div>
+</section>
+
+<div id="conn" class="conn hidden">Verbindung wird hergestellt …</div>
+<div id="toasts"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
