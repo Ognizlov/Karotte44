@@ -1,0 +1,13 @@
+name = "falsche-frage"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = false }]
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Lobby"]
