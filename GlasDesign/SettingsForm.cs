@@ -37,6 +37,11 @@ internal sealed class SettingsForm : Form
     private readonly ComboBox _blur = new();
     private readonly TrackBar _iconSize = new();
     private readonly TrackBar _dockMargin = new();
+    private readonly CheckBox _shimmer = new();
+    private readonly CheckBox _snap = new();
+    private readonly CheckBox _lockScreen = new();
+    private readonly TrackBar _lockMinutes = new();
+    private readonly Label _lockMinutesValue = new();
 
     private static readonly (TaskbarStyle v, string t)[] TaskbarItems =
     {
@@ -56,12 +61,14 @@ internal sealed class SettingsForm : Form
     };
 
     private readonly WidgetManager? _widgets;
+    private readonly Action? _showLock;
 
-    public SettingsForm(Settings s, Action onChanged, WidgetManager? widgets = null)
+    public SettingsForm(Settings s, Action onChanged, WidgetManager? widgets = null, Action? showLock = null)
     {
         _s = s;
         _onChanged = onChanged;
         _widgets = widgets;
+        _showLock = showLock;
 
         Text = "GlasDesign – Einstellungen";
         Icon = TrayIcons.AppIcon;
@@ -127,6 +134,8 @@ internal sealed class SettingsForm : Form
         ui.Controls.Add(Row("Glas", _tint));
         Combo(_blur, new[] { "Aus – klares Glas, beste Leistung", "Leicht (braucht Leistung)", "Stark (braucht mehr Leistung)" });
         ui.Controls.Add(Row("Unschärfe", _blur));
+        Check(_shimmer, "Farbiger Schimmer (Glas nimmt die Farben der Umgebung an)");
+        ui.Controls.Add(_shimmer);
         _iconSize.Minimum = 40;
         _iconSize.Maximum = 72;
         _iconSize.TickFrequency = 4;
@@ -199,6 +208,41 @@ internal sealed class SettingsForm : Form
         win.Controls.Add(_exclusions);
         right.Controls.Add(win.Parent!);
 
+        // --- Sperrbildschirm ---
+        var ls = Section("Sperrbildschirm");
+        Check(_lockScreen, "Bei Inaktivität große Uhr + Musik anzeigen");
+        ls.Controls.Add(_lockScreen);
+        _lockMinutes.Minimum = 1;
+        _lockMinutes.Maximum = 30;
+        _lockMinutes.TickFrequency = 5;
+        _lockMinutes.Width = 220;
+        _lockMinutes.AutoSize = false;
+        _lockMinutes.Height = 32;
+        _lockMinutes.BackColor = Panel;
+        _lockMinutesValue.AutoSize = true;
+        _lockMinutesValue.ForeColor = Dim;
+        _lockMinutesValue.Margin = new Padding(6, 6, 0, 0);
+        var lmRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        lmRow.Controls.Add(_lockMinutes);
+        lmRow.Controls.Add(_lockMinutesValue);
+        ls.Controls.Add(Row("Nach", lmRow));
+        var showLockBtn = new Button
+        {
+            Text = "Jetzt anzeigen",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(60, 60, 68),
+            ForeColor = Fg,
+            AutoSize = true,
+            Padding = new Padding(8, 2, 8, 2),
+            Margin = new Padding(2, 8, 2, 2),
+        };
+        showLockBtn.FlatAppearance.BorderSize = 0;
+        showLockBtn.Click += (_, _) => _showLock?.Invoke();
+        ls.Controls.Add(showLockBtn);
+        ls.Controls.Add(Hint("Kein echtes Sperren: Maus bewegen oder eine Taste drücken blendet ihn wieder aus. " +
+                             "Erscheint nicht in Spielen, im Vollbild oder während ein Video läuft."));
+        right.Controls.Add(ls.Parent!);
+
         // --- Desktop-Widgets ---
         var wg = Section("Desktop-Widgets");
         Check(_showWidgets, "Ordner-Widgets auf dem Desktop anzeigen");
@@ -207,6 +251,8 @@ internal sealed class SettingsForm : Form
         wg.Controls.Add(_hideIcons);
         Check(_lockWidgets, "Widgets fixieren (nicht verschiebbar)");
         wg.Controls.Add(_lockWidgets);
+        Check(_snap, "Am Raster ausrichten (Widgets rasten beim Verschieben ein)");
+        wg.Controls.Add(_snap);
         var tidy = new Button
         {
             Text = "Desktop aufräumen",
@@ -379,6 +425,10 @@ internal sealed class SettingsForm : Form
         _blur.SelectedIndex = Math.Clamp(_s.BlurLevel, 0, 2);
         _iconSize.Value = Math.Clamp(_s.DockIconSize, 40, 72);
         _dockMargin.Value = Math.Clamp(_s.DockBottomMargin, 0, 80);
+        _shimmer.Checked = _s.ColorShimmer;
+        _lockScreen.Checked = _s.LockScreen;
+        _lockMinutes.Value = Math.Clamp(_s.LockScreenMinutes, 1, 30);
+        UpdateLockLabel();
         UpdateColorButton();
         UpdateOpacityLabel();
     }
@@ -390,6 +440,16 @@ internal sealed class SettingsForm : Form
         _showWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowWidgets = _showWidgets.Checked; Changed(); };
         _hideIcons.CheckedChanged += (_, _) => { if (_loading) return; _s.HideDesktopIcons = _hideIcons.Checked; Changed(); };
         _lockWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.LockWidgets = _lockWidgets.Checked; Changed(); };
+        _shimmer.CheckedChanged += (_, _) => { _s.ColorShimmer = _shimmer.Checked; Changed(); };
+        _snap.CheckedChanged += (_, _) =>
+        {
+            if (_loading) return;
+            if (_widgets != null) _widgets.SetSnap(_snap.Checked);
+            else _s.SnapToGrid = _snap.Checked;
+            Changed();
+        };
+        _lockScreen.CheckedChanged += (_, _) => { _s.LockScreen = _lockScreen.Checked; Changed(); };
+        _lockMinutes.ValueChanged += (_, _) => { _s.LockScreenMinutes = _lockMinutes.Value; UpdateLockLabel(); Changed(); };
         _hideTb.CheckedChanged += (_, _) => { _s.HideTaskbar = _hideTb.Checked; Changed(); };
         _reserve.CheckedChanged += (_, _) => { _s.ReserveDockSpace = _reserve.Checked; Changed(); };
         _tint.SelectedIndexChanged += (_, _) => { _s.Glass = (GlassTint)_tint.SelectedIndex; Changed(); };
@@ -424,6 +484,7 @@ internal sealed class SettingsForm : Form
         _showWidgets.Checked = _s.ShowWidgets;
         _hideIcons.Checked = _s.HideDesktopIcons;
         _lockWidgets.Checked = _s.LockWidgets;
+        _snap.Checked = _s.SnapToGrid;
         _loading = was;
     }
 
@@ -452,6 +513,9 @@ internal sealed class SettingsForm : Form
         _color.ForeColor = (c.R * 0.299 + c.G * 0.587 + c.B * 0.114) > 140 ? Color.Black : Color.White;
         _color.Text = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
     }
+
+    private void UpdateLockLabel() =>
+        _lockMinutesValue.Text = _lockMinutes.Value == 1 ? "1 Minute" : $"{_lockMinutes.Value} Minuten";
 
     private void UpdateOpacityLabel() => _opacityValue.Text = $"{_opacity.Value} %";
 

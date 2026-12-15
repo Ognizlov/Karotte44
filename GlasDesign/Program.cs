@@ -16,7 +16,9 @@ internal static class Program
         bool trayOnly = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         bool demoCc = args.Any(a => a.Equals("--demo-cc", StringComparison.OrdinalIgnoreCase));
         bool demoTidy = args.Any(a => a.Equals("--demo-tidy", StringComparison.OrdinalIgnoreCase));
-        DemoMode = demoTidy || demoCc;
+        bool demoLock = args.Any(a => a.Equals("--demo-lock", StringComparison.OrdinalIgnoreCase));
+        DemoMode = demoTidy || demoCc || demoLock;
+        LockScreenWindow.DemoMedia = demoLock;
         Backdrop.StaticMode = args.Any(a => a.Equals("--static-backdrop", StringComparison.OrdinalIgnoreCase));
         Backdrop.NoExclude = args.Any(a => a.Equals("--no-exclude", StringComparison.OrdinalIgnoreCase));
 
@@ -58,6 +60,18 @@ internal static class Program
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         if (demoCc) app.Dispatcher.BeginInvoke(() => tray.Shell.ToggleControlCenter(),
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
+        if (demoLock)
+        {
+            // Testlauf: Sperrbildschirm nach den anderen Aufnahmen zeigen
+            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(28) };
+            t.Tick += (_, _) =>
+            {
+                t.Stop();
+                tray.Shell.ShowLockScreen();
+            };
+            t.Start();
+        }
 
         var listener = new Thread(() =>
         {

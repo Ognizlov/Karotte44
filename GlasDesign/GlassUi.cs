@@ -12,6 +12,79 @@ using static GlasDesign.Native;
 
 namespace GlasDesign;
 
+internal static class AmbientColor
+{
+    /// Mittlere Farbe eines kleinen Bildschirmbereichs (sehr guenstig: winzige Aufnahme).
+    public static (double r, double g, double b, int weight)? Sample(int x, int y, int w, int h)
+    {
+        if (w <= 0 || h <= 0) return null;
+        const int tw = 8, th = 2;
+        IntPtr screen = GetDC(IntPtr.Zero);
+        IntPtr mem = CreateCompatibleDC(screen);
+        try
+        {
+            var bmi = new BITMAPINFOHEADER
+            {
+                biSize = Marshal.SizeOf<BITMAPINFOHEADER>(),
+                biWidth = tw,
+                biHeight = -th,
+                biPlanes = 1,
+                biBitCount = 32,
+            };
+            IntPtr dib = CreateDIBSection(screen, ref bmi, 0, out IntPtr bits, IntPtr.Zero, 0);
+            if (dib == IntPtr.Zero) return null;
+            IntPtr old = SelectObject(mem, dib);
+            SetStretchBltMode(mem, HALFTONE);
+            SetBrushOrgEx(mem, 0, 0, IntPtr.Zero);
+            StretchBlt(mem, 0, 0, tw, th, screen, x, y, w, h, SRCCOPY);
+            GdiFlush();
+            var px = new byte[tw * th * 4];
+            Marshal.Copy(bits, px, 0, px.Length);
+            SelectObject(mem, old);
+            DeleteObject(dib);
+            double r = 0, g = 0, b = 0;
+            for (int i = 0; i < px.Length; i += 4) { b += px[i]; g += px[i + 1]; r += px[i + 2]; }
+            int n = tw * th;
+            return (r / n, g / n, b / n, w * h);
+        }
+        finally
+        {
+            DeleteDC(mem);
+            ReleaseDC(IntPtr.Zero, screen);
+        }
+    }
+
+    /// Macht aus einer gemittelten (meist matten) Farbe einen kraeftigen Schimmer-Farbton.
+    public static Color Vivid(double r, double g, double b)
+    {
+        double max = Math.Max(r, Math.Max(g, b)) / 255, min = Math.Min(r, Math.Min(g, b)) / 255;
+        double h = 0, d = max - min;
+        if (d > 0.0001)
+        {
+            double rr = r / 255, gg = g / 255, bb = b / 255;
+            if (max == rr) h = 60 * (((gg - bb) / d) % 6);
+            else if (max == gg) h = 60 * ((bb - rr) / d + 2);
+            else h = 60 * ((rr - gg) / d + 4);
+        }
+        if (h < 0) h += 360;
+        double sat = max <= 0 ? 0 : d / max;
+        sat = Math.Clamp(sat * 1.8 + 0.12, 0, 0.9);
+        double val = Math.Clamp(Math.Max(max, 0.55) * 1.15, 0, 1);
+        // HSV -> RGB
+        double c = val * sat, x = c * (1 - Math.Abs(h / 60 % 2 - 1)), m = val - c;
+        (double r1, double g1, double b1) = h switch
+        {
+            < 60 => (c, x, 0d),
+            < 120 => (x, c, 0d),
+            < 180 => (0d, c, x),
+            < 240 => (0d, x, c),
+            < 300 => (x, 0d, c),
+            _ => (c, 0d, x),
+        };
+        return Color.FromRgb((byte)((r1 + m) * 255), (byte)((g1 + m) * 255), (byte)((b1 + m) * 255));
+    }
+}
+
 /// Nimmt einen Bildschirmausschnitt verkleinert auf (Grundlage fuer die Glas-Unschaerfe).
 internal sealed class ScreenGrabber : IDisposable
 {
@@ -142,6 +215,10 @@ internal class GlassWindow : Window
     private readonly Border _dim;
     private readonly Border _tint;
     private readonly Border _sheen;
+    private readonly Border _glow;
+    private readonly GradientStop _glowA = new(Colors.Transparent, 0);
+    private readonly GradientStop _glowB = new(Colors.Transparent, 1);
+    private readonly DispatcherTimer _ambientTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly Border _rim;
     private readonly Border _host;
     private readonly ScreenGrabber _grabber = new();
@@ -214,7 +291,12 @@ internal class GlassWindow : Window
         }
         _sheen = new Border { Background = Glass.Sheen(1.1), IsHitTestVisible = false };
         _host = new Border();
-        _glass = new Grid { Children = { _backdrop, _dim, _tint, _sheen, _host } };
+        _glow = new Border
+        {
+            IsHitTestVisible = false,
+            Background = new LinearGradientBrush(new GradientStopCollection { _glowA, _glowB }, new Point(0, 1), new Point(1, 0)),
+        };
+        _glass = new Grid { Children = { _backdrop, _dim, _tint, _glow, _sheen, _host } };
         _rim = new Border { BorderBrush = Glass.Rim(1.1), BorderThickness = new Thickness(1.3), IsHitTestVisible = false };
         _root = new Grid { Margin = new Thickness(ShadowMargin), Children = { _shadow, _glass, _rim } };
         base.Content = _root;
@@ -233,7 +315,17 @@ internal class GlassWindow : Window
             }
             else _timer.Stop();
         };
-        Closed += (_, _) => { _timer.Stop(); _grabber.Dispose(); };
+        _ambientTimer.Tick += (_, _) => UpdateAmbient();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible && S.ColorShimmer)
+            {
+                Dispatcher.BeginInvoke(UpdateAmbient, DispatcherPriority.Loaded);
+                _ambientTimer.Start();
+            }
+            else _ambientTimer.Stop();
+        };
+        Closed += (_, _) => { _timer.Stop(); _ambientTimer.Stop(); _grabber.Dispose(); };
     }
 
     /// Inhalt auf der Glasflaeche.
@@ -275,6 +367,7 @@ internal class GlassWindow : Window
         _shadow.CornerRadius = cr;
         _tint.CornerRadius = cr;
         _dim.CornerRadius = cr;
+        _glow.CornerRadius = cr;
         _sheen.CornerRadius = cr;
         _rim.CornerRadius = cr;
         if (_glass.ActualWidth > 0)
@@ -313,6 +406,53 @@ internal class GlassWindow : Window
                 if (Backdrop.Snapshot == null) Backdrop.TakeSnapshot();
             }
         }
+    }
+
+    /// Farbiger Schimmer: nimmt die Farbe rund um das Fenster auf (nur schmale Streifen ausserhalb).
+    private void UpdateAmbient()
+    {
+        try
+        {
+            if (!IsVisible || Hwnd == IntPtr.Zero || !GetWindowRect(Hwnd, out var r)) return;
+            var scr = System.Windows.Forms.Screen.FromHandle(Hwnd).Bounds;
+            const int gap = 6, band = 12;
+            var rects = new (int x, int y, int w, int h)[]
+            {
+                (r.Left, r.Top - gap - band, r.Width, band),
+                (r.Left, r.Bottom + gap, r.Width, band),
+                (r.Left - gap - band, r.Top, band, r.Height),
+                (r.Right + gap, r.Top, band, r.Height),
+            };
+            double sr = 0, sg = 0, sb = 0, sw = 0;
+            foreach (var (x, y, w, h) in rects)
+            {
+                int x1 = Math.Max(x, scr.Left), y1 = Math.Max(y, scr.Top);
+                int x2 = Math.Min(x + w, scr.Right), y2 = Math.Min(y + h, scr.Bottom);
+                if (x2 - x1 < 4 || y2 - y1 < 4) continue;
+                if (AmbientColor.Sample(x1, y1, x2 - x1, y2 - y1) is var (cr, cg, cb, wt))
+                {
+                    sr += cr * wt; sg += cg * wt; sb += cb * wt; sw += wt;
+                }
+            }
+            if (sw <= 0) return;
+            var c = AmbientColor.Vivid(sr / sw, sg / sw, sb / sw);
+            AnimateColor(_glowA, Color.FromArgb(105, c.R, c.G, c.B));
+            AnimateColor(_glowB, Color.FromArgb(28, c.R, c.G, c.B));
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Schimmer", ex);
+            _ambientTimer.Stop();
+        }
+    }
+
+    private static void AnimateColor(GradientStop stop, Color to)
+    {
+        var a = new ColorAnimation(to, TimeSpan.FromMilliseconds(1200))
+        {
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+        };
+        stop.BeginAnimation(GradientStop.ColorProperty, a);
     }
 
     /// Haelt Desktop-Fenster ganz unten in der Z-Reihenfolge.
@@ -517,6 +657,32 @@ internal static class Glass
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         };
         target.BeginAnimation(prop, a);
+    }
+
+    /// Hover-Bewegung fuer App-Symbole: leicht vergroessern und ein Stueck nach rechts schieben.
+    public static (ScaleTransform scale, TranslateTransform move) HoverMotion(UIElement target, Point origin)
+    {
+        var st = new ScaleTransform(1, 1);
+        var tt = new TranslateTransform();
+        target.RenderTransform = new TransformGroup { Children = { st, tt } };
+        target.RenderTransformOrigin = origin;
+        return (st, tt);
+    }
+
+    public static void Hover(ScaleTransform st, TranslateTransform tt, bool on, double scale = 1.12, double dx = 4)
+    {
+        double s = on ? scale : 1, x = on ? dx : 0;
+        var ease = on ? (IEasingFunction)new BackEase { Amplitude = 0.35, EasingMode = EasingMode.EaseOut }
+                      : new CubicEase { EasingMode = EasingMode.EaseOut };
+        foreach (var (t, p, v) in new (IAnimatable, DependencyProperty, double)[]
+                 {
+                     (st, ScaleTransform.ScaleXProperty, s),
+                     (st, ScaleTransform.ScaleYProperty, s),
+                     (tt, TranslateTransform.XProperty, x),
+                 })
+        {
+            t.BeginAnimation(p, new DoubleAnimation(v, TimeSpan.FromMilliseconds(on ? 260 : 200)) { EasingFunction = ease });
+        }
     }
 
     /// Macht ein Element klickbar mit kleinem "Eindrueck"-Effekt.

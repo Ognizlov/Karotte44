@@ -79,6 +79,7 @@ internal sealed class TrayApp
         Autostart.RefreshPathIfEnabled();
         _shell = new ShellUi(_settings);
         _widgets = new WidgetManager(_settings);
+        _shell.LockScreenChanged += on => _widgets.SetSuspended(on);
 
         _toggle = new ToolStripMenuItem("Glas-Effekte aktiv", null, (_, _) =>
         {
@@ -90,6 +91,7 @@ internal sealed class TrayApp
         var menu = new ContextMenuStrip();
         menu.Items.Add(new ToolStripMenuItem("Einstellungen …", null, (_, _) => ShowSettings()) { Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add(new ToolStripMenuItem("Kontrollzentrum", null, (_, _) => _shell.ToggleControlCenter()));
+        menu.Items.Add(new ToolStripMenuItem("Sperrbildschirm anzeigen", null, (_, _) => _shell.ShowLockScreen()));
         menu.Items.Add(new ToolStripMenuItem("Desktop aufräumen (Widgets)", null, (_, _) => _widgets.AutoTidy()));
         menu.Items.Add(new ToolStripMenuItem("Neues Ordner-Widget", null, (_, _) => _widgets.CreateWidget()));
         menu.Items.Add(_toggle);
@@ -129,7 +131,7 @@ internal sealed class TrayApp
             _form.Activate();
             return;
         }
-        _form = new SettingsForm(_settings, ApplySettings, _widgets);
+        _form = new SettingsForm(_settings, ApplySettings, _widgets, _shell.ShowLockScreen);
         _form.FormClosed += (_, _) => _form = null;
         _form.Show();
         _form.Activate();

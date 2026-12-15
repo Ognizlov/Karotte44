@@ -25,10 +25,11 @@ Tipp: Die `.exe` vorher an einen festen Ort legen, z. B. `C:\Programme\GlasDesig
 | Dock | Angeheftete und laufende Apps, Punkt unter laufenden Apps, Klick = öffnen/wechseln/minimieren, Drag & Drop zum Anheften, Rechtsklick-Menü |
 | Dock-Extras | Start-Knopf links, Uhr rechts (Klick öffnet das Kontrollzentrum) |
 | Kontrollzentrum | WLAN, Bluetooth, Dunkelmodus, Sperren, Musiksteuerung mit Cover, Lautstärke, Helligkeit (Laptop), Screenshot, Einstellungen, Rechner, Energie |
-| Glas | Klar, Hell oder Dunkel; Unschärfe Aus (Standard), Leicht oder Stark |
+| Glas | Klar, Hell oder Dunkel; Unschärfe Aus (Standard), Leicht oder Stark; farbiger Schimmer (Glas nimmt die Umgebungsfarbe an) |
 | Windows-Taskleiste | Wird ausgeblendet (abschaltbar); beim Beenden kommt sie zurück |
 | Fenster | Mica/Acryl-Titelleisten, dunkle Titelleisten, farbiger Rahmen |
-| Desktop-Widgets | Ordner-Widgets im iOS-Stil für Desktop-Verknüpfungen, „Desktop aufräumen“ sortiert automatisch, normale Symbole ausblendbar |
+| Desktop-Widgets | Ordner-Widgets im iOS-Stil für Desktop-Verknüpfungen, „Desktop aufräumen“ sortiert automatisch, normale Symbole ausblendbar, Raster zum Ausrichten (ein/aus), Symbole bewegen sich beim Drüberfahren |
+| Sperrbildschirm | Nach einstellbarer Inaktivität: große Uhr in der Mitte, darunter die laufende Musik mit Steuerung; Maus/Taste blendet aus |
 | System | „Mit Windows starten“, Vollbild-Erkennung (Dock verschwindet bei Spielen und Videos) |
 
 Bedienung: Linksklick auf das Tray-Symbol öffnet die Einstellungen, Rechtsklick zeigt das Menü

@@ -246,12 +246,27 @@ internal sealed class FolderWidgetWindow : GlassWindow
         try
         {
             DragMove();
-            _data.X = Math.Round(SurfaceLeft);
-            _data.Y = Math.Round(SurfaceTop);
+            double x = SurfaceLeft, y = SurfaceTop;
+            if (S.SnapToGrid)
+            {
+                (x, y) = WidgetManager.Snap(x, y);
+                SetSurfacePosition(x, y);
+            }
+            _data.X = Math.Round(x);
+            _data.Y = Math.Round(y);
             S.Save();
         }
         catch { }
         e.Handled = true;
+    }
+
+    /// Richtet das Widget sofort am Raster aus.
+    public void SnapNow()
+    {
+        var (x, y) = WidgetManager.Snap(SurfaceLeft, SurfaceTop);
+        SetSurfacePosition(x, y);
+        _data.X = Math.Round(x);
+        _data.Y = Math.Round(y);
     }
 
     private FrameworkElement CreateItem(string path)
@@ -264,6 +279,7 @@ internal sealed class FolderWidgetWindow : GlassWindow
             Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 10, ShadowDepth = 2, Opacity = 0.35, Direction = 270 },
         };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+        var (st, tt) = Glass.HoverMotion(img, new Point(0.5, 0.6));
         var label = Glass.Text(DesktopItems.Label(path), 11.5, FontWeights.Medium);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         label.TextAlignment = TextAlignment.Center;
@@ -279,8 +295,16 @@ internal sealed class FolderWidgetWindow : GlassWindow
             Child = sp,
             ToolTip = DesktopItems.Label(path),
         };
-        cell.MouseEnter += (_, _) => cell.Background = Glass.Solid(Glass.W(0.14));
-        cell.MouseLeave += (_, _) => cell.Background = Brushes.Transparent;
+        cell.MouseEnter += (_, _) =>
+        {
+            cell.Background = Glass.Solid(Glass.W(0.10));
+            Glass.Hover(st, tt, true, 1.1, 4);
+        };
+        cell.MouseLeave += (_, _) =>
+        {
+            cell.Background = Brushes.Transparent;
+            Glass.Hover(st, tt, false);
+        };
         Glass.Clickable(cell, () => SystemActions.Launch(path));
         cell.ContextMenu = ItemMenu(path);
         return cell;
@@ -326,6 +350,10 @@ internal sealed class FolderWidgetWindow : GlassWindow
             size.Items.Add(mi);
         }
         m.Items.Insert(2, size);
+        var snap = new MenuItem { Header = "Am Raster ausrichten", IsCheckable = true };
+        snap.Click += (_, _) => _mgr.SetSnap(snap.IsChecked);
+        m.Items.Insert(3, snap);
+        m.Opened += (_, _) => snap.IsChecked = S.SnapToGrid;
         return m;
     }
 
@@ -361,7 +389,7 @@ internal sealed class WidgetManager : IDisposable
         try
         {
             bool on = _s.Enabled && _s.ShowWidgets;
-            string sig = on ? $"{_s.Glass}|{_s.BlurLevel}|{_s.LockWidgets}|" +
+            string sig = on ? $"{_s.Glass}|{_s.BlurLevel}|{_s.LockWidgets}|{_s.ColorShimmer}|" +
                               string.Join(";", _s.Widgets.Select(w => $"{w.Id},{w.Title},{w.Columns},{string.Join("|", w.Items)}"))
                             : "off";
             if (sig != _signature)
@@ -457,6 +485,29 @@ internal sealed class WidgetManager : IDisposable
         from.Items.RemoveAll(i => i.Equals(path, StringComparison.OrdinalIgnoreCase));
         to.Items.Add(path);
         Changed();
+    }
+
+    public const double GridSize = 20;
+
+    public static (double x, double y) Snap(double x, double y) =>
+        (Math.Round(x / GridSize) * GridSize, Math.Round(y / GridSize) * GridSize);
+
+    /// Raster ein/aus (Einstellungen + Widget-Menue). Beim Einschalten werden alle Widgets ausgerichtet.
+    public void SetSnap(bool on)
+    {
+        _s.SnapToGrid = on;
+        if (on) foreach (var w in _windows) w.SnapNow();
+        _s.Save();
+    }
+
+    /// Blendet die Widgets voruebergehend aus (z. B. waehrend der Sperrbildschirm sichtbar ist).
+    public void SetSuspended(bool suspended)
+    {
+        foreach (var w in _windows)
+        {
+            if (suspended) w.Hide();
+            else w.Show();
+        }
     }
 
     public void SetColumns(WidgetData d, int cols)

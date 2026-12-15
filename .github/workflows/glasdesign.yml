@@ -70,7 +70,7 @@ jobs:
           Start-Sleep 3
           (New-Object -ComObject Shell.Application).MinimizeAll()
           Start-Sleep 1
-          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-tidy','--demo-cc','--no-exclude'
+          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-tidy','--demo-cc','--demo-lock','--no-exclude'
           Start-Sleep 15
 
           New-Item -ItemType Directory -Force shots | Out-Null
@@ -93,6 +93,9 @@ jobs:
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
           Start-Sleep 2
           Shot "desktop"
+          # Sperrbildschirm erscheint im Testlauf 28 s nach dem Start
+          Start-Sleep 14
+          Shot "lock"
           "Aufloesung: $($b.Width)x$($b.Height)" | Out-File shots\info.txt
           Get-Process GlasDesign -ErrorAction SilentlyContinue | Out-File -Append shots\info.txt
           Copy-Item "$env:APPDATA\GlasDesign\log.txt" shots\ -ErrorAction SilentlyContinue

@@ -300,9 +300,8 @@ internal sealed class DockWindow : GlassWindow
             Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 10, ShadowDepth = 2, Opacity = 0.35, Direction = 270 },
         };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-        var st = new ScaleTransform(1, 1);
-        img.RenderTransform = st;
-        img.RenderTransformOrigin = new Point(0.5, 0.55);
+        var (st, tt) = Glass.HoverMotion(img, new Point(0.5, 0.55));
+        double dx = Math.Round(IconSize * 0.08);
         grid.Children.Add(img);
 
         if (e.Windows.Count > 0)
@@ -330,16 +329,8 @@ internal sealed class DockWindow : GlassWindow
         };
         ToolTipService.SetInitialShowDelay(grid, 250);
 
-        grid.MouseEnter += (_, _) =>
-        {
-            Glass.Animate(st, ScaleTransform.ScaleXProperty, 1.12);
-            Glass.Animate(st, ScaleTransform.ScaleYProperty, 1.12);
-        };
-        grid.MouseLeave += (_, _) =>
-        {
-            Glass.Animate(st, ScaleTransform.ScaleXProperty, 1);
-            Glass.Animate(st, ScaleTransform.ScaleYProperty, 1);
-        };
+        grid.MouseEnter += (_, _) => Glass.Hover(st, tt, true, 1.12, dx);
+        grid.MouseLeave += (_, _) => Glass.Hover(st, tt, false);
         grid.MouseLeftButtonDown += (_, ev) =>
         {
             Glass.Animate(st, ScaleTransform.ScaleXProperty, 0.92, 80);

@@ -264,4 +264,52 @@ internal static partial class Native
     [DllImport("user32.dll")]
     public static extern IntPtr SendMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
     public const uint WM_COMMAND = 0x0111;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct LASTINPUTINFO
+    {
+        public uint cbSize;
+        public uint dwTime;
+    }
+
+    [DllImport("user32.dll")]
+    public static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT
+    {
+        public int X, Y;
+    }
+
+    [DllImport("user32.dll")]
+    public static extern bool GetCursorPos(out POINT p);
+
+    [DllImport("kernel32.dll")]
+    public static extern uint GetTickCount();
+
+    [DllImport("powrprof.dll")]
+    public static extern uint CallNtPowerInformation(int level, IntPtr input, uint inputLen, out uint output, uint outputLen);
+    public const int SystemExecutionState = 16;
+    public const uint ES_DISPLAY_REQUIRED = 0x00000002;
+
+    /// Zeitpunkt der letzten Eingabe (Maus/Tastatur) in Millisekunden seit Systemstart.
+    public static uint LastInputTick()
+    {
+        var li = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<LASTINPUTINFO>() };
+        return GetLastInputInfo(ref li) ? li.dwTime : GetTickCount();
+    }
+
+    /// Millisekunden seit der letzten Eingabe.
+    public static uint IdleMilliseconds() => unchecked(GetTickCount() - LastInputTick());
+
+    /// Haelt gerade eine Anwendung den Bildschirm wach (z. B. Videowiedergabe)?
+    public static bool DisplayRequired()
+    {
+        try
+        {
+            return CallNtPowerInformation(SystemExecutionState, IntPtr.Zero, 0, out uint st, 4) == 0
+                   && (st & ES_DISPLAY_REQUIRED) != 0;
+        }
+        catch { return false; }
+    }
 }

@@ -19,6 +19,12 @@ internal sealed class ShellUi : IDisposable
 
     private DockWindow? _dock;
     private ControlCenterWindow? _cc;
+    private LockScreenWindow? _lock;
+    private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private bool _lockArmed = true; // erst nach neuer Eingabe wieder automatisch zeigen
+
+    /// true, solange der Sperrbildschirm sichtbar ist (Widgets werden dann ausgeblendet).
+    public event Action<bool>? LockScreenChanged;
     private string _signature = "";
     private bool _hiddenForFullscreen; // Vollbild, Startmenue oder eingeblendete Taskleiste
     private bool? _hasBrightness;
@@ -29,6 +35,7 @@ internal sealed class ShellUi : IDisposable
         _s = s;
         _media = new MediaService(Dispatcher.CurrentDispatcher);
         _timer.Tick += (_, _) => Tick();
+        _idleTimer.Tick += (_, _) => CheckIdle();
         if (Backdrop.StaticMode) Backdrop.TakeSnapshot();
         // sofort reagieren, wenn ein anderes Fenster in den Vordergrund kommt
         _fgProc = (_, _, _, _, _, _, _) => CheckFullscreen();
@@ -45,7 +52,7 @@ internal sealed class ShellUi : IDisposable
             bool wantDock = _s.Enabled && _s.ShowDock;
 
             // Aussehen geaendert -> Fenster neu aufbauen
-            string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}|{_s.DockBottomMargin}";
+            string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}|{_s.DockBottomMargin}|{_s.ColorShimmer}";
             if (sig != _signature)
             {
                 _signature = sig;
@@ -87,6 +94,9 @@ internal sealed class ShellUi : IDisposable
 
             if (_dock != null) _timer.Start();
             else _timer.Stop();
+
+            if (_s.Enabled && _s.LockScreen) _idleTimer.Start();
+            else _idleTimer.Stop();
         }
         catch (Exception ex)
         {
@@ -118,6 +128,7 @@ internal sealed class ShellUi : IDisposable
         try
         {
             if (_dock == null) return;
+            if (_lock?.IsVisible == true) return; // waehrend des Sperrbildschirms bleibt das Dock aus
             // Dock ausblenden bei Vollbild sowie wenn Startmenue/Suche offen oder die Windows-Taskleiste
             // eingeblendet ist (sonst verdeckt das Dock deren Knoepfe)
             bool full = SystemActions.IsFullscreenForeground()
@@ -138,6 +149,58 @@ internal sealed class ShellUi : IDisposable
         catch (Exception ex)
         {
             Log.Error("Vollbild", ex);
+        }
+    }
+
+    /// Prueft die Inaktivitaet und blendet nach der eingestellten Zeit den Sperrbildschirm ein.
+    private void CheckIdle()
+    {
+        try
+        {
+            uint idle = Native.IdleMilliseconds();
+            if (idle < 3000)
+            {
+                _lockArmed = true;
+                return;
+            }
+            if (!_lockArmed || _lock?.IsVisible == true) return;
+            if (idle < (uint)Math.Clamp(_s.LockScreenMinutes, 1, 120) * 60_000u) return;
+            _lockArmed = false;
+            // nicht ueber Spielen, Vollbild-Videos, Startmenue oder laufender Videowiedergabe
+            if (SystemActions.IsFullscreenForeground() || SystemActions.IsShellUiActive()) return;
+            if (Native.DisplayRequired()) return;
+            ShowLockScreen();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Leerlauf", ex);
+        }
+    }
+
+    public void ShowLockScreen()
+    {
+        try
+        {
+            if (_lock == null)
+            {
+                _lock = new LockScreenWindow(_media);
+                _lock.Dismissed += () =>
+                {
+                    LockScreenChanged?.Invoke(false);
+                    _hiddenForFullscreen = true; // Dock ist gerade aus -> neu auswerten und ggf. zeigen
+                    CheckFullscreen();
+                };
+            }
+            if (_lock.IsShowing) return;
+            _cc?.Hide();
+            _dock?.Hide();
+            if (_dock != null) _hiddenForFullscreen = true;
+            LockScreenChanged?.Invoke(true);
+            _lock.ShowNow();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Sperrbildschirm", ex);
         }
     }
 
@@ -185,6 +248,9 @@ internal sealed class ShellUi : IDisposable
     public void Dispose()
     {
         _timer.Stop();
+        _idleTimer.Stop();
+        _lock?.Close();
+        _lock = null;
         if (_fgHook != IntPtr.Zero) Native.UnhookWinEvent(_fgHook);
         _fgHook = IntPtr.Zero;
         CloseWindows();

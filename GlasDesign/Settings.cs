@@ -53,12 +53,18 @@ public sealed class Settings
     public int BlurLevel { get; set; } = 0;
     public int DockIconSize { get; set; } = 52;
     public int DockBottomMargin { get; set; } = 10;
+    public bool ColorShimmer { get; set; } = true;
+
+    // ---- Sperrbildschirm ----
+    public bool LockScreen { get; set; } = true;
+    public int LockScreenMinutes { get; set; } = 5;
     public List<string>? Pinned { get; set; }
 
     // ---- Desktop-Widgets ----
     public bool ShowWidgets { get; set; } = true;
     public bool HideDesktopIcons { get; set; } = false;
     public bool LockWidgets { get; set; } = false;
+    public bool SnapToGrid { get; set; } = true;
     public List<WidgetData> Widgets { get; set; } = new();
 
     [JsonIgnore]
