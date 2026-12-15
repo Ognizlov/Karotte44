@@ -93,11 +93,11 @@ jobs:
           [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
           Start-Sleep 2
           Shot "desktop"
-          # Raster erscheint im Testlauf 21-26 s nach dem Start
-          Start-Sleep 5
+          # Raster erscheint im Testlauf 24-36 s nach dem Start (plus Startzeit des Programms)
+          Start-Sleep 12
           Shot "grid"
-          # Sperrbildschirm erscheint im Testlauf 28 s nach dem Start
-          Start-Sleep 7
+          # Sperrbildschirm erscheint im Testlauf 40 s nach dem Start
+          Start-Sleep 16
           Shot "lock"
           "Aufloesung: $($b.Width)x$($b.Height)" | Out-File shots\info.txt
           Get-Process GlasDesign -ErrorAction SilentlyContinue | Out-File -Append shots\info.txt

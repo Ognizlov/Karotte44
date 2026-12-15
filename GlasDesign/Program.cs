@@ -63,7 +63,7 @@ internal static class Program
 
         if (demoLock)
         {
-            var g = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(21) };
+            var g = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(24) };
             g.Tick += (_, _) =>
             {
                 g.Stop();
@@ -71,7 +71,7 @@ internal static class Program
             };
             g.Start();
             // Testlauf: Sperrbildschirm nach den anderen Aufnahmen zeigen
-            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(28) };
+            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(40) };
             t.Tick += (_, _) =>
             {
                 t.Stop();

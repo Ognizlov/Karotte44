@@ -523,7 +523,7 @@ internal sealed class WidgetManager : IDisposable
         if (_windows.Count == 0) return;
         var w = _windows[^1];
         w.SetSurfacePosition(w.SurfaceLeft + 17, w.SurfaceTop + 23);
-        Overlay.ShowFor(w, _s.GridSize, TimeSpan.FromSeconds(5));
+        Overlay.ShowFor(w, _s.GridSize, TimeSpan.FromSeconds(12));
     }
 
     /// Raster kurz zeigen (z. B. beim Aendern der Rastergroesse) und alle Widgets neu ausrichten.
