@@ -28,7 +28,7 @@ Tipp: Die `.exe` vorher an einen festen Ort legen, z. B. `C:\Programme\GlasDesig
 | Glas | Klar, Hell oder Dunkel; Unschärfe Aus (Standard), Leicht oder Stark; farbiger Schimmer (Glas nimmt die Umgebungsfarbe an) |
 | Windows-Taskleiste | Wird ausgeblendet (abschaltbar); beim Beenden kommt sie zurück |
 | Fenster | Mica/Acryl-Titelleisten, dunkle Titelleisten, farbiger Rahmen |
-| Desktop-Widgets | Ordner-Widgets im iOS-Stil für Desktop-Verknüpfungen, „Desktop aufräumen“ sortiert automatisch, normale Symbole ausblendbar, Raster zum Ausrichten (ein/aus), Symbole bewegen sich beim Drüberfahren |
+| Desktop-Widgets | Ordner-Widgets im iOS-Stil für Desktop-Verknüpfungen, „Desktop aufräumen“ sortiert automatisch, normale Symbole ausblendbar, Raster zum Ausrichten (ein/aus, Größe einstellbar, weiße Linien beim Ziehen), Symbole bewegen sich beim Drüberfahren |
 | Sperrbildschirm | Nach einstellbarer Inaktivität: große Uhr in der Mitte, darunter die laufende Musik mit Steuerung; Maus/Taste blendet aus |
 | System | „Mit Windows starten“, Vollbild-Erkennung (Dock verschwindet bei Spielen und Videos) |
 

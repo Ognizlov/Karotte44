@@ -39,6 +39,9 @@ internal sealed class SettingsForm : Form
     private readonly TrackBar _dockMargin = new();
     private readonly CheckBox _shimmer = new();
     private readonly CheckBox _snap = new();
+    private readonly TrackBar _gridSize = new();
+    private readonly Label _gridSizeValue = new();
+    private readonly System.Windows.Forms.Timer _applyDelay = new() { Interval = 200 };
     private readonly CheckBox _lockScreen = new();
     private readonly TrackBar _lockMinutes = new();
     private readonly Label _lockMinutesValue = new();
@@ -68,6 +71,7 @@ internal sealed class SettingsForm : Form
         _s = s;
         _onChanged = onChanged;
         _widgets = widgets;
+        _applyDelay.Tick += (_, _) => ApplyNow();
         _showLock = showLock;
 
         Text = "GlasDesign – Einstellungen";
@@ -253,6 +257,22 @@ internal sealed class SettingsForm : Form
         wg.Controls.Add(_lockWidgets);
         Check(_snap, "Am Raster ausrichten (Widgets rasten beim Verschieben ein)");
         wg.Controls.Add(_snap);
+        _gridSize.Minimum = 2;   // x 10 px
+        _gridSize.Maximum = 16;
+        _gridSize.TickFrequency = 2;
+        _gridSize.SmallChange = 1;
+        _gridSize.LargeChange = 2;
+        _gridSize.Width = 220;
+        _gridSize.AutoSize = false;
+        _gridSize.Height = 32;
+        _gridSize.BackColor = Panel;
+        _gridSizeValue.AutoSize = true;
+        _gridSizeValue.ForeColor = Dim;
+        _gridSizeValue.Margin = new Padding(6, 6, 0, 0);
+        var gsRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        gsRow.Controls.Add(_gridSize);
+        gsRow.Controls.Add(_gridSizeValue);
+        wg.Controls.Add(Row("Rastergröße", gsRow));
         var tidy = new Button
         {
             Text = "Desktop aufräumen",
@@ -426,6 +446,8 @@ internal sealed class SettingsForm : Form
         _iconSize.Value = Math.Clamp(_s.DockIconSize, 40, 72);
         _dockMargin.Value = Math.Clamp(_s.DockBottomMargin, 0, 80);
         _shimmer.Checked = _s.ColorShimmer;
+        _gridSize.Value = Math.Clamp((int)Math.Round(_s.GridSize / 10.0), 2, 16);
+        UpdateGridLabel();
         _lockScreen.Checked = _s.LockScreen;
         _lockMinutes.Value = Math.Clamp(_s.LockScreenMinutes, 1, 30);
         UpdateLockLabel();
@@ -447,6 +469,14 @@ internal sealed class SettingsForm : Form
             if (_widgets != null) _widgets.SetSnap(_snap.Checked);
             else _s.SnapToGrid = _snap.Checked;
             Changed();
+        };
+        _gridSize.ValueChanged += (_, _) =>
+        {
+            UpdateGridLabel();
+            if (_loading) return;
+            _s.GridSize = _gridSize.Value * 10;
+            _s.Save();
+            _widgets?.PreviewGrid(); // Raster sofort zeigen, damit man die Groesse sieht
         };
         _lockScreen.CheckedChanged += (_, _) => { _s.LockScreen = _lockScreen.Checked; Changed(); };
         _lockMinutes.ValueChanged += (_, _) => { _s.LockScreenMinutes = _lockMinutes.Value; UpdateLockLabel(); Changed(); };
@@ -488,11 +518,21 @@ internal sealed class SettingsForm : Form
         _loading = was;
     }
 
+    /// Speichert sofort, wendet die Aenderung aber erst kurz danach an. So bleibt das Fenster
+    /// beim Schieben von Reglern fluessig und mehrere schnelle Aenderungen werden zusammengefasst.
     private void Changed()
     {
         if (_loading) return;
         _s.Save();
-        _onChanged();
+        _applyDelay.Stop();
+        _applyDelay.Start();
+    }
+
+    private void ApplyNow()
+    {
+        _applyDelay.Stop();
+        try { _onChanged(); }
+        catch (Exception ex) { Log.Error("Einstellungen", ex); }
     }
 
     private void PickColor()
@@ -514,6 +554,8 @@ internal sealed class SettingsForm : Form
         _color.Text = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
     }
 
+    private void UpdateGridLabel() => _gridSizeValue.Text = $"{_gridSize.Value * 10} px";
+
     private void UpdateLockLabel() =>
         _lockMinutesValue.Text = _lockMinutes.Value == 1 ? "1 Minute" : $"{_lockMinutes.Value} Minuten";
 
@@ -524,7 +566,9 @@ internal sealed class SettingsForm : Form
         // Ausnahmen uebernehmen, falls das Feld noch Fokus hatte
         _s.Exclusions = _exclusions.Lines.Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
         _s.Save();
+        _applyDelay.Stop();
         _onChanged();
+        _applyDelay.Dispose();
         base.OnFormClosing(e);
     }
 }

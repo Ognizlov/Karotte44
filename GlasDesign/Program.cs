@@ -63,6 +63,13 @@ internal static class Program
 
         if (demoLock)
         {
+            var g = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(21) };
+            g.Tick += (_, _) =>
+            {
+                g.Stop();
+                tray.Widgets.DemoGrid();
+            };
+            g.Start();
             // Testlauf: Sperrbildschirm nach den anderen Aufnahmen zeigen
             var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(28) };
             t.Tick += (_, _) =>

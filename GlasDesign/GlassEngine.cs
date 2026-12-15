@@ -78,10 +78,20 @@ internal sealed class GlassEngine : IDisposable
         _windowTimer.Tick += (_, _) => ScanWindows();
     }
 
+    private string _winSig = "", _tbSig = "";
+
     public void Apply(Settings s)
     {
         _s = s;
-        _version++;
+        // Nur neu anwenden, wenn sich etwas geaendert hat, das Fenster oder Taskleiste betrifft.
+        // (Vorher wurden bei jeder Einstellung – z. B. Dock-Groesse – alle Fenster neu bearbeitet.)
+        string winSig = $"{s.Enabled}|{s.Windows}|{s.ForceDarkMode}|{s.ColoredBorder}|{s.ExtendIntoContent}|{s.Tint.ToArgb()}|{s.TintOpacity}|{string.Join(",", s.Exclusions)}";
+        string tbSig = $"{s.Enabled}|{s.Taskbar}|{s.HideTaskbar}|{s.ShowDock}|{s.Tint.ToArgb()}|{s.TintOpacity}";
+        bool winChanged = winSig != _winSig, tbChanged = tbSig != _tbSig;
+        _winSig = winSig;
+        _tbSig = tbSig;
+        if (!winChanged && !tbChanged) return;
+        if (winChanged) _version++;
         _exclusions = new HashSet<string>(
             s.Exclusions.Select(e => e.Trim().Replace(".exe", "", StringComparison.OrdinalIgnoreCase))
                         .Where(e => e.Length > 0),
@@ -89,7 +99,8 @@ internal sealed class GlassEngine : IDisposable
 
         // Taskleiste
         bool taskbarHidden = s.HideTaskbar && s.ShowDock;
-        if (s.Enabled && s.Taskbar != TaskbarStyle.Normal && !taskbarHidden)
+        if (!tbChanged) { }
+        else if (s.Enabled && s.Taskbar != TaskbarStyle.Normal && !taskbarHidden)
         {
             ApplyTaskbars();
             _taskbarTimer.Start();
@@ -101,7 +112,8 @@ internal sealed class GlassEngine : IDisposable
         }
 
         // Fenster
-        if (s.Enabled && WindowsFeatureActive(s))
+        if (!winChanged) { }
+        else if (s.Enabled && WindowsFeatureActive(s))
         {
             ScanWindows();
             _windowTimer.Start();

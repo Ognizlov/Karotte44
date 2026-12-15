@@ -245,11 +245,13 @@ internal sealed class FolderWidgetWindow : GlassWindow
         if (S.LockWidgets || e.ChangedButton != MouseButton.Left) return;
         try
         {
-            DragMove();
+            if (S.SnapToGrid) _mgr.BeginDrag(this);
+            try { DragMove(); }
+            finally { if (S.SnapToGrid) _mgr.EndDrag(this); }
             double x = SurfaceLeft, y = SurfaceTop;
             if (S.SnapToGrid)
             {
-                (x, y) = WidgetManager.Snap(x, y);
+                (x, y) = WidgetManager.Snap(x, y, S.GridSize);
                 SetSurfacePosition(x, y);
             }
             _data.X = Math.Round(x);
@@ -263,7 +265,7 @@ internal sealed class FolderWidgetWindow : GlassWindow
     /// Richtet das Widget sofort am Raster aus.
     public void SnapNow()
     {
-        var (x, y) = WidgetManager.Snap(SurfaceLeft, SurfaceTop);
+        var (x, y) = WidgetManager.Snap(SurfaceLeft, SurfaceTop, S.GridSize);
         SetSurfacePosition(x, y);
         _data.X = Math.Round(x);
         _data.Y = Math.Round(y);
@@ -487,10 +489,57 @@ internal sealed class WidgetManager : IDisposable
         Changed();
     }
 
-    public const double GridSize = 20;
+    public static (double x, double y) Snap(double x, double y, double grid)
+    {
+        grid = Math.Max(4, grid);
+        return (Math.Round(x / grid) * grid, Math.Round(y / grid) * grid);
+    }
 
-    public static (double x, double y) Snap(double x, double y) =>
-        (Math.Round(x / GridSize) * GridSize, Math.Round(y / GridSize) * GridSize);
+    private GridOverlayWindow? _overlay;
+    private GridOverlayWindow Overlay => _overlay ??= new GridOverlayWindow();
+
+    /// Waehrend ein Widget gezogen wird: Rasterlinien zeigen und mitfuehren.
+    public void BeginDrag(FolderWidgetWindow w)
+    {
+        try
+        {
+            Overlay.ShowFor(w, _s.GridSize);
+            w.LocationChanged += OnDragMoved;
+        }
+        catch (Exception ex) { Log.Error("Raster", ex); }
+    }
+
+    public void EndDrag(FolderWidgetWindow w)
+    {
+        w.LocationChanged -= OnDragMoved;
+        _overlay?.FadeOut();
+    }
+
+    private void OnDragMoved(object? sender, EventArgs e) => _overlay?.Update(sender as GlassWindow);
+
+    /// Nur fuer Testlaeufe: Raster so zeigen, als wuerde gerade das erste Widget gezogen.
+    public void DemoGrid()
+    {
+        if (_windows.Count == 0) return;
+        var w = _windows[^1];
+        w.SetSurfacePosition(w.SurfaceLeft + 17, w.SurfaceTop + 23);
+        Overlay.ShowFor(w, _s.GridSize, TimeSpan.FromSeconds(5));
+    }
+
+    /// Raster kurz zeigen (z. B. beim Aendern der Rastergroesse) und alle Widgets neu ausrichten.
+    public void PreviewGrid()
+    {
+        try
+        {
+            if (_s.SnapToGrid)
+            {
+                foreach (var w in _windows) w.SnapNow();
+                _s.Save();
+            }
+            Overlay.ShowFor(null, _s.GridSize, TimeSpan.FromSeconds(1.6));
+        }
+        catch (Exception ex) { Log.Error("Raster", ex); }
+    }
 
     /// Raster ein/aus (Einstellungen + Widget-Menue). Beim Einschalten werden alle Widgets ausgerichtet.
     public void SetSnap(bool on)
@@ -603,6 +652,8 @@ internal sealed class WidgetManager : IDisposable
     public void Dispose()
     {
         _iconTimer.Stop();
+        _overlay?.Close();
+        _overlay = null;
         CloseAll();
         if (_weHidIcons) DesktopIcons.SetVisible(true);
         _weHidIcons = false;

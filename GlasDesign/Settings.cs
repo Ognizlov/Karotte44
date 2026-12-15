@@ -65,6 +65,7 @@ public sealed class Settings
     public bool HideDesktopIcons { get; set; } = false;
     public bool LockWidgets { get; set; } = false;
     public bool SnapToGrid { get; set; } = true;
+    public int GridSize { get; set; } = 40;
     public List<WidgetData> Widgets { get; set; } = new();
 
     [JsonIgnore]
