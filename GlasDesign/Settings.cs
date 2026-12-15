@@ -1,0 +1,118 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Win32;
+
+namespace GlasDesign;
+
+public enum TaskbarStyle
+{
+    Normal,     // Windows-Standard
+    Klar,       // komplett durchsichtig
+    Getoent,    // durchsichtig mit Farbton
+    Milchglas,  // Unschaerfe (Blur)
+    Acryl,      // Acryl-Glas (Blur + Farbton)
+}
+
+public enum WindowGlass
+{
+    Aus,
+    Mica,
+    Acryl,
+    MicaAlt,
+}
+
+public sealed class Settings
+{
+    public bool Enabled { get; set; } = true;
+    public TaskbarStyle Taskbar { get; set; } = TaskbarStyle.Acryl;
+    public int TintArgb { get; set; } = Color.FromArgb(255, 24, 28, 40).ToArgb();
+    public int TintOpacity { get; set; } = 35; // Prozent
+    public WindowGlass Windows { get; set; } = WindowGlass.Mica;
+    public bool ExtendIntoContent { get; set; } = false;
+    public bool ForceDarkMode { get; set; } = true;
+    public bool ColoredBorder { get; set; } = false;
+    public List<string> Exclusions { get; set; } = new() { "Taskmgr" };
+
+    [JsonIgnore]
+    public Color Tint
+    {
+        get => Color.FromArgb(TintArgb);
+        set => TintArgb = Color.FromArgb(255, value).ToArgb();
+    }
+
+    private static string Folder =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GlasDesign");
+
+    private static string FilePath => Path.Combine(Folder, "settings.json");
+
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public static bool Exists => File.Exists(FilePath);
+
+    public static Settings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), JsonOpts) ?? new Settings();
+        }
+        catch
+        {
+            // kaputte Datei -> Standardwerte
+        }
+        return new Settings();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOpts));
+        }
+        catch
+        {
+            // nicht kritisch
+        }
+    }
+}
+
+public static class Autostart
+{
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string ValueName = "GlasDesign";
+
+    private static string Command => $"\"{Environment.ProcessPath}\" --tray";
+
+    public static bool IsEnabled
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue(ValueName) is string s && s.Length > 0;
+        }
+    }
+
+    public static void Set(bool enabled)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+        if (enabled)
+            key.SetValue(ValueName, Command);
+        else
+            key.DeleteValue(ValueName, false);
+    }
+
+    /// Falls die .exe verschoben wurde, den Pfad im Autostart aktualisieren.
+    public static void RefreshPathIfEnabled()
+    {
+        try
+        {
+            if (IsEnabled) Set(true);
+        }
+        catch { }
+    }
+}

@@ -1,0 +1,340 @@
+using static GlasDesign.Native;
+
+namespace GlasDesign;
+
+internal sealed class SettingsForm : Form
+{
+    private readonly Settings _s;
+    private readonly Action _onChanged;
+    private bool _loading = true;
+
+    private static readonly Color Bg = Color.FromArgb(32, 32, 36);
+    private static readonly Color Panel = Color.FromArgb(44, 44, 50);
+    private static readonly Color Fg = Color.FromArgb(240, 240, 245);
+    private static readonly Color Dim = Color.FromArgb(160, 160, 170);
+    private static readonly Color Accent = Color.FromArgb(96, 180, 255);
+
+    private readonly CheckBox _enabled = new();
+    private readonly ComboBox _taskbar = new();
+    private readonly Button _color = new();
+    private readonly TrackBar _opacity = new();
+    private readonly Label _opacityValue = new();
+    private readonly ComboBox _windows = new();
+    private readonly CheckBox _dark = new();
+    private readonly CheckBox _border = new();
+    private readonly CheckBox _extend = new();
+    private readonly TextBox _exclusions = new();
+    private readonly CheckBox _autostart = new();
+
+    private static readonly (TaskbarStyle v, string t)[] TaskbarItems =
+    {
+        (TaskbarStyle.Normal, "Normal (Windows-Standard)"),
+        (TaskbarStyle.Klar, "Klar – komplett durchsichtig"),
+        (TaskbarStyle.Getoent, "Getönt – durchsichtig mit Farbe"),
+        (TaskbarStyle.Milchglas, "Milchglas – verschwommen"),
+        (TaskbarStyle.Acryl, "Acryl – verschwommen + Farbe"),
+    };
+
+    private static readonly (WindowGlass v, string t)[] WindowItems =
+    {
+        (WindowGlass.Aus, "Aus"),
+        (WindowGlass.Mica, "Mica – dezentes Glas"),
+        (WindowGlass.Acryl, "Acryl – starkes Milchglas"),
+        (WindowGlass.MicaAlt, "Mica Alt – kräftiger getönt"),
+    };
+
+    public SettingsForm(Settings s, Action onChanged)
+    {
+        _s = s;
+        _onChanged = onChanged;
+
+        Text = "GlasDesign – Einstellungen";
+        Icon = TrayIcons.AppIcon;
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = false;
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoScaleDimensions = new SizeF(96, 96);
+        BackColor = Bg;
+        ForeColor = Fg;
+        Font = new Font("Segoe UI", 10f);
+        Padding = new Padding(18);
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+
+        var root = new TableLayoutPanel
+        {
+            ColumnCount = 1,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Fill,
+        };
+        Controls.Add(root);
+
+        var title = new Label
+        {
+            Text = "GlasDesign",
+            Font = new Font("Segoe UI Semibold", 18f),
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 2),
+        };
+        var subtitle = new Label
+        {
+            Text = "Glas-Look für Taskleiste und Fenster",
+            ForeColor = Dim,
+            AutoSize = true,
+            Margin = new Padding(2, 0, 0, 12),
+        };
+        root.Controls.Add(title);
+        root.Controls.Add(subtitle);
+
+        Check(_enabled, "Glas-Effekte aktiv");
+        _enabled.Font = new Font("Segoe UI Semibold", 11f);
+        root.Controls.Add(_enabled);
+
+        // --- Taskleiste ---
+        var tb = Section("Taskleiste");
+        Combo(_taskbar, TaskbarItems.Select(i => i.t));
+        tb.Controls.Add(Row("Stil", _taskbar));
+
+        _color.FlatStyle = FlatStyle.Flat;
+        _color.FlatAppearance.BorderColor = Dim;
+        _color.Size = new Size(120, 30);
+        _color.Click += (_, _) => PickColor();
+        tb.Controls.Add(Row("Farbton", _color));
+
+        _opacity.Minimum = 0;
+        _opacity.Maximum = 100;
+        _opacity.TickFrequency = 10;
+        _opacity.Width = 220;
+        _opacity.AutoSize = false;
+        _opacity.Height = 32;
+        _opacity.BackColor = Panel;
+        _opacityValue.AutoSize = true;
+        _opacityValue.ForeColor = Dim;
+        _opacityValue.Margin = new Padding(6, 6, 0, 0);
+        var opRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        opRow.Controls.Add(_opacity);
+        opRow.Controls.Add(_opacityValue);
+        tb.Controls.Add(Row("Farbstärke", opRow));
+        root.Controls.Add(tb.Parent!);
+
+        // --- Fenster ---
+        var win = Section("Fenster");
+        Combo(_windows, WindowItems.Select(i => i.t));
+        win.Controls.Add(Row("Glas-Effekt", _windows));
+        Check(_dark, "Dunkle Titelleisten erzwingen");
+        win.Controls.Add(_dark);
+        Check(_border, "Fensterrahmen im Farbton (Windows 11)");
+        win.Controls.Add(_border);
+        Check(_extend, "Glas auch im Fensterinhalt (experimentell)");
+        win.Controls.Add(_extend);
+        win.Controls.Add(Hint("Experimentell: Bei manchen Programmen sieht der Inhalt dann komisch aus.\n" +
+                              "Solche Programme einfach unten als Ausnahme eintragen."));
+
+        _exclusions.Multiline = true;
+        _exclusions.Height = 60;
+        _exclusions.Width = 360;
+        _exclusions.BackColor = Bg;
+        _exclusions.ForeColor = Fg;
+        _exclusions.BorderStyle = BorderStyle.FixedSingle;
+        _exclusions.ScrollBars = ScrollBars.Vertical;
+        win.Controls.Add(new Label { Text = "Ausnahmen (Programmnamen, einer pro Zeile, z. B. chrome)", AutoSize = true, ForeColor = Dim, Margin = new Padding(3, 8, 3, 3) });
+        win.Controls.Add(_exclusions);
+        root.Controls.Add(win.Parent!);
+
+        // --- System ---
+        var sys = Section("System");
+        Check(_autostart, "Mit Windows starten");
+        sys.Controls.Add(_autostart);
+        root.Controls.Add(sys.Parent!);
+
+        root.Controls.Add(Hint(VersionInfo()));
+
+        var done = new Button
+        {
+            Text = "Fertig",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Accent,
+            ForeColor = Color.Black,
+            Size = new Size(120, 34),
+            Anchor = AnchorStyles.Right,
+            Margin = new Padding(0, 12, 0, 0),
+        };
+        done.FlatAppearance.BorderSize = 0;
+        done.Click += (_, _) => Close();
+        root.Controls.Add(done);
+        AcceptButton = done;
+
+        LoadValues();
+        Wire();
+        _loading = false;
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        // eigenes Fenster: dunkle Titelleiste + Mica
+        SetDwmInt(Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, 1);
+        if (GlassEngine.HasBackdropApi) SetDwmInt(Handle, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_MAINWINDOW);
+    }
+
+    // ---------- UI-Helfer ----------
+
+    private FlowLayoutPanel Section(string heading)
+    {
+        var outer = new Panel
+        {
+            BackColor = Panel,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(14, 10, 14, 12),
+            Margin = new Padding(0, 10, 0, 0),
+            Dock = DockStyle.Fill,
+        };
+        var inner = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Fill,
+            MinimumSize = new Size(420, 0),
+        };
+        inner.Controls.Add(new Label
+        {
+            Text = heading,
+            Font = new Font("Segoe UI Semibold", 12f),
+            ForeColor = Accent,
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 6),
+        });
+        outer.Controls.Add(inner);
+        return inner;
+    }
+
+    private static Control Row(string label, Control c)
+    {
+        var p = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Margin = new Padding(0, 2, 0, 2) };
+        p.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
+        p.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        p.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 0, 0) }, 0, 0);
+        p.Controls.Add(c, 1, 0);
+        return p;
+    }
+
+    private static void Combo(ComboBox cb, IEnumerable<string> items)
+    {
+        cb.DropDownStyle = ComboBoxStyle.DropDownList;
+        cb.FlatStyle = FlatStyle.Flat;
+        cb.BackColor = Bg;
+        cb.ForeColor = Fg;
+        cb.Width = 280;
+        cb.Items.AddRange(items.Cast<object>().ToArray());
+    }
+
+    private static void Check(CheckBox c, string text)
+    {
+        c.Text = text;
+        c.AutoSize = true;
+        c.Margin = new Padding(2, 4, 2, 4);
+    }
+
+    private static Label Hint(string text) => new()
+    {
+        Text = text,
+        ForeColor = Dim,
+        AutoSize = true,
+        Font = new Font("Segoe UI", 8.5f),
+        Margin = new Padding(3, 6, 3, 0),
+        MaximumSize = new Size(440, 0),
+    };
+
+    private static string VersionInfo()
+    {
+        int build = Environment.OSVersion.Version.Build;
+        string os = build >= 22000 ? "Windows 11" : "Windows 10";
+        string note = GlassEngine.HasBackdropApi
+            ? "alle Effekte verfügbar"
+            : GlassEngine.IsWin11
+                ? "Fenster: nur Mica verfügbar (für Acryl Windows 11 22H2 oder neuer)"
+                : "Fenster-Glas wirkt unter Windows 10 nur eingeschränkt, Taskleiste voll";
+        return $"Erkannt: {os} (Build {build}) – {note}";
+    }
+
+    // ---------- Werte ----------
+
+    private void LoadValues()
+    {
+        _enabled.Checked = _s.Enabled;
+        _taskbar.SelectedIndex = Array.FindIndex(TaskbarItems, i => i.v == _s.Taskbar);
+        _windows.SelectedIndex = Array.FindIndex(WindowItems, i => i.v == _s.Windows);
+        _opacity.Value = Math.Clamp(_s.TintOpacity, 0, 100);
+        _dark.Checked = _s.ForceDarkMode;
+        _border.Checked = _s.ColoredBorder;
+        _extend.Checked = _s.ExtendIntoContent;
+        _exclusions.Text = string.Join(Environment.NewLine, _s.Exclusions);
+        try { _autostart.Checked = Autostart.IsEnabled; } catch { }
+        UpdateColorButton();
+        UpdateOpacityLabel();
+    }
+
+    private void Wire()
+    {
+        _enabled.CheckedChanged += (_, _) => { _s.Enabled = _enabled.Checked; Changed(); };
+        _taskbar.SelectedIndexChanged += (_, _) => { _s.Taskbar = TaskbarItems[_taskbar.SelectedIndex].v; Changed(); };
+        _windows.SelectedIndexChanged += (_, _) => { _s.Windows = WindowItems[_windows.SelectedIndex].v; Changed(); };
+        _opacity.ValueChanged += (_, _) => { _s.TintOpacity = _opacity.Value; UpdateOpacityLabel(); Changed(); };
+        _dark.CheckedChanged += (_, _) => { _s.ForceDarkMode = _dark.Checked; Changed(); };
+        _border.CheckedChanged += (_, _) => { _s.ColoredBorder = _border.Checked; Changed(); };
+        _extend.CheckedChanged += (_, _) => { _s.ExtendIntoContent = _extend.Checked; Changed(); };
+        _exclusions.Leave += (_, _) =>
+        {
+            _s.Exclusions = _exclusions.Lines.Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            Changed();
+        };
+        _autostart.CheckedChanged += (_, _) =>
+        {
+            if (_loading) return;
+            try { Autostart.Set(_autostart.Checked); }
+            catch (Exception ex) { MessageBox.Show(this, "Autostart konnte nicht geändert werden:\n" + ex.Message, "GlasDesign"); }
+        };
+    }
+
+    private void Changed()
+    {
+        if (_loading) return;
+        _s.Save();
+        _onChanged();
+    }
+
+    private void PickColor()
+    {
+        using var dlg = new ColorDialog { Color = _s.Tint, FullOpen = true };
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            _s.Tint = dlg.Color;
+            UpdateColorButton();
+            Changed();
+        }
+    }
+
+    private void UpdateColorButton()
+    {
+        var c = _s.Tint;
+        _color.BackColor = c;
+        _color.ForeColor = (c.R * 0.299 + c.G * 0.587 + c.B * 0.114) > 140 ? Color.Black : Color.White;
+        _color.Text = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+    }
+
+    private void UpdateOpacityLabel() => _opacityValue.Text = $"{_opacity.Value} %";
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        // Ausnahmen uebernehmen, falls das Feld noch Fokus hatte
+        _s.Exclusions = _exclusions.Lines.Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+        _s.Save();
+        _onChanged();
+        base.OnFormClosing(e);
+    }
+}

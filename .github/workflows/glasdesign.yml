@@ -1,0 +1,42 @@
+name: GlasDesign bauen
+
+on:
+  push:
+    paths:
+      - "GlasDesign/**"
+      - ".github/workflows/glasdesign.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Bauen (eine einzelne .exe)
+        run: dotnet publish GlasDesign/GlasDesign.csproj -c Release -o out
+
+      - name: Als Download bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlasDesign
+          path: out/GlasDesign.exe
+
+      - name: Release "Neueste Version" aktualisieren
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete glasdesign-latest --yes --cleanup-tag || true
+          gh release create glasdesign-latest out/GlasDesign.exe \
+            --target "${{ github.sha }}" \
+            --title "GlasDesign – neueste Version" \
+            --notes "Automatisch gebaut aus ${{ github.ref_name }} (${{ github.sha }}). Einfach GlasDesign.exe herunterladen und starten." \
+            --prerelease

@@ -1,0 +1,131 @@
+using System.Drawing.Drawing2D;
+
+namespace GlasDesign;
+
+internal static class TrayIcons
+{
+    private static Icon? _app;
+
+    public static Icon AppIcon => _app ??= LoadAppIcon();
+
+    private static Icon LoadAppIcon()
+    {
+        try
+        {
+            var ico = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
+            if (ico != null) return ico;
+        }
+        catch { }
+        return Draw(true);
+    }
+
+    /// Zeichnet das Tray-Symbol (aktiv = blau, pausiert = grau).
+    public static Icon Draw(bool active)
+    {
+        int s = 32;
+        using var bmp = new Bitmap(s, s);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var rect = new RectangleF(2, 2, s - 4, s - 4);
+            using var path = Rounded(rect, 8);
+            var top = active ? Color.FromArgb(240, 120, 200, 255) : Color.FromArgb(220, 170, 170, 175);
+            var bottom = active ? Color.FromArgb(240, 40, 110, 230) : Color.FromArgb(220, 100, 100, 105);
+            using (var br = new LinearGradientBrush(rect, top, bottom, 90f))
+                g.FillPath(br, path);
+            using (var hl = Rounded(new RectangleF(5, 5, s - 10, 11), 5))
+            using (var hb = new SolidBrush(Color.FromArgb(90, 255, 255, 255)))
+                g.FillPath(hb, hl);
+            using var pen = new Pen(Color.FromArgb(210, 255, 255, 255), 1.5f);
+            g.DrawPath(pen, path);
+        }
+        IntPtr h = bmp.GetHicon();
+        var icon = (Icon)Icon.FromHandle(h).Clone();
+        Native.DestroyIcon(h);
+        return icon;
+    }
+
+    private static GraphicsPath Rounded(RectangleF r, float rad)
+    {
+        var p = new GraphicsPath();
+        float d = rad * 2;
+        p.AddArc(r.X, r.Y, d, d, 180, 90);
+        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        p.CloseFigure();
+        return p;
+    }
+}
+
+internal sealed class TrayApp : ApplicationContext
+{
+    private readonly Settings _settings;
+    private readonly GlassEngine _engine = new();
+    private readonly NotifyIcon _tray;
+    private readonly ToolStripMenuItem _toggle;
+    private readonly Icon _iconOn = TrayIcons.Draw(true);
+    private readonly Icon _iconOff = TrayIcons.Draw(false);
+    private SettingsForm? _form;
+
+    public TrayApp(bool showSettings)
+    {
+        _settings = Settings.Load();
+        Autostart.RefreshPathIfEnabled();
+
+        _toggle = new ToolStripMenuItem("Glas-Effekte aktiv", null, (_, _) =>
+        {
+            _settings.Enabled = !_settings.Enabled;
+            _settings.Save();
+            ApplySettings();
+        });
+
+        var menu = new ContextMenuStrip();
+        menu.Items.Add(new ToolStripMenuItem("Einstellungen …", null, (_, _) => ShowSettings()) { Font = new Font(menu.Font, FontStyle.Bold) });
+        menu.Items.Add(_toggle);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem("Beenden", null, (_, _) => ExitThread()));
+
+        _tray = new NotifyIcon
+        {
+            ContextMenuStrip = menu,
+            Visible = true,
+        };
+        _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowSettings(); };
+
+        ApplySettings();
+
+        if (showSettings) ShowSettings();
+    }
+
+    private void ApplySettings()
+    {
+        _engine.Apply(_settings);
+        _toggle.Checked = _settings.Enabled;
+        _tray.Icon = _settings.Enabled ? _iconOn : _iconOff;
+        _tray.Text = _settings.Enabled ? "GlasDesign – aktiv" : "GlasDesign – pausiert";
+    }
+
+    public void ShowSettings()
+    {
+        if (_form is { IsDisposed: false })
+        {
+            if (_form.WindowState == FormWindowState.Minimized) _form.WindowState = FormWindowState.Normal;
+            _form.Activate();
+            return;
+        }
+        _form = new SettingsForm(_settings, ApplySettings);
+        _form.FormClosed += (_, _) => _form = null;
+        _form.Show();
+        _form.Activate();
+    }
+
+    protected override void ExitThreadCore()
+    {
+        _form?.Close();
+        _engine.Dispose();
+        _tray.Visible = false;
+        _tray.Dispose();
+        base.ExitThreadCore();
+    }
+}
