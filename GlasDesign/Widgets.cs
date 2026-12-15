@@ -178,8 +178,34 @@ internal sealed class FolderWidgetWindow : GlassWindow
         var count = Glass.Text(items.Count == 1 ? "1 Element" : $"{items.Count} Elemente", 11.5, FontWeights.Medium, 0.6);
         count.HorizontalAlignment = HorizontalAlignment.Right;
         count.Margin = new Thickness(0, 0, 6, 0);
-        var header = new Grid { Height = TitleH, Background = Brushes.Transparent, Children = { title, count } };
-        header.MouseLeftButtonDown += (_, e) => StartDrag(e);
+        // Stift-Symbol zum Umbenennen (erscheint beim Drueberfahren)
+        var pencil = Glass.Glyph("\uE70F", 13);
+        var pencilBox = new Border
+        {
+            Child = pencil,
+            Padding = new Thickness(6, 4, 6, 4),
+            CornerRadius = new CornerRadius(8),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Opacity = 0,
+            ToolTip = "Umbenennen",
+        };
+        Glass.Clickable(pencilBox, () => _mgr.Rename(_data));
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Children = { title, pencilBox } };
+        var header = new Grid { Height = TitleH, Background = Brushes.Transparent, Children = { titleRow, count } };
+        header.ToolTip = "Doppelklick zum Umbenennen";
+        header.MouseEnter += (_, _) => Glass.Animate(pencilBox, OpacityProperty, 0.85);
+        header.MouseLeave += (_, _) => Glass.Animate(pencilBox, OpacityProperty, 0);
+        header.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ClickCount == 2)
+            {
+                e.Handled = true;
+                _mgr.Rename(_data);
+                return;
+            }
+            StartDrag(e);
+        };
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
 
@@ -384,8 +410,12 @@ internal sealed class WidgetManager : IDisposable
         Apply();
     }
 
-    public WidgetData CreateWidget(string title = "Ordner", double? x = null, double? y = null)
+    public WidgetData? CreateWidget(string? title = null, double? x = null, double? y = null)
     {
+        // Namen gleich beim Anlegen abfragen
+        title ??= Dialogs.Input("Neues Ordner-Widget", "Wie soll der Ordner heißen?", "Ordner");
+        if (string.IsNullOrWhiteSpace(title)) return null;
+        title = title.Trim();
         var d = new WidgetData
         {
             Title = title,
@@ -437,7 +467,7 @@ internal sealed class WidgetManager : IDisposable
 
     public void Rename(WidgetData d)
     {
-        var name = Dialogs.Input("Widget umbenennen", "Name:", d.Title);
+        var name = Dialogs.Input("Ordner umbenennen", "Neuer Name:", d.Title);
         if (string.IsNullOrWhiteSpace(name)) return;
         d.Title = name.Trim();
         Changed();
@@ -470,12 +500,15 @@ internal sealed class WidgetManager : IDisposable
             return;
         }
         double x = 40, y = 40;
+        var created = new List<WidgetData>();
         const double widgetW = 4 * 84 + 28;
         foreach (var group in free.GroupBy(DesktopItems.Category).OrderBy(g => g.Key switch { "Apps" => 0, "Spiele" => 1, _ => 2 }))
         {
+            bool isNew = false;
             var w = _s.Widgets.FirstOrDefault(v => v.Title.Equals(group.Key, StringComparison.OrdinalIgnoreCase));
             if (w == null)
             {
+                isNew = true;
                 if (x + widgetW > SystemParameters.PrimaryScreenWidth - 20 && x > 40)
                 {
                     x = 40;
@@ -485,10 +518,28 @@ internal sealed class WidgetManager : IDisposable
                 _s.Widgets.Add(w);
                 x += widgetW + 40;
             }
+            if (isNew) created.Add(w);
             w.Items.AddRange(group);
         }
         _s.ShowWidgets = true;
         _s.HideDesktopIcons = true;
+        Changed();
+        if (created.Count > 0 && !Program.DemoMode)
+            NameNewWidgets(created);
+    }
+
+    /// Fragt nach dem Aufraeumen fuer jeden neuen Ordner einen Namen ab (Vorschlag bleibt bei Abbrechen).
+    private void NameNewWidgets(List<WidgetData> created)
+    {
+        var r = MessageBox.Show("Desktop aufgeräumt!\n\nMöchtest du die neuen Ordner jetzt benennen?\n" +
+                                "(Später geht das per Doppelklick auf den Ordnernamen.)",
+            "GlasDesign", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (r != MessageBoxResult.Yes) return;
+        foreach (var d in created)
+        {
+            var name = Dialogs.Input("Ordner benennen", $"Name für „{d.Title}“ ({d.Items.Count} Elemente):", d.Title);
+            if (!string.IsNullOrWhiteSpace(name)) d.Title = name.Trim();
+        }
         Changed();
     }
 

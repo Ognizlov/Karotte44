@@ -7,12 +7,16 @@ internal static class Program
     private const string MutexName = "GlasDesign_SingleInstance_7f3a91";
     private const string ShowEventName = "GlasDesign_ShowSettings_7f3a91";
 
+    /// Testlauf (GitHub): keine Rueckfragen anzeigen.
+    public static bool DemoMode;
+
     [STAThread]
     private static void Main(string[] args)
     {
         bool trayOnly = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         bool demoCc = args.Any(a => a.Equals("--demo-cc", StringComparison.OrdinalIgnoreCase));
         bool demoTidy = args.Any(a => a.Equals("--demo-tidy", StringComparison.OrdinalIgnoreCase));
+        DemoMode = demoTidy || demoCc;
         Backdrop.StaticMode = args.Any(a => a.Equals("--static-backdrop", StringComparison.OrdinalIgnoreCase));
         Backdrop.NoExclude = args.Any(a => a.Equals("--no-exclude", StringComparison.OrdinalIgnoreCase));
 
