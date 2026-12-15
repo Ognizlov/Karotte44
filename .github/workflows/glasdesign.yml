@@ -64,8 +64,7 @@ jobs:
           function Shot($name) {
             $shot = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             $sg = [System.Drawing.Graphics]::FromImage($shot)
-            $op = [System.Drawing.CopyPixelOperation]::SourceCopy -bor [System.Drawing.CopyPixelOperation]::CaptureBlt
-            $sg.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size, $op)
+            $sg.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             $shot.Save("shots\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
             # verkleinert als JPEG ins Protokoll schreiben (zum Auswerten)
             $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
