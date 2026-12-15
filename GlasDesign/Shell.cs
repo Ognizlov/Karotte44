@@ -478,6 +478,25 @@ internal static class SystemActions
         return ShellProcesses.Contains(ProcName(fg));
     }
 
+    /// Strenge Pruefung fuer den Sperrbildschirm: nur echtes Vollbild (Spiel, Video im Vollbild),
+    /// also ein randloses Fenster ohne Titelleiste, das den ganzen Bildschirm bedeckt.
+    /// Maximierte Fenster und die (von Wallpaper Engine verfaelschte) Windows-Meldung zaehlen nicht.
+    public static bool IsTrueFullscreenForeground(out string what)
+    {
+        what = "";
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero || AppWindows.IsOwn(fg) || IsDesktopLike(fg)) return false;
+        if (IsZoomed(fg)) return false;
+        long style = GetWindowLongPtr(fg, GWL_STYLE).ToInt64();
+        if ((style & WS_CAPTION) == WS_CAPTION) return false;
+        if (!GetWindowRect(fg, out var r)) return false;
+        var scr = System.Windows.Forms.Screen.FromHandle(fg).Bounds;
+        const int tol = 2;
+        bool covers = r.Left <= scr.Left + tol && r.Top <= scr.Top + tol && r.Right >= scr.Right - tol && r.Bottom >= scr.Bottom - tol;
+        if (covers) what = ProcName(fg);
+        return covers;
+    }
+
     public static bool IsFullscreenForeground()
     {
         var fg = GetForegroundWindow();

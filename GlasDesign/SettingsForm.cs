@@ -46,6 +46,9 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _lockScreen = new();
     private readonly TrackBar _lockMinutes = new();
     private readonly Label _lockMinutesValue = new();
+    private readonly Label _lockStatus = new();
+    private readonly System.Windows.Forms.Timer _statusTimer = new() { Interval = 1000 };
+    private readonly Func<string>? _getLockStatus;
 
     private static readonly (TaskbarStyle v, string t)[] TaskbarItems =
     {
@@ -67,13 +70,14 @@ internal sealed class SettingsForm : Form
     private readonly WidgetManager? _widgets;
     private readonly Action? _showLock;
 
-    public SettingsForm(Settings s, Action onChanged, WidgetManager? widgets = null, Action? showLock = null)
+    public SettingsForm(Settings s, Action onChanged, WidgetManager? widgets = null, Action? showLock = null, Func<string>? lockStatus = null)
     {
         _s = s;
         _onChanged = onChanged;
         _widgets = widgets;
         _applyDelay.Tick += (_, _) => ApplyNow();
         _showLock = showLock;
+        _getLockStatus = lockStatus;
 
         Text = "GlasDesign – Einstellungen";
         Icon = TrayIcons.AppIcon;
@@ -246,6 +250,13 @@ internal sealed class SettingsForm : Form
         showLockBtn.FlatAppearance.BorderSize = 0;
         showLockBtn.Click += (_, _) => _showLock?.Invoke();
         ls.Controls.Add(showLockBtn);
+        _lockStatus.AutoSize = true;
+        _lockStatus.ForeColor = Accent;
+        _lockStatus.Margin = new Padding(3, 8, 3, 0);
+        ls.Controls.Add(_lockStatus);
+        _statusTimer.Tick += (_, _) => UpdateLockStatus();
+        _statusTimer.Start();
+        UpdateLockStatus();
         ls.Controls.Add(Hint("Kein echtes Sperren: Maus bewegen oder eine Taste drücken blendet ihn wieder aus. " +
                              "Erscheint nicht in Spielen, im Vollbild oder während ein Video läuft."));
         right.Controls.Add(ls.Parent!);
@@ -561,6 +572,12 @@ internal sealed class SettingsForm : Form
 
     private void UpdateGridLabel() => _gridSizeValue.Text = $"{_gridSize.Value * 10} px";
 
+    private void UpdateLockStatus()
+    {
+        if (_getLockStatus == null) return;
+        try { _lockStatus.Text = "Status: " + _getLockStatus(); } catch { }
+    }
+
     private void UpdateLockLabel() =>
         _lockMinutesValue.Text = _lockMinutes.Value == 1 ? "1 Minute" : $"{_lockMinutes.Value} Minuten";
 
@@ -574,6 +591,8 @@ internal sealed class SettingsForm : Form
         _applyDelay.Stop();
         _onChanged();
         _applyDelay.Dispose();
+        _statusTimer.Stop();
+        _statusTimer.Dispose();
         base.OnFormClosing(e);
     }
 }

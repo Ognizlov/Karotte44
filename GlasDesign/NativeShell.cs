@@ -273,6 +273,9 @@ internal static partial class Native
     }
 
     [DllImport("user32.dll")]
+    public static extern bool IsZoomed(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
     public static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
 
     [StructLayout(LayoutKind.Sequential)]

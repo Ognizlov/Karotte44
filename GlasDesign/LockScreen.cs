@@ -36,8 +36,7 @@ internal sealed class LockScreenWindow : Window
 
     private IntPtr _hwnd;
     private POINT _anchor;
-    private POINT _lastCursor;
-    private uint _lastInput;
+    private long _shownTick;
     private DateTime _shownAt;
     private DateTime _cardTouched = DateTime.MinValue;
     private bool _closing;
@@ -218,8 +217,7 @@ internal sealed class LockScreenWindow : Window
         Show();
         _shownAt = DateTime.Now;
         GetCursorPos(out _anchor);
-        _lastCursor = _anchor;
-        _lastInput = LastInputTick();
+        _shownTick = Environment.TickCount64;
         _clock.Start();
         _watch.Start();
 
@@ -282,19 +280,21 @@ internal sealed class LockScreenWindow : Window
         try
         {
             if ((DateTime.Now - _shownAt).TotalMilliseconds < 600) return; // kurze Schonfrist beim Einblenden
-            GetCursorPos(out var cur);
-            uint input = LastInputTick();
-            if (input != _lastInput)
+            if (InputTracker.LastActivity <= _shownTick + 600) return;
+            bool cardClick = (DateTime.Now - _cardTouched).TotalMilliseconds < 700;
+            switch (InputTracker.LastKind)
             {
-                _lastInput = input;
-                double dx = cur.X - _anchor.X, dy = cur.Y - _anchor.Y;
-                bool movedFar = dx * dx + dy * dy > 70 * 70;
-                bool cursorStill = cur.X == _lastCursor.X && cur.Y == _lastCursor.Y;
-                bool cardClick = (DateTime.Now - _cardTouched).TotalMilliseconds < 700;
-                if (movedFar && !_card.IsMouseOver) Dismiss();
-                else if (cursorStill && !cardClick && !_card.IsMouseOver) Dismiss(); // Tastatur / Mausrad
+                case InputTracker.Kind.Move:
+                    GetCursorPos(out var cur);
+                    double dx = cur.X - _anchor.X, dy = cur.Y - _anchor.Y;
+                    if (dx * dx + dy * dy > 70 * 70 && !_card.IsMouseOver) Dismiss();
+                    break;
+                case InputTracker.Kind.Click:
+                    break; // Klicks behandelt das Fenster selbst (neben die Karte = schliessen)
+                default: // Taste, Mausrad
+                    if (!cardClick && !_card.IsMouseOver) Dismiss();
+                    break;
             }
-            _lastCursor = cur;
         }
         catch (Exception ex)
         {

@@ -1,0 +1,176 @@
+using System.Runtime.InteropServices;
+
+namespace GlasDesign;
+
+/// Eigene Erkennung von echten Eingaben fuer den Sperrbildschirm.
+///
+/// GetLastInputInfo zaehlt jede Eingabe – auch kuenstliche, die andere Programme senden
+/// (Wach-halte-Tools, Controller-Software, Makros) und winziges Maus-Zittern. Dann wird man
+/// nie "inaktiv". Hier zaehlen nur echte Tastatur-/Maus-Eingaben (nicht "injected")
+/// und Mausbewegungen ab ein paar Pixeln.
+internal static class InputTracker
+{
+    public enum Kind { None, Move, Key, Click, Wheel }
+
+    private const int WH_KEYBOARD_LL = 13, WH_MOUSE_LL = 14;
+    private const int WM_MOUSEMOVE = 0x0200, WM_MOUSEWHEEL = 0x020A, WM_MOUSEHWHEEL = 0x020E;
+    private const int WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204, WM_MBUTTONDOWN = 0x0207, WM_XBUTTONDOWN = 0x020B;
+    private const int WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104;
+    private const uint LLMHF_INJECTED = 0x01, LLKHF_INJECTED = 0x10;
+    private const int MoveThreshold = 4; // Pixel – kleineres Zittern zaehlt nicht
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSLLHOOKSTRUCT
+    {
+        public int X, Y;
+        public uint mouseData, flags, time;
+        public IntPtr extra;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KBDLLHOOKSTRUCT
+    {
+        public uint vkCode, scanCode, flags, time;
+        public IntPtr extra;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSG
+    {
+        public IntPtr hwnd;
+        public uint message;
+        public IntPtr wParam, lParam;
+        public uint time;
+        public int x, y;
+    }
+
+    private delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr hMod, uint threadId);
+    [DllImport("user32.dll")]
+    private static extern bool UnhookWindowsHookEx(IntPtr hook);
+    [DllImport("user32.dll")]
+    private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")]
+    private static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetModuleHandle(string? name);
+
+    private static HookProc? _mouseProc, _keyProc; // gegen Garbage Collection festhalten
+    private static long _lastTick = Environment.TickCount64;
+    private static int _kind;
+    private static int _anchorX = int.MinValue, _anchorY;
+    private static bool _started;
+
+    /// true, wenn die Hooks laufen (sonst wird auf GetLastInputInfo zurueckgegriffen).
+    public static bool Active { get; private set; }
+
+    public static void Start()
+    {
+        if (_started) return;
+        _started = true;
+        var t = new Thread(Run) { IsBackground = true, Name = "GlasDesign Eingaben" };
+        t.Start();
+    }
+
+    private static void Run()
+    {
+        try
+        {
+            _mouseProc = MouseHook;
+            _keyProc = KeyHook;
+            var mod = GetModuleHandle(null);
+            var m = SetWindowsHookEx(WH_MOUSE_LL, _mouseProc, mod, 0);
+            var k = SetWindowsHookEx(WH_KEYBOARD_LL, _keyProc, mod, 0);
+            if (m == IntPtr.Zero || k == IntPtr.Zero)
+            {
+                Log.Write($"Eingabe-Erkennung: Hooks nicht verfuegbar (Fehler {Marshal.GetLastWin32Error()}), nutze GetLastInputInfo");
+                if (m != IntPtr.Zero) UnhookWindowsHookEx(m);
+                if (k != IntPtr.Zero) UnhookWindowsHookEx(k);
+                return;
+            }
+            Active = true;
+            while (GetMessage(out _, IntPtr.Zero, 0, 0) > 0) { }
+            UnhookWindowsHookEx(m);
+            UnhookWindowsHookEx(k);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Eingabe-Erkennung", ex);
+        }
+        finally
+        {
+            Active = false;
+        }
+    }
+
+    private static void Mark(Kind k)
+    {
+        Interlocked.Exchange(ref _lastTick, Environment.TickCount64);
+        Interlocked.Exchange(ref _kind, (int)k);
+    }
+
+    private static IntPtr MouseHook(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code >= 0)
+        {
+            try
+            {
+                var d = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+                if ((d.flags & LLMHF_INJECTED) == 0)
+                {
+                    int msg = (int)wParam;
+                    if (msg == WM_MOUSEMOVE)
+                    {
+                        if (_anchorX == int.MinValue || Math.Abs(d.X - _anchorX) >= MoveThreshold || Math.Abs(d.Y - _anchorY) >= MoveThreshold)
+                        {
+                            bool first = _anchorX == int.MinValue;
+                            _anchorX = d.X;
+                            _anchorY = d.Y;
+                            if (!first) Mark(Kind.Move);
+                        }
+                    }
+                    else if (msg is WM_MOUSEWHEEL or WM_MOUSEHWHEEL) Mark(Kind.Wheel);
+                    else if (msg is WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN or WM_XBUTTONDOWN) Mark(Kind.Click);
+                }
+            }
+            catch { }
+        }
+        return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+    }
+
+    private static IntPtr KeyHook(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code >= 0)
+        {
+            try
+            {
+                int msg = (int)wParam;
+                if (msg is WM_KEYDOWN or WM_SYSKEYDOWN)
+                {
+                    var d = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+                    if ((d.flags & LLKHF_INJECTED) == 0) Mark(Kind.Key);
+                }
+            }
+            catch { }
+        }
+        return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+    }
+
+    /// Zeitpunkt (Environment.TickCount64) der letzten echten Eingabe.
+    public static long LastActivity
+    {
+        get
+        {
+            if (Active) return Interlocked.Read(ref _lastTick);
+            // Rueckfall: Systemwert (32-Bit-Millisekunden) auf TickCount64 umrechnen
+            uint idle = Native.IdleMilliseconds();
+            return Environment.TickCount64 - idle;
+        }
+    }
+
+    public static Kind LastKind => Active ? (Kind)Volatile.Read(ref _kind) : Kind.Key;
+
+    public static long IdleMilliseconds => Math.Max(0, Environment.TickCount64 - LastActivity);
+}

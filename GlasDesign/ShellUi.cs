@@ -100,8 +100,16 @@ internal sealed class ShellUi : IDisposable
             if (_dock != null) _timer.Start();
             else _timer.Stop();
 
-            if (_s.Enabled && _s.LockScreen) _idleTimer.Start();
-            else _idleTimer.Stop();
+            if (_s.Enabled && _s.LockScreen)
+            {
+                InputTracker.Start();
+                _idleTimer.Start();
+            }
+            else
+            {
+                _idleTimer.Stop();
+                LockStatus = "aus";
+            }
         }
         catch (Exception ex)
         {
@@ -162,30 +170,51 @@ internal sealed class ShellUi : IDisposable
     {
         try
         {
-            uint idle = Native.IdleMilliseconds();
-            if (idle < 3000)
+            long idle = InputTracker.IdleMilliseconds;
+            long need = Math.Clamp(_s.LockScreenMinutes, 1, 120) * 60_000L;
+            if (_lock?.IsVisible == true)
             {
-                _lockArmed = true;
+                LockStatus = "wird gerade angezeigt";
                 return;
             }
-            if (!_lockArmed || _lock?.IsVisible == true) return;
-            if (idle < (uint)Math.Clamp(_s.LockScreenMinutes, 1, 120) * 60_000u) return;
+            if (idle < 3000) _lockArmed = true;
+            if (!_lockArmed)
+            {
+                LockStatus = "wartet auf die nächste Eingabe";
+                return;
+            }
+            if (idle < need)
+            {
+                LockStatus = $"{Fmt(idle)} ohne Eingabe – erscheint bei {Fmt(need)}";
+                return;
+            }
             // nicht ueber Spielen und Vollbild-Videos – dann jede Sekunde erneut pruefen,
             // statt bis zur naechsten Eingabe aufzugeben
-            if (SystemActions.IsFullscreenForeground())
+            if (SystemActions.IsTrueFullscreenForeground(out var what))
             {
-                if (!_lockBlockedLogged) Log.Write("Sperrbildschirm: wartet, Vollbild-Programm im Vordergrund");
+                LockStatus = $"wartet: Vollbild-Programm im Vordergrund ({what})";
+                if (!_lockBlockedLogged) Log.Write("Sperrbildschirm: " + LockStatus);
                 _lockBlockedLogged = true;
                 return;
             }
             _lockArmed = false;
             _lockBlockedLogged = false;
+            Log.Write($"Sperrbildschirm: nach {Fmt(idle)} ohne Eingabe angezeigt");
             ShowLockScreen();
         }
         catch (Exception ex)
         {
             Log.Error("Leerlauf", ex);
         }
+    }
+
+    /// Aktueller Zustand des Sperrbildschirms (wird in den Einstellungen live angezeigt).
+    public string LockStatus { get; private set; } = "aus";
+
+    private static string Fmt(long ms)
+    {
+        var t = TimeSpan.FromMilliseconds(ms);
+        return $"{(int)t.TotalMinutes}:{t.Seconds:00}";
     }
 
     public void ShowLockScreen()

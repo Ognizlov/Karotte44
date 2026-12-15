@@ -178,7 +178,7 @@ internal sealed class TrayApp
             _form.Activate();
             return;
         }
-        _form = new SettingsForm(_settings, ApplySettings, _widgets, _shell.ShowLockScreen);
+        _form = new SettingsForm(_settings, ApplySettings, _widgets, _shell.ShowLockScreen, () => _shell.LockStatus);
         _form.FormClosed += (_, _) => _form = null;
         _form.Show();
         _form.Activate();
