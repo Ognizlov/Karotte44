@@ -469,15 +469,21 @@ internal sealed class WidgetManager : IDisposable
             MessageBox.Show("Der Desktop ist schon aufgeräumt.", "GlasDesign");
             return;
         }
-        double x = 40;
+        double x = 40, y = 40;
+        const double widgetW = 4 * 84 + 28;
         foreach (var group in free.GroupBy(DesktopItems.Category).OrderBy(g => g.Key switch { "Apps" => 0, "Spiele" => 1, _ => 2 }))
         {
             var w = _s.Widgets.FirstOrDefault(v => v.Title.Equals(group.Key, StringComparison.OrdinalIgnoreCase));
             if (w == null)
             {
-                w = new WidgetData { Title = group.Key, X = x, Y = 40, Columns = 4 };
+                if (x + widgetW > SystemParameters.PrimaryScreenWidth - 20 && x > 40)
+                {
+                    x = 40;
+                    y += 360; // naechste Reihe
+                }
+                w = new WidgetData { Title = group.Key, X = x, Y = y, Columns = 4 };
                 _s.Widgets.Add(w);
-                x += 4 * 84 + 28 + 40;
+                x += widgetW + 40;
             }
             w.Items.AddRange(group);
         }
