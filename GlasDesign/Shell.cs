@@ -315,6 +315,22 @@ internal sealed class WorkArea
             SystemParametersInfo(SPI_SETWORKAREA, 0, ref d, SPIF_SENDCHANGE);
     }
 
+    /// Setzt den Arbeitsbereich einmalig auf den ganzen Bildschirm (Taskleiste ist ja ausgeblendet).
+    public void ResetToFullScreenOnce()
+    {
+        var screen = System.Windows.Forms.Screen.PrimaryScreen;
+        if (screen == null) return;
+        var cur = new RECT();
+        SystemParametersInfo(SPI_GETWORKAREA, 0, ref cur, 0);
+        var b = screen.Bounds;
+        // nur wenn oben ein Rand freigehalten ist (Rest einer frueheren Version)
+        if (cur.Top > b.Top && cur.Top - b.Top < 120)
+        {
+            var full = new RECT { Left = cur.Left, Top = b.Top, Right = cur.Right, Bottom = cur.Bottom };
+            SystemParametersInfo(SPI_SETWORKAREA, 0, ref full, SPIF_SENDCHANGE);
+        }
+    }
+
     public void Restore()
     {
         _desired = null;

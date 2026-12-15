@@ -16,6 +16,13 @@ internal sealed class GlassEngine : IDisposable
         "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow",
     };
 
+    // Hintergrund-Programme, die nie veraendert werden duerfen
+    private static readonly HashSet<string> AlwaysSkip = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "wallpaper32", "wallpaper64", "webwallpaper32", "webwallpaper64", "ui32", "launcher32",
+        "lively", "Lively.PlayerWebView2", "Lively.PlayerMpv", "Rainmeter",
+    };
+
     private readonly System.Windows.Forms.Timer _taskbarTimer = new() { Interval = 100 };
     private readonly System.Windows.Forms.Timer _windowTimer = new() { Interval = 2000 };
 
@@ -48,7 +55,7 @@ internal sealed class GlassEngine : IDisposable
             StringComparer.OrdinalIgnoreCase);
 
         // Taskleiste
-        bool taskbarHidden = s.HideTaskbar && (s.ShowDock || s.ShowStatusBar);
+        bool taskbarHidden = s.HideTaskbar && s.ShowDock;
         if (s.Enabled && s.Taskbar != TaskbarStyle.Normal && !taskbarHidden)
         {
             ApplyTaskbars();
@@ -176,7 +183,8 @@ internal sealed class GlassEngine : IDisposable
         if (_touched.TryGetValue(h, out int v) && v == _version) return;
         if (!IsCandidate(h)) return;
 
-        if (_exclusions.Contains(ProcessName(h)))
+        var pname = ProcessName(h);
+        if (_exclusions.Contains(pname) || AlwaysSkip.Contains(pname))
         {
             if (_touched.ContainsKey(h)) RestoreWindow(h);
             _touched.Remove(h);

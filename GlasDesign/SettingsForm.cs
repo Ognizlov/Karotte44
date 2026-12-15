@@ -28,7 +28,6 @@ internal sealed class SettingsForm : Form
     private readonly TextBox _exclusions = new();
     private readonly CheckBox _autostart = new();
     private readonly CheckBox _showDock = new();
-    private readonly CheckBox _showBar = new();
     private readonly CheckBox _hideTb = new();
     private readonly CheckBox _reserve = new();
     private readonly ComboBox _tint = new();
@@ -89,7 +88,7 @@ internal sealed class SettingsForm : Form
         };
         var subtitle = new Label
         {
-            Text = "iOS-Glas für Windows: Dock, Statusleiste, Kontrollzentrum",
+            Text = "iOS-Glas für Windows: Dock und Kontrollzentrum",
             ForeColor = Dim,
             AutoSize = true,
             Margin = new Padding(2, 0, 0, 12),
@@ -113,11 +112,9 @@ internal sealed class SettingsForm : Form
         var ui = Section("Oberfläche (iOS-Glas)");
         Check(_showDock, "Glas-Dock unten anzeigen");
         ui.Controls.Add(_showDock);
-        Check(_showBar, "Glas-Statusleiste oben mit Kontrollzentrum");
-        ui.Controls.Add(_showBar);
         Check(_hideTb, "Windows-Taskleiste ausblenden");
         ui.Controls.Add(_hideTb);
-        Check(_reserve, "Platz freihalten (Fenster überdecken Dock und Leiste nicht)");
+        Check(_reserve, "Platz fürs Dock freihalten (Fenster überdecken es nicht)");
         ui.Controls.Add(_reserve);
         Combo(_tint, new[] { "Klar – wie iOS", "Hell – milchig weiß", "Dunkel – getönt" });
         ui.Controls.Add(Row("Glas", _tint));
@@ -320,9 +317,8 @@ internal sealed class SettingsForm : Form
         _exclusions.Text = string.Join(Environment.NewLine, _s.Exclusions);
         try { _autostart.Checked = Autostart.IsEnabled; } catch { }
         _showDock.Checked = _s.ShowDock;
-        _showBar.Checked = _s.ShowStatusBar;
         _hideTb.Checked = _s.HideTaskbar;
-        _reserve.Checked = _s.ReserveSpace;
+        _reserve.Checked = _s.ReserveDockSpace;
         _tint.SelectedIndex = (int)_s.Glass;
         _blur.SelectedIndex = Math.Clamp(_s.BlurLevel, 0, 2);
         _iconSize.Value = Math.Clamp(_s.DockIconSize, 40, 72);
@@ -334,9 +330,8 @@ internal sealed class SettingsForm : Form
     {
         _enabled.CheckedChanged += (_, _) => { _s.Enabled = _enabled.Checked; Changed(); };
         _showDock.CheckedChanged += (_, _) => { _s.ShowDock = _showDock.Checked; Changed(); };
-        _showBar.CheckedChanged += (_, _) => { _s.ShowStatusBar = _showBar.Checked; Changed(); };
         _hideTb.CheckedChanged += (_, _) => { _s.HideTaskbar = _hideTb.Checked; Changed(); };
-        _reserve.CheckedChanged += (_, _) => { _s.ReserveSpace = _reserve.Checked; Changed(); };
+        _reserve.CheckedChanged += (_, _) => { _s.ReserveDockSpace = _reserve.Checked; Changed(); };
         _tint.SelectedIndexChanged += (_, _) => { _s.Glass = (GlassTint)_tint.SelectedIndex; Changed(); };
         _blur.SelectedIndexChanged += (_, _) => { _s.BlurLevel = _blur.SelectedIndex; Changed(); };
         _iconSize.MouseUp += (_, _) => { _s.DockIconSize = _iconSize.Value; Changed(); };

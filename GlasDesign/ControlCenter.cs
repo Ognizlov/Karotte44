@@ -129,7 +129,7 @@ internal sealed class ControlCenterWindow : GlassWindow
         canvas.Margin = new Thickness(Pad);
         GlassContent = canvas;
         AnimationRoot.RenderTransform = _openScale;
-        AnimationRoot.RenderTransformOrigin = new Point(1, 0);
+        AnimationRoot.RenderTransformOrigin = new Point(1, 1);
 
         _media.Changed += UpdateMedia;
         _timer.Tick += (_, _) => { if (IsVisible) RefreshValues(); };

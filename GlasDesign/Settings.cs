@@ -43,9 +43,10 @@ public sealed class Settings
 
     // ---- iOS-Oberflaeche ----
     public bool ShowDock { get; set; } = true;
-    public bool ShowStatusBar { get; set; } = true;
+    public bool ShowStatusBar { get; set; } = false; // veraltet (Statusleiste entfernt)
     public bool HideTaskbar { get; set; } = true;
-    public bool ReserveSpace { get; set; } = true;
+    public bool ReserveSpace { get; set; } = false; // veraltet
+    public bool ReserveDockSpace { get; set; } = false;
     public GlassTint Glass { get; set; } = GlassTint.Klar;
     public bool StrongBlur { get; set; } = true; // veraltet, nur fuer alte Einstellungsdateien
     /// 0 = keine Unschaerfe (klares Glas, beste Leistung), 1 = leicht, 2 = stark

@@ -148,6 +148,12 @@ internal sealed class DockWindow : GlassWindow
     private double DockHeight => IconSize + 24;
     private const double Pad = 10;
     public const double BottomMargin = 8;
+    private const double ClockWidth = 78;
+    private static readonly System.Globalization.CultureInfo De = new("de-DE");
+    private readonly TextBlock _time = Glass.Text("", 17, FontWeights.SemiBold);
+    private readonly TextBlock _date = Glass.Text("", 11, FontWeights.Medium, 0.8);
+
+    public event Action? ControlCenterRequested;
 
     public DockWindow(Settings s) : base(s)
     {
@@ -156,7 +162,7 @@ internal sealed class DockWindow : GlassWindow
         GlassContent = _panel;
         AllowDrop = true;
         Drop += OnDrop;
-        _timer.Tick += (_, _) => Refresh();
+        _timer.Tick += (_, _) => { UpdateClock(); Refresh(); };
         Refresh(true);
         Loaded += (_, _) => _timer.Start();
         Closed += (_, _) => _timer.Stop();
@@ -206,29 +212,75 @@ internal sealed class DockWindow : GlassWindow
         }
     }
 
+    private void UpdateClock()
+    {
+        var now = DateTime.Now;
+        _time.Text = now.ToString("HH:mm", De);
+        _date.Text = now.ToString("ddd d. MMM", De).Replace("..", ".");
+    }
+
+    private Border Separator() => new()
+    {
+        Width = 1,
+        Margin = new Thickness(6, 14, 6, 14),
+        Background = Glass.Solid(Glass.W(0.35)),
+    };
+
+    /// Start-Knopf (Windows-Logo auf einer Glas-Kachel).
+    private FrameworkElement StartItem()
+    {
+        var tile = new Border
+        {
+            Width = IconSize,
+            Height = IconSize,
+            CornerRadius = new CornerRadius(IconSize * 0.24),
+            Background = Glass.Solid(Glass.W(0.16)),
+            BorderBrush = Glass.Rim(0.8),
+            BorderThickness = new Thickness(1),
+            Child = Glass.WindowsLogo(IconSize * 0.42),
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 8, 0, 0),
+        };
+        var g = new Grid { Width = Slot, Height = DockHeight, Children = { tile }, ToolTip = "Start" };
+        return Glass.Clickable(g, SystemActions.OpenStartMenu);
+    }
+
+    /// Uhr am rechten Ende; Klick oeffnet das Kontrollzentrum.
+    private FrameworkElement ClockItem()
+    {
+        UpdateClock();
+        _time.HorizontalAlignment = HorizontalAlignment.Center;
+        _date.HorizontalAlignment = HorizontalAlignment.Center;
+        if (_time.Parent is Panel p1) p1.Children.Remove(_time);
+        if (_date.Parent is Panel p2) p2.Children.Remove(_date);
+        var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _time, _date } };
+        var g = new Grid { Width = ClockWidth, Height = DockHeight, Children = { sp }, ToolTip = "Kontrollzentrum" };
+        return Glass.Clickable(g, () => ControlCenterRequested?.Invoke());
+    }
+
     private void Rebuild()
     {
         _panel.Children.Clear();
         _panel.Margin = new Thickness(Pad, 0, Pad, 0);
+        _panel.Children.Add(StartItem());
+        _panel.Children.Add(Separator());
         bool sepAdded = false;
         int count = 0;
         foreach (var e in _entries)
         {
             if (!e.Pinned && !sepAdded && count > 0)
             {
-                _panel.Children.Add(new Border
-                {
-                    Width = 1,
-                    Margin = new Thickness(6, 14, 6, 14),
-                    Background = Glass.Solid(Glass.W(0.35)),
-                });
+                _panel.Children.Add(Separator());
                 sepAdded = true;
             }
             _panel.Children.Add(CreateItem(e));
             count++;
         }
 
-        double width = Pad * 2 + count * Slot + (sepAdded ? 13 : 0);
+        _panel.Children.Add(Separator());
+        _panel.Children.Add(ClockItem());
+
+        double width = Pad * 2 + Slot + 13 + count * Slot + (sepAdded ? 13 : 0) + 13 + ClockWidth;
         width = Math.Max(width, 120);
         SetSurfaceSize(width, DockHeight);
         SetSurfacePosition((SystemParameters.PrimaryScreenWidth - width) / 2,

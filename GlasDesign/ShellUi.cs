@@ -3,34 +3,37 @@ using System.Windows.Threading;
 
 namespace GlasDesign;
 
-/// Verwaltet Dock, Statusleiste, Kontrollzentrum, Taskleiste und Arbeitsbereich.
+/// Verwaltet Dock, Kontrollzentrum, Taskleiste und Arbeitsbereich.
 internal sealed class ShellUi : IDisposable
 {
+    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+
     private readonly Settings _s;
     private readonly TaskbarHider _hider = new();
     private readonly WorkArea _workArea = new();
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
-    private readonly Native.WinEventDelegate _fgProc;
-    private IntPtr _fgHook;
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly MediaService _media;
     private readonly RadioService _radios = new();
+    private readonly Native.WinEventDelegate _fgProc;
+    private IntPtr _fgHook;
 
     private DockWindow? _dock;
-    private StatusBarWindow? _bar;
     private ControlCenterWindow? _cc;
     private string _signature = "";
     private bool _hiddenForFullscreen;
     private bool? _hasBrightness;
+    private bool _leftoverFixed;
+    private int _tick;
 
     public ShellUi(Settings s)
     {
         _s = s;
         _media = new MediaService(Dispatcher.CurrentDispatcher);
         _timer.Tick += (_, _) => Tick();
+        if (Backdrop.StaticMode) Backdrop.TakeSnapshot();
         // sofort reagieren, wenn ein anderes Fenster in den Vordergrund kommt
         _fgProc = (_, _, _, _, _, _, _) => CheckFullscreen();
         _fgHook = Native.SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _fgProc, 0, 0, Native.WINEVENT_OUTOFCONTEXT);
-        if (Backdrop.StaticMode) Backdrop.TakeSnapshot();
         _ = _media.InitAsync();
         _ = _radios.InitAsync();
         Task.Run(() => _hasBrightness = Brightness.Get() != null);
@@ -40,9 +43,7 @@ internal sealed class ShellUi : IDisposable
     {
         try
         {
-            bool on = _s.Enabled;
-            bool wantBar = on && _s.ShowStatusBar;
-            bool wantDock = on && _s.ShowDock;
+            bool wantDock = _s.Enabled && _s.ShowDock;
 
             // Aussehen geaendert -> Fenster neu aufbauen
             string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}";
@@ -52,56 +53,45 @@ internal sealed class ShellUi : IDisposable
                 CloseWindows();
             }
 
-            if (wantBar && _bar == null)
-            {
-                _bar = new StatusBarWindow(_s);
-                _bar.ControlCenterRequested += ToggleControlCenter;
-                _bar.Show();
-            }
-            else if (!wantBar && _bar != null)
-            {
-                _bar.Close();
-                _bar = null;
-                _cc?.Hide();
-            }
-
             if (wantDock && _dock == null)
             {
                 _dock = new DockWindow(_s);
+                _dock.ControlCenterRequested += ToggleControlCenter;
                 _dock.Show();
             }
             else if (!wantDock && _dock != null)
             {
                 _dock.Close();
                 _dock = null;
+                _cc?.Hide();
             }
 
-            if (on && _s.HideTaskbar && (wantBar || wantDock)) _hider.Hide();
+            if (wantDock && _s.HideTaskbar) _hider.Hide();
             else _hider.Restore();
 
-            UpdateWorkArea();
+            // Platz fuers Dock nur auf Wunsch freihalten (einmal setzen, nicht staendig nachsetzen)
+            if (wantDock && _s.ReserveDockSpace)
+            {
+                double scale = DpiScale();
+                _workArea.Reserve(0, (int)Math.Ceiling((_dock!.TotalHeight + 4) * scale));
+            }
+            else
+            {
+                _workArea.Restore();
+                if (wantDock && _s.HideTaskbar && !_leftoverFixed)
+                {
+                    // Reste aelterer Versionen (freigehaltener Rand oben) einmalig beseitigen
+                    _workArea.ResetToFullScreenOnce();
+                    _leftoverFixed = true;
+                }
+            }
 
-            if (_bar != null || _dock != null) _timer.Start();
+            if (_dock != null) _timer.Start();
             else _timer.Stop();
         }
         catch (Exception ex)
         {
             Log.Error("ShellUi.Apply", ex);
-        }
-    }
-
-    private void UpdateWorkArea()
-    {
-        if (_s.Enabled && _s.ReserveSpace && (_bar != null || _dock != null))
-        {
-            double scale = DpiScale();
-            int top = _bar != null ? (int)Math.Ceiling((_bar.TotalHeight + 4) * scale) : 0;
-            int bottom = _dock != null ? (int)Math.Ceiling((_dock.TotalHeight + 4) * scale) : 0;
-            _workArea.Reserve(top, bottom);
-        }
-        else
-        {
-            _workArea.Restore();
         }
     }
 
@@ -116,11 +106,8 @@ internal sealed class ShellUi : IDisposable
         try
         {
             CheckFullscreen();
-            if (!_hiddenForFullscreen)
-            {
-                _hider.Enforce();
-                _workArea.Enforce();
-            }
+            // Taskleiste nur selten pruefen, um Explorer nicht zu stoeren
+            if (!_hiddenForFullscreen && ++_tick % 3 == 0) _hider.Enforce();
         }
         catch (Exception ex)
         {
@@ -128,22 +115,23 @@ internal sealed class ShellUi : IDisposable
         }
     }
 
-    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
-
-    /// Bei Vollbild (Spiele, Videos, Praesentationen) Dock und Leiste ausblenden.
+    /// Bei Vollbild (Spiele, Videos, Praesentationen) Dock ausblenden.
     private void CheckFullscreen()
     {
         try
         {
+            if (_dock == null) return;
             bool full = SystemActions.IsFullscreenForeground();
             if (full == _hiddenForFullscreen) return;
             _hiddenForFullscreen = full;
-            if (full) _cc?.Hide();
-            foreach (var w in new Window?[] { _bar, _dock })
+            if (full)
             {
-                if (w == null) continue;
-                if (full) w.Hide();
-                else w.Show();
+                _cc?.Hide();
+                _dock.Hide();
+            }
+            else
+            {
+                _dock.Show();
             }
         }
         catch (Exception ex)
@@ -162,11 +150,22 @@ internal sealed class ShellUi : IDisposable
                 _cc.Hide();
                 return;
             }
-            // Der Klick auf die Leiste hat das Zentrum gerade geschlossen -> nicht sofort wieder oeffnen
+            // Der Klick aufs Dock hat das Zentrum gerade geschlossen -> nicht sofort wieder oeffnen
             if ((DateTime.Now - _cc.LastHidden).TotalMilliseconds < 350) return;
 
-            double top = _bar != null ? _bar.SurfaceTop + _bar.SurfaceHeight + 8 : 8;
-            _cc.ShowAt(SystemParameters.PrimaryScreenWidth - _cc.SurfaceWidth - 8, top);
+            double left, top;
+            if (_dock != null && _dock.IsVisible)
+            {
+                left = _dock.SurfaceLeft + _dock.SurfaceWidth - _cc.SurfaceWidth;
+                top = _dock.SurfaceTop - _cc.SurfaceHeight - 12;
+            }
+            else
+            {
+                left = SystemParameters.PrimaryScreenWidth - _cc.SurfaceWidth - 12;
+                top = SystemParameters.PrimaryScreenHeight - _cc.SurfaceHeight - 12;
+            }
+            left = Math.Clamp(left, 8, SystemParameters.PrimaryScreenWidth - _cc.SurfaceWidth - 8);
+            _cc.ShowAt(left, Math.Max(8, top));
         }
         catch (Exception ex)
         {
@@ -176,8 +175,6 @@ internal sealed class ShellUi : IDisposable
 
     private void CloseWindows()
     {
-        _bar?.Close();
-        _bar = null;
         _dock?.Close();
         _dock = null;
         _cc?.Close();

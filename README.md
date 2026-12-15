@@ -2,9 +2,9 @@
 
 ## GlasDesign
 
-Glas-Oberfläche im iOS-Stil für Windows 11: ein schwebendes Glas-Dock, eine Glas-Statusleiste
-oben und ein Kontrollzentrum zum Aufklappen. Das Glas ist echt: Der Hintergrund wird laufend
-unscharf gerechnet, dazu kommen Glanz, Lichtkanten und eine automatische Abdunklung bei hellem Hintergrund.
+Glas-Oberfläche im iOS-Stil für Windows 11: ein schwebendes Glas-Dock mit Start-Knopf und Uhr
+und ein Kontrollzentrum zum Aufklappen. Standard ist klares Glas mit Glanz und Lichtkanten (kaum Leistungsbedarf);
+optional gibt es laufende Hintergrund-Unschärfe.
 Das Programm läuft als Symbol im Infobereich und kann automatisch mit Windows starten.
 
 ### Herunterladen
@@ -23,12 +23,12 @@ Tipp: Die `.exe` vorher an einen festen Ort legen, z. B. `C:\Programme\GlasDesig
 | Bereich | Möglichkeiten |
 | --- | --- |
 | Dock | Angeheftete und laufende Apps, Punkt unter laufenden Apps, Klick = öffnen/wechseln/minimieren, Drag & Drop zum Anheften, Rechtsklick-Menü |
-| Statusleiste | Start-Knopf, aktives Programm, Datum und Uhrzeit, WLAN, Lautstärke, Akku |
+| Dock-Extras | Start-Knopf links, Uhr rechts (Klick öffnet das Kontrollzentrum) |
 | Kontrollzentrum | WLAN, Bluetooth, Dunkelmodus, Sperren, Musiksteuerung mit Cover, Lautstärke, Helligkeit (Laptop), Screenshot, Einstellungen, Rechner, Energie |
-| Glas | Klar, Hell oder Dunkel; starke oder leichte Unschärfe |
+| Glas | Klar, Hell oder Dunkel; Unschärfe Aus (Standard), Leicht oder Stark |
 | Windows-Taskleiste | Wird ausgeblendet (abschaltbar); beim Beenden kommt sie zurück |
 | Fenster | Mica/Acryl-Titelleisten, dunkle Titelleisten, farbiger Rahmen |
-| System | „Mit Windows starten“, Vollbild-Erkennung (Dock/Leiste verschwinden bei Spielen und Videos) |
+| System | „Mit Windows starten“, Vollbild-Erkennung (Dock verschwindet bei Spielen und Videos) |
 
 Bedienung: Linksklick auf das Tray-Symbol öffnet die Einstellungen, Rechtsklick zeigt das Menü
 (Kontrollzentrum, Pause, Beenden). Beim Beenden wird alles wieder auf normal zurückgesetzt.
