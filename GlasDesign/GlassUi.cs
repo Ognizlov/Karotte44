@@ -121,6 +121,7 @@ internal class GlassWindow : Window
     private readonly Border _shadow;
     private readonly Grid _glass;
     private readonly Image _backdrop;
+    private readonly Border _dim;
     private readonly Border _tint;
     private readonly Border _sheen;
     private readonly Border _rim;
@@ -129,6 +130,10 @@ internal class GlassWindow : Window
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
     private double _radius = 20;
     private bool _excluded;
+    private double _dimTarget = -1;
+
+    /// Mindest-Abdunklung (z. B. fuer das Kontrollzentrum).
+    public double MinDim { get; set; }
 
     public bool NoActivate { get; set; } = true;
 
@@ -164,10 +169,11 @@ internal class GlassWindow : Window
             },
         };
         RenderOptions.SetBitmapScalingMode(_backdrop, BitmapScalingMode.Linear);
+        _dim = new Border { Background = Brushes.Black, Opacity = 0.1, IsHitTestVisible = false };
         _tint = new Border { Background = Glass.Fill(s.Glass) };
         _sheen = new Border { Background = Glass.Sheen(1.1), IsHitTestVisible = false };
         _host = new Border();
-        _glass = new Grid { Children = { _backdrop, _tint, _sheen, _host } };
+        _glass = new Grid { Children = { _backdrop, _dim, _tint, _sheen, _host } };
         _rim = new Border { BorderBrush = Glass.Rim(1.1), BorderThickness = new Thickness(1.3), IsHitTestVisible = false };
         _root = new Grid { Margin = new Thickness(ShadowMargin), Children = { _shadow, _glass, _rim } };
         base.Content = _root;
@@ -221,6 +227,7 @@ internal class GlassWindow : Window
         var cr = new CornerRadius(_radius);
         _shadow.CornerRadius = cr;
         _tint.CornerRadius = cr;
+        _dim.CornerRadius = cr;
         _sheen.CornerRadius = cr;
         _rim.CornerRadius = cr;
         if (_glass.ActualWidth > 0)
@@ -268,19 +275,47 @@ internal class GlassWindow : Window
                 int y = Math.Clamp(((int)tl.Y - b.Top) / f, 0, snap.PixelHeight - 1);
                 int cw = Math.Clamp(w / f, 1, snap.PixelWidth - x);
                 int ch = Math.Clamp(h / f, 1, snap.PixelHeight - y);
-                _backdrop.Source = new CroppedBitmap(snap, new Int32Rect(x, y, cw, ch));
+                var crop = new CroppedBitmap(snap, new Int32Rect(x, y, cw, ch));
+                _backdrop.Source = crop;
+                AdaptDim(crop);
                 _timer.Stop(); // Standbild muss nicht laufend erneuert werden
                 return;
             }
 
             var wb = _grabber.Grab((int)tl.X, (int)tl.Y, w, h, Backdrop.Factor);
-            if (wb != null && !ReferenceEquals(_backdrop.Source, wb)) _backdrop.Source = wb;
+            if (wb != null)
+            {
+                if (!ReferenceEquals(_backdrop.Source, wb)) _backdrop.Source = wb;
+                AdaptDim(wb);
+            }
         }
         catch (Exception ex)
         {
             Log.Error("GlassWindow.Backdrop", ex);
             _timer.Stop();
         }
+    }
+
+    /// Heller Hintergrund -> Glas etwas abdunkeln, damit weisse Schrift lesbar bleibt.
+    private void AdaptDim(BitmapSource bmp)
+    {
+        int w = bmp.PixelWidth, h = bmp.PixelHeight;
+        if (w < 1 || h < 1) return;
+        var px = new byte[w * h * 4];
+        var src = bmp.Format == PixelFormats.Bgr32 || bmp.Format == PixelFormats.Bgra32 ? bmp : new FormatConvertedBitmap(bmp, PixelFormats.Bgr32, null, 0);
+        src.CopyPixels(px, w * 4, 0);
+        double sum = 0;
+        int n = 0;
+        for (int i = 0; i < px.Length; i += 4 * 3)
+        {
+            sum += 0.114 * px[i] + 0.587 * px[i + 1] + 0.299 * px[i + 2];
+            n++;
+        }
+        double lum = n > 0 ? sum / n / 255.0 : 0.5;
+        double target = Math.Max(MinDim, Math.Clamp((lum - 0.35) * 0.75, 0.05, 0.42));
+        if (Math.Abs(target - _dimTarget) < 0.02) return;
+        _dimTarget = target;
+        Glass.Animate(_dim, OpacityProperty, target, 400);
     }
 
     public double Scale => VisualTreeHelper.GetDpi(this).DpiScaleY;
@@ -515,7 +550,7 @@ internal sealed class RoundToggle : Grid
         set
         {
             _on = value;
-            _circle.Background = value ? Glass.Solid(Glass.Blue) : Glass.Solid(Glass.W(0.16));
+            _circle.Background = value ? Glass.Solid(Glass.Blue) : Glass.Solid(Glass.K(0.22));
         }
     }
 
@@ -539,7 +574,7 @@ internal sealed class VerticalSlider : Border
         Width = width;
         Height = height;
         CornerRadius = new CornerRadius(width * 0.32);
-        Background = Glass.Solid(Glass.W(0.14));
+        Background = Glass.Solid(Glass.K(0.2));
         BorderBrush = Glass.Rim(0.7);
         BorderThickness = new Thickness(1.2);
         ClipToBounds = true;

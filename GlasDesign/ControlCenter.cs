@@ -37,6 +37,7 @@ internal sealed class ControlCenterWindow : GlassWindow
         _media = media;
         _radios = radios;
         NoActivate = false;
+        MinDim = 0.22;
         Title = "GlasDesign Kontrollzentrum";
         Radius = 30;
         double size = Pad * 2 + Cell * 4 + Gap * 3;

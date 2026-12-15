@@ -2,8 +2,10 @@
 
 ## GlasDesign
 
-Ein kleines Windows-Programm, das der Taskleiste und den Fenstern einen Glas-Look gibt.
-Es läuft unauffällig als Symbol unten rechts im Infobereich und kann automatisch mit Windows starten.
+Glas-Oberfläche im iOS-Stil für Windows 11: ein schwebendes Glas-Dock, eine Glas-Statusleiste
+oben und ein Kontrollzentrum zum Aufklappen. Das Glas ist echt: Der Hintergrund wird laufend
+unscharf gerechnet, dazu kommen Glanz, Lichtkanten und eine automatische Abdunklung bei hellem Hintergrund.
+Das Programm läuft als Symbol im Infobereich und kann automatisch mit Windows starten.
 
 ### Herunterladen
 
@@ -20,14 +22,19 @@ Tipp: Die `.exe` vorher an einen festen Ort legen, z. B. `C:\Programme\GlasDesig
 
 | Bereich | Möglichkeiten |
 | --- | --- |
-| Taskleiste | Normal, Klar, Getönt, Milchglas, Acryl, mit Farbton und Farbstärke |
-| Fenster | Mica, Acryl, Mica Alt (Windows 11 22H2+), dunkle Titelleisten, farbiger Rahmen |
-| Experimentell | Glas auch im Fensterinhalt |
-| Ausnahmen | Programme, die nicht verändert werden sollen (z. B. `chrome`) |
-| System | „Mit Windows starten“ |
+| Dock | Angeheftete und laufende Apps, Punkt unter laufenden Apps, Klick = öffnen/wechseln/minimieren, Drag & Drop zum Anheften, Rechtsklick-Menü |
+| Statusleiste | Start-Knopf, aktives Programm, Datum und Uhrzeit, WLAN, Lautstärke, Akku |
+| Kontrollzentrum | WLAN, Bluetooth, Dunkelmodus, Sperren, Musiksteuerung mit Cover, Lautstärke, Helligkeit (Laptop), Screenshot, Einstellungen, Rechner, Energie |
+| Glas | Klar, Hell oder Dunkel; starke oder leichte Unschärfe |
+| Windows-Taskleiste | Wird ausgeblendet (abschaltbar); beim Beenden kommt sie zurück |
+| Fenster | Mica/Acryl-Titelleisten, dunkle Titelleisten, farbiger Rahmen |
+| System | „Mit Windows starten“, Vollbild-Erkennung (Dock/Leiste verschwinden bei Spielen und Videos) |
 
 Bedienung: Linksklick auf das Tray-Symbol öffnet die Einstellungen, Rechtsklick zeigt das Menü
-(Pause, Beenden). Beim Beenden wird alles wieder auf normal zurückgesetzt.
+(Kontrollzentrum, Pause, Beenden). Beim Beenden wird alles wieder auf normal zurückgesetzt.
+
+Falls die Windows-Taskleiste einmal nicht zurückkommt: GlasDesign starten und über das Tray-Menü beenden,
+oder in den Einstellungen „Windows-Taskleiste ausblenden“ abschalten.
 
 Die Einstellungen liegen in `%APPDATA%\GlasDesign\settings.json`.
 
