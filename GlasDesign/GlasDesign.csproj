@@ -14,7 +14,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>GlasDesign</AssemblyName>
     <RootNamespace>GlasDesign</RootNamespace>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <Product>GlasDesign</Product>
     <Description>Glas-Oberflaeche im iOS-Stil fuer Windows</Description>
 

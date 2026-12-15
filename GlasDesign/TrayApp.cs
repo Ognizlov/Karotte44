@@ -80,6 +80,7 @@ internal sealed class TrayApp
         _shell = new ShellUi(_settings);
         _widgets = new WidgetManager(_settings);
         _shell.LockScreenChanged += on => _widgets.SetSuspended(on);
+        _shell.SettingsRequested += () => ShowSettings();
 
         _toggle = new ToolStripMenuItem("Glas-Effekte aktiv", null, (_, _) =>
         {
@@ -105,9 +106,55 @@ internal sealed class TrayApp
         };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowSettings(); };
 
+        // Tray-Symbol in der Taskleiste immer sichtbar machen (nicht im Ueberlauf-Menue verstecken).
+        // Windows legt den Eintrag erst an, nachdem das Symbol einmal angezeigt wurde -> kurz warten.
+        var promote = new System.Windows.Forms.Timer { Interval = 6000 };
+        promote.Tick += (_, _) =>
+        {
+            promote.Stop();
+            promote.Dispose();
+            PromoteTrayIcon();
+        };
+        promote.Start();
+
         ApplySettings();
 
         if (showSettings) ShowSettings();
+    }
+
+    /// Windows 11 merkt sich Tray-Symbole unter HKCU\Control Panel\NotifyIconSettings.
+    /// Fuer die aktuelle Programmdatei (also immer die neueste Version) "IsPromoted" setzen – einmal pro Pfad,
+    /// damit eine spaetere eigene Entscheidung des Nutzers respektiert wird.
+    private void PromoteTrayIcon()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exe)) return;
+            if (string.Equals(_settings.PromotedTrayPath, exe, StringComparison.OrdinalIgnoreCase)) return;
+            using var root = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\NotifyIconSettings");
+            if (root == null) return;
+            bool done = false;
+            foreach (var name in root.GetSubKeyNames())
+            {
+                using var k = root.OpenSubKey(name, writable: true);
+                if (k?.GetValue("ExecutablePath") is string p &&
+                    string.Equals(Environment.ExpandEnvironmentVariables(p), exe, StringComparison.OrdinalIgnoreCase))
+                {
+                    k.SetValue("IsPromoted", 1, Microsoft.Win32.RegistryValueKind.DWord);
+                    done = true;
+                }
+            }
+            if (done)
+            {
+                _settings.PromotedTrayPath = exe;
+                _settings.Save();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Tray-Symbol", ex);
+        }
     }
 
     public ShellUi Shell => _shell;

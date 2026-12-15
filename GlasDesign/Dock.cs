@@ -154,6 +154,7 @@ internal sealed class DockWindow : GlassWindow
     private readonly TextBlock _date = Glass.Text("", 11, FontWeights.Medium, 0.8);
 
     public event Action? ControlCenterRequested;
+    public event Action? SettingsRequested;
 
     public DockWindow(Settings s) : base(s)
     {
@@ -245,6 +246,37 @@ internal sealed class DockWindow : GlassWindow
         return Glass.Clickable(g, SystemActions.OpenStartMenu);
     }
 
+    /// GlasDesign selbst (immer die gerade laufende Version): Klick oeffnet die Einstellungen.
+    private FrameworkElement AppItem()
+    {
+        var img = new Image
+        {
+            Source = IconLoader.ForPath(Environment.ProcessPath ?? ""),
+            Width = IconSize,
+            Height = IconSize,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 8, 0, 0),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 10, ShadowDepth = 2, Opacity = 0.35, Direction = 270 },
+        };
+        RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+        var (st, tt) = Glass.HoverMotion(img, new Point(0.5, 0.55));
+        double dx = Math.Round(IconSize * 0.08);
+        var g = new Grid
+        {
+            Width = Slot,
+            Height = DockHeight,
+            Background = Brushes.Transparent,
+            Children = { img },
+            ToolTip = "GlasDesign – Einstellungen",
+        };
+        g.MouseEnter += (_, _) => Glass.Hover(st, tt, true, 1.12, dx);
+        g.MouseLeave += (_, _) => Glass.Hover(st, tt, false);
+        g.ContextMenu = Glass.Menu(
+            ("Einstellungen …", () => SettingsRequested?.Invoke()),
+            ("Kontrollzentrum", () => ControlCenterRequested?.Invoke()));
+        return Glass.Clickable(g, () => SettingsRequested?.Invoke());
+    }
+
     /// Uhr am rechten Ende; Klick oeffnet das Kontrollzentrum.
     private FrameworkElement ClockItem()
     {
@@ -278,9 +310,11 @@ internal sealed class DockWindow : GlassWindow
         }
 
         _panel.Children.Add(Separator());
+        if (S.ShowAppInDock) _panel.Children.Add(AppItem());
         _panel.Children.Add(ClockItem());
 
-        double width = Pad * 2 + Slot + 13 + count * Slot + (sepAdded ? 13 : 0) + 13 + ClockWidth;
+        double width = Pad * 2 + Slot + 13 + count * Slot + (sepAdded ? 13 : 0) + 13 + ClockWidth
+                       + (S.ShowAppInDock ? Slot : 0);
         width = Math.Max(width, 120);
         SetSurfaceSize(width, DockHeight);
         SetSurfacePosition((SystemParameters.PrimaryScreenWidth - width) / 2,

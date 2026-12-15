@@ -21,10 +21,14 @@ internal sealed class ShellUi : IDisposable
     private ControlCenterWindow? _cc;
     private LockScreenWindow? _lock;
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private bool _lockBlockedLogged;
     private bool _lockArmed; // erst nach einer neuen Eingabe (auch nach dem Programmstart) automatisch zeigen
 
     /// true, solange der Sperrbildschirm sichtbar ist (Widgets werden dann ausgeblendet).
     public event Action<bool>? LockScreenChanged;
+
+    /// Klick auf das GlasDesign-Symbol im Dock.
+    public event Action? SettingsRequested;
     private string _signature = "";
     private bool _hiddenForFullscreen; // Vollbild, Startmenue oder eingeblendete Taskleiste
     private bool? _hasBrightness;
@@ -52,7 +56,7 @@ internal sealed class ShellUi : IDisposable
             bool wantDock = _s.Enabled && _s.ShowDock;
 
             // Aussehen geaendert -> Fenster neu aufbauen
-            string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}|{_s.DockBottomMargin}|{_s.ColorShimmer}";
+            string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}|{_s.DockBottomMargin}|{_s.ColorShimmer}|{_s.ShowAppInDock}";
             if (sig != _signature)
             {
                 _signature = sig;
@@ -63,6 +67,7 @@ internal sealed class ShellUi : IDisposable
             {
                 _dock = new DockWindow(_s);
                 _dock.ControlCenterRequested += ToggleControlCenter;
+                _dock.SettingsRequested += () => SettingsRequested?.Invoke();
                 _dock.Show();
             }
             else if (!wantDock && _dock != null)
@@ -165,10 +170,16 @@ internal sealed class ShellUi : IDisposable
             }
             if (!_lockArmed || _lock?.IsVisible == true) return;
             if (idle < (uint)Math.Clamp(_s.LockScreenMinutes, 1, 120) * 60_000u) return;
+            // nicht ueber Spielen und Vollbild-Videos – dann jede Sekunde erneut pruefen,
+            // statt bis zur naechsten Eingabe aufzugeben
+            if (SystemActions.IsFullscreenForeground())
+            {
+                if (!_lockBlockedLogged) Log.Write("Sperrbildschirm: wartet, Vollbild-Programm im Vordergrund");
+                _lockBlockedLogged = true;
+                return;
+            }
             _lockArmed = false;
-            // nicht ueber Spielen, Vollbild-Videos, Startmenue oder laufender Videowiedergabe
-            if (SystemActions.IsFullscreenForeground() || SystemActions.IsShellUiActive()) return;
-            if (Native.DisplayRequired()) return;
+            _lockBlockedLogged = false;
             ShowLockScreen();
         }
         catch (Exception ex)

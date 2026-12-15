@@ -54,6 +54,8 @@ public sealed class Settings
     public int DockIconSize { get; set; } = 52;
     public int DockBottomMargin { get; set; } = 10;
     public bool ColorShimmer { get; set; } = true;
+    public bool ShowAppInDock { get; set; } = true;
+    public string? PromotedTrayPath { get; set; }
 
     // ---- Sperrbildschirm ----
     public bool LockScreen { get; set; } = true;

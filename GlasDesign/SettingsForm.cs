@@ -38,6 +38,7 @@ internal sealed class SettingsForm : Form
     private readonly TrackBar _iconSize = new();
     private readonly TrackBar _dockMargin = new();
     private readonly CheckBox _shimmer = new();
+    private readonly CheckBox _appInDock = new();
     private readonly CheckBox _snap = new();
     private readonly TrackBar _gridSize = new();
     private readonly Label _gridSizeValue = new();
@@ -140,6 +141,8 @@ internal sealed class SettingsForm : Form
         ui.Controls.Add(Row("Unschärfe", _blur));
         Check(_shimmer, "Farbiger Schimmer (Glas nimmt die Farben der Umgebung an)");
         ui.Controls.Add(_shimmer);
+        Check(_appInDock, "GlasDesign-Symbol im Dock (Klick öffnet diese Einstellungen)");
+        ui.Controls.Add(_appInDock);
         _iconSize.Minimum = 40;
         _iconSize.Maximum = 72;
         _iconSize.TickFrequency = 4;
@@ -446,6 +449,7 @@ internal sealed class SettingsForm : Form
         _iconSize.Value = Math.Clamp(_s.DockIconSize, 40, 72);
         _dockMargin.Value = Math.Clamp(_s.DockBottomMargin, 0, 80);
         _shimmer.Checked = _s.ColorShimmer;
+        _appInDock.Checked = _s.ShowAppInDock;
         _gridSize.Value = Math.Clamp((int)Math.Round(_s.GridSize / 10.0), 2, 16);
         UpdateGridLabel();
         _lockScreen.Checked = _s.LockScreen;
@@ -462,6 +466,7 @@ internal sealed class SettingsForm : Form
         _showWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowWidgets = _showWidgets.Checked; Changed(); };
         _hideIcons.CheckedChanged += (_, _) => { if (_loading) return; _s.HideDesktopIcons = _hideIcons.Checked; Changed(); };
         _lockWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.LockWidgets = _lockWidgets.Checked; Changed(); };
+        _appInDock.CheckedChanged += (_, _) => { _s.ShowAppInDock = _appInDock.Checked; Changed(); };
         _shimmer.CheckedChanged += (_, _) => { _s.ColorShimmer = _shimmer.Checked; Changed(); };
         _snap.CheckedChanged += (_, _) =>
         {

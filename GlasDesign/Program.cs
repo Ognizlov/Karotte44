@@ -70,14 +70,6 @@ internal static class Program
                 tray.Widgets.DemoGrid();
             };
             g.Start();
-            // Testlauf: Sperrbildschirm nach den anderen Aufnahmen zeigen
-            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(40) };
-            t.Tick += (_, _) =>
-            {
-                t.Stop();
-                tray.Shell.ShowLockScreen();
-            };
-            t.Start();
         }
 
         var listener = new Thread(() =>
