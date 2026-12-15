@@ -1,3 +1,5 @@
+using System.Windows.Forms.Integration;
+
 namespace GlasDesign;
 
 internal static class Program
@@ -9,6 +11,7 @@ internal static class Program
     private static void Main(string[] args)
     {
         bool trayOnly = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
+        bool demoCc = args.Any(a => a.Equals("--demo-cc", StringComparison.OrdinalIgnoreCase));
 
         using var mutex = new Mutex(true, MutexName, out bool firstInstance);
         if (!firstInstance)
@@ -23,21 +26,38 @@ internal static class Program
             return;
         }
 
-        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
+        System.Windows.Forms.Application.EnableVisualStyles();
+        System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
+
+        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
+        WindowsFormsHost.EnableWindowsFormsInterop();
+
+        TrayApp? tray = null;
+        app.DispatcherUnhandledException += (_, e) =>
+        {
+            Log.Error("UI", e.Exception);
+            e.Handled = true; // weiterlaufen statt abstuerzen
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            Log.Write("Absturz: " + e.ExceptionObject);
+            tray?.Shell.EmergencyRestore();
+        };
+        System.Windows.Forms.Application.ThreadException += (_, e) => Log.Error("WinForms", e.Exception);
 
         using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-        var app = new TrayApp(showSettings: !trayOnly);
+        tray = new TrayApp(showSettings: !trayOnly);
+        if (demoCc) app.Dispatcher.BeginInvoke(() => tray.Shell.ToggleControlCenter(),
+            System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
-        var ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         var listener = new Thread(() =>
         {
             while (showEvent.WaitOne())
-                ui.Post(_ => app.ShowSettings(), null);
+                app.Dispatcher.BeginInvoke(() => tray.ShowSettings());
         }) { IsBackground = true };
         listener.Start();
 
-        Application.Run(app);
+        app.SessionEnding += (_, _) => tray.Exit();
+        app.Run();
     }
 }

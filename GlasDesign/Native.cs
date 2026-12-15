@@ -3,7 +3,7 @@ using System.Text;
 
 namespace GlasDesign;
 
-internal static class Native
+internal static partial class Native
 {
     // ---------- Accent (Taskleiste / Windows 10 Fenster) ----------
     public enum AccentState

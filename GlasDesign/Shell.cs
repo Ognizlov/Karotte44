@@ -1,0 +1,518 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+using static GlasDesign.Native;
+
+namespace GlasDesign;
+
+internal static class Log
+{
+    private static readonly string FilePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GlasDesign", "log.txt");
+
+    public static void Write(string msg)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            File.AppendAllText(FilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {msg}{Environment.NewLine}");
+        }
+        catch { }
+    }
+
+    public static void Error(string where, Exception ex) => Write($"FEHLER in {where}: {ex}");
+}
+
+// =====================================================================
+// Laufende Programmfenster
+// =====================================================================
+
+internal sealed record AppWindow(IntPtr Hwnd, string ExePath, string Title);
+
+internal static class AppWindows
+{
+    private static readonly HashSet<string> SkipClasses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Progman", "WorkerW",
+        "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow", "TopLevelWindowForOverflowXamlIsland",
+    };
+
+    private static readonly Dictionary<uint, string> PathCache = new();
+    private static readonly uint OwnPid = (uint)Environment.ProcessId;
+
+    public static string? PathOfWindow(IntPtr h)
+    {
+        GetWindowThreadProcessId(h, out uint pid);
+        string? path = PathOfPid(pid);
+        // UWP-Apps laufen in ApplicationFrameHost -> echten Prozess im Kindfenster suchen
+        if (path != null && path.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            string? inner = null;
+            EnumChildWindows(h, (c, _) =>
+            {
+                GetWindowThreadProcessId(c, out uint cpid);
+                if (cpid != pid)
+                {
+                    inner = PathOfPid(cpid);
+                    return false;
+                }
+                return true;
+            }, IntPtr.Zero);
+            path = inner ?? path;
+        }
+        return path;
+    }
+
+    private static string? PathOfPid(uint pid)
+    {
+        if (PathCache.TryGetValue(pid, out var p)) return p;
+        p = ProcessPath(pid);
+        if (p != null) PathCache[pid] = p;
+        return p;
+    }
+
+    public static bool IsOwn(IntPtr h)
+    {
+        GetWindowThreadProcessId(h, out uint pid);
+        return pid == OwnPid;
+    }
+
+    /// Alle sichtbaren Programmfenster in Z-Reihenfolge (oberstes zuerst).
+    public static List<AppWindow> List()
+    {
+        if (PathCache.Count > 400) PathCache.Clear();
+        var list = new List<AppWindow>();
+        EnumWindows((h, _) =>
+        {
+            try
+            {
+                if (IsAppWindow(h))
+                {
+                    var path = PathOfWindow(h);
+                    if (path != null) list.Add(new AppWindow(h, path, WindowText(h)));
+                }
+            }
+            catch { }
+            return true;
+        }, IntPtr.Zero);
+        return list;
+    }
+
+    public static bool IsAppWindow(IntPtr h)
+    {
+        if (!IsWindowVisible(h)) return false;
+        if (GetWindow(h, GW_OWNER) != IntPtr.Zero) return false;
+        long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
+        if ((ex & WS_EX_TOOLWINDOW) != 0 && (ex & WS_EX_APPWINDOW) == 0) return false;
+        if ((ex & WS_EX_NOACTIVATE) != 0 && (ex & WS_EX_APPWINDOW) == 0) return false;
+        if (GetWindowTextLength(h) == 0) return false;
+        if (IsCloaked(h)) return false;
+        if (IsOwn(h)) return false;
+        if (SkipClasses.Contains(ClassName(h))) return false;
+        return true;
+    }
+
+    public static void Activate(IntPtr h)
+    {
+        if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
+        if (!SetForegroundWindow(h))
+        {
+            // bekannter Trick: kurzer Alt-Tastendruck erlaubt den Fokuswechsel
+            keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
+            keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            SetForegroundWindow(h);
+        }
+    }
+
+    public static void Minimize(IntPtr h) => ShowWindow(h, SW_MINIMIZE);
+
+    public static void Close(IntPtr h) => PostMessage(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+
+    public static string DisplayName(string exePath)
+    {
+        try
+        {
+            var vi = FileVersionInfo.GetVersionInfo(exePath);
+            if (!string.IsNullOrWhiteSpace(vi.FileDescription)) return vi.FileDescription!.Trim();
+        }
+        catch { }
+        return Path.GetFileNameWithoutExtension(exePath);
+    }
+}
+
+// =====================================================================
+// Symbole in hoher Aufloesung
+// =====================================================================
+
+internal static class IconLoader
+{
+    private static readonly Dictionary<string, ImageSource?> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Guid IID_IImageList = new("46EB5926-582E-4017-9FDF-E8998DAA0950");
+
+    public static ImageSource? ForPath(string path)
+    {
+        if (Cache.TryGetValue(path, out var c)) return c;
+        ImageSource? img = null;
+        try
+        {
+            var info = new SHFILEINFO();
+            SHGetFileInfo(path, 0, ref info, (uint)Marshal.SizeOf<SHFILEINFO>(), SHGFI_SYSICONINDEX);
+            img = FromList(SHIL_JUMBO, info.iIcon);
+            if (img is BitmapSource bs && IsSmallInLarge(bs))
+                img = FromList(SHIL_EXTRALARGE, info.iIcon);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("IconLoader", ex);
+        }
+        Cache[path] = img;
+        return img;
+    }
+
+    public static ImageSource? ForWindow(IntPtr h)
+    {
+        try
+        {
+            SendMessageTimeout(h, WM_GETICON, (IntPtr)1, IntPtr.Zero, SMTO_ABORTIFHUNG, 50, out IntPtr icon);
+            if (icon == IntPtr.Zero) icon = GetClassLongPtr(h, GCLP_HICON);
+            if (icon == IntPtr.Zero) return null;
+            var bs = Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            bs.Freeze();
+            return bs;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static ImageSource? FromList(int list, int index)
+    {
+        var iid = IID_IImageList;
+        if (SHGetImageList(list, ref iid, out var il) != 0 || il == null) return null;
+        if (il.GetIcon(index, ILD_TRANSPARENT, out IntPtr hicon) != 0 || hicon == IntPtr.Zero) return null;
+        try
+        {
+            var bs = Imaging.CreateBitmapSourceFromHIcon(hicon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            bs.Freeze();
+            return bs;
+        }
+        finally
+        {
+            DestroyIcon(hicon);
+        }
+    }
+
+    /// Jumbo-Liste liefert bei Programmen ohne 256px-Symbol ein kleines Symbol in der Ecke.
+    private static bool IsSmallInLarge(BitmapSource bs)
+    {
+        if (bs.PixelWidth < 128) return false;
+        var conv = new FormatConvertedBitmap(bs, PixelFormats.Bgra32, null, 0);
+        int w = conv.PixelWidth, h = conv.PixelHeight;
+        var px = new byte[w * h * 4];
+        conv.CopyPixels(px, w * 4, 0);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if ((x >= 64 || y >= 64) && px[(y * w + x) * 4 + 3] > 16) return false;
+        return true;
+    }
+}
+
+// =====================================================================
+// Windows-Taskleiste ausblenden + Arbeitsbereich
+// =====================================================================
+
+internal sealed class TaskbarHider
+{
+    private bool _active;
+    private int _originalState = -1;
+
+    public void Hide()
+    {
+        if (!_active)
+        {
+            var abd = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>() };
+            _originalState = (int)SHAppBarMessage(ABM_GETSTATE, ref abd);
+            abd.lParam = (IntPtr)ABS_AUTOHIDE;
+            SHAppBarMessage(ABM_SETSTATE, ref abd);
+            _active = true;
+        }
+        Enforce();
+    }
+
+    /// Regelmaessig aufrufen: Explorer blendet die Taskleiste gern wieder ein.
+    public void Enforce()
+    {
+        if (!_active) return;
+        var fg = GetForegroundWindow();
+        // Waehrend Start/Suche offen ist, nicht eingreifen
+        if (fg != IntPtr.Zero)
+        {
+            var cls = ClassName(fg);
+            if (cls is "Windows.UI.Core.CoreWindow" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"
+                or "XamlExplorerHostIslandWindow" or "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland")
+                return;
+        }
+        foreach (var tb in Taskbars())
+            if (IsWindowVisible(tb)) ShowWindow(tb, SW_HIDE);
+    }
+
+    public void Restore()
+    {
+        if (!_active) return;
+        _active = false;
+        var abd = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>() };
+        abd.lParam = (IntPtr)(_originalState < 0 ? ABS_ALWAYSONTOP : _originalState);
+        SHAppBarMessage(ABM_SETSTATE, ref abd);
+        foreach (var tb in Taskbars()) ShowWindow(tb, SW_SHOWNA);
+    }
+
+    private static IEnumerable<IntPtr> Taskbars()
+    {
+        var main = FindWindow("Shell_TrayWnd", null);
+        if (main != IntPtr.Zero) yield return main;
+        IntPtr h = IntPtr.Zero;
+        while ((h = FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero)
+            yield return h;
+    }
+}
+
+internal sealed class WorkArea
+{
+    private RECT? _original;
+    private RECT? _desired;
+
+    public void Reserve(int topPx, int bottomPx)
+    {
+        var screen = System.Windows.Forms.Screen.PrimaryScreen;
+        if (screen == null) return;
+        if (_original == null)
+        {
+            var cur = new RECT();
+            SystemParametersInfo(SPI_GETWORKAREA, 0, ref cur, 0);
+            _original = cur;
+        }
+        var b = screen.Bounds;
+        _desired = new RECT { Left = b.Left, Top = b.Top + topPx, Right = b.Right, Bottom = b.Bottom - bottomPx };
+        Enforce();
+    }
+
+    public void Enforce()
+    {
+        if (_desired is not RECT d) return;
+        var cur = new RECT();
+        SystemParametersInfo(SPI_GETWORKAREA, 0, ref cur, 0);
+        if (cur.Left != d.Left || cur.Top != d.Top || cur.Right != d.Right || cur.Bottom != d.Bottom)
+            SystemParametersInfo(SPI_SETWORKAREA, 0, ref d, SPIF_SENDCHANGE);
+    }
+
+    public void Restore()
+    {
+        _desired = null;
+        if (_original is RECT o)
+        {
+            SystemParametersInfo(SPI_SETWORKAREA, 0, ref o, SPIF_SENDCHANGE);
+            _original = null;
+        }
+    }
+}
+
+// =====================================================================
+// Systemaktionen
+// =====================================================================
+
+internal static class SystemActions
+{
+    public static void OpenStartMenu()
+    {
+        keybd_event(VK_LWIN, 0, 0, UIntPtr.Zero);
+        keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
+
+    public static void Launch(string target, string? args = null)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(target) { UseShellExecute = true };
+            if (args != null) psi.Arguments = args;
+            Process.Start(psi);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Launch {target}", ex);
+        }
+    }
+
+    private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
+    public static bool IsDarkMode
+    {
+        get
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(PersonalizeKey);
+            return k?.GetValue("AppsUseLightTheme") is int v && v == 0;
+        }
+    }
+
+    public static void SetDarkMode(bool dark)
+    {
+        using (var k = Registry.CurrentUser.CreateSubKey(PersonalizeKey))
+        {
+            k.SetValue("AppsUseLightTheme", dark ? 0 : 1, RegistryValueKind.DWord);
+            k.SetValue("SystemUsesLightTheme", dark ? 0 : 1, RegistryValueKind.DWord);
+        }
+        SendMessageTimeoutString(HWND_BROADCAST, WM_SETTINGCHANGE, IntPtr.Zero, "ImmersiveColorSet", SMTO_ABORTIFHUNG, 200, out _);
+    }
+
+    public static void Lock() => LockWorkStation();
+    public static void Shutdown() => Launch("shutdown.exe", "/s /t 0");
+    public static void Restart() => Launch("shutdown.exe", "/r /t 0");
+    public static void Logoff() => Launch("shutdown.exe", "/l");
+
+    public static (bool hasBattery, int percent, bool charging) Battery()
+    {
+        if (!GetSystemPowerStatus(out var st)) return (false, 0, false);
+        bool has = (st.BatteryFlag & 128) == 0 && st.BatteryFlag != 255 && st.BatteryLifePercent <= 100;
+        return (has, st.BatteryLifePercent, st.ACLineStatus == 1);
+    }
+
+    public static (bool wifi, bool ethernet) Network()
+    {
+        bool wifi = false, eth = false;
+        try
+        {
+            foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
+                if (ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211) wifi = true;
+                else if (ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Ethernet
+                         && !ni.Description.Contains("Virtual", StringComparison.OrdinalIgnoreCase)
+                         && !ni.Description.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase)) eth = true;
+            }
+        }
+        catch { }
+        return (wifi, eth);
+    }
+
+    /// Ist gerade ein Vollbild-Programm (Spiel, Video) im Vordergrund?
+    public static bool IsFullscreenForeground()
+    {
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero || AppWindows.IsOwn(fg)) return false;
+        var cls = ClassName(fg);
+        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd") return false;
+        if (!GetWindowRect(fg, out var r)) return false;
+        var scr = System.Windows.Forms.Screen.FromHandle(fg).Bounds;
+        return r.Left <= scr.Left && r.Top <= scr.Top && r.Right >= scr.Right && r.Bottom >= scr.Bottom;
+    }
+}
+
+// =====================================================================
+// Lautstaerke (Core Audio)
+// =====================================================================
+
+internal static class AudioVolume
+{
+    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
+    private class MMDeviceEnumeratorCom { }
+
+    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDeviceEnumerator
+    {
+        [PreserveSig] int EnumAudioEndpoints(int dataFlow, int mask, out IntPtr devices);
+        [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+    }
+
+    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDevice
+    {
+        [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+    }
+
+    [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioEndpointVolume
+    {
+        [PreserveSig] int RegisterControlChangeNotify(IntPtr p);
+        [PreserveSig] int UnregisterControlChangeNotify(IntPtr p);
+        [PreserveSig] int GetChannelCount(out uint c);
+        [PreserveSig] int SetMasterVolumeLevel(float db, ref Guid ctx);
+        [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid ctx);
+        [PreserveSig] int GetMasterVolumeLevel(out float db);
+        [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
+        [PreserveSig] int SetChannelVolumeLevel(uint ch, float db, ref Guid ctx);
+        [PreserveSig] int SetChannelVolumeLevelScalar(uint ch, float level, ref Guid ctx);
+        [PreserveSig] int GetChannelVolumeLevel(uint ch, out float db);
+        [PreserveSig] int GetChannelVolumeLevelScalar(uint ch, out float level);
+        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid ctx);
+        [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
+    }
+
+    private static IAudioEndpointVolume? Endpoint()
+    {
+        try
+        {
+            var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+            if (en.GetDefaultAudioEndpoint(0 /*eRender*/, 1 /*eMultimedia*/, out var dev) != 0 || dev == null) return null;
+            var iid = typeof(IAudioEndpointVolume).GUID;
+            if (dev.Activate(ref iid, 23 /*CLSCTX_ALL*/, IntPtr.Zero, out object o) != 0) return null;
+            return o as IAudioEndpointVolume;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// Lautstaerke 0..1, null wenn kein Ausgabegeraet.
+    public static (double level, bool muted)? Get()
+    {
+        var ep = Endpoint();
+        if (ep == null) return null;
+        ep.GetMasterVolumeLevelScalar(out float lvl);
+        ep.GetMute(out bool mute);
+        return (lvl, mute);
+    }
+
+    public static void Set(double level)
+    {
+        var ep = Endpoint();
+        if (ep == null) return;
+        var ctx = Guid.Empty;
+        ep.SetMasterVolumeLevelScalar((float)Math.Clamp(level, 0, 1), ref ctx);
+        ep.SetMute(level <= 0.001, ref ctx);
+    }
+}
+
+// =====================================================================
+// Bildschirmhelligkeit (nur Laptops / interne Displays)
+// =====================================================================
+
+internal static class Brightness
+{
+    public static int? Get()
+    {
+        try
+        {
+            using var s = new System.Management.ManagementObjectSearcher(@"root\wmi", "SELECT CurrentBrightness FROM WmiMonitorBrightness");
+            foreach (System.Management.ManagementObject mo in s.Get())
+                return Convert.ToInt32(mo["CurrentBrightness"]);
+        }
+        catch { }
+        return null;
+    }
+
+    public static void Set(int percent)
+    {
+        try
+        {
+            using var s = new System.Management.ManagementObjectSearcher(@"root\wmi", "SELECT * FROM WmiMonitorBrightnessMethods");
+            foreach (System.Management.ManagementObject mo in s.Get())
+                mo.InvokeMethod("WmiSetBrightness", new object[] { (uint)1, (byte)Math.Clamp(percent, 0, 100) });
+        }
+        catch { }
+    }
+}

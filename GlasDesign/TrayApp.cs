@@ -1,4 +1,6 @@
+using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Windows.Forms;
 
 namespace GlasDesign;
 
@@ -58,20 +60,23 @@ internal static class TrayIcons
     }
 }
 
-internal sealed class TrayApp : ApplicationContext
+internal sealed class TrayApp
 {
     private readonly Settings _settings;
     private readonly GlassEngine _engine = new();
+    private readonly ShellUi _shell;
     private readonly NotifyIcon _tray;
     private readonly ToolStripMenuItem _toggle;
     private readonly Icon _iconOn = TrayIcons.Draw(true);
     private readonly Icon _iconOff = TrayIcons.Draw(false);
     private SettingsForm? _form;
+    private bool _exited;
 
     public TrayApp(bool showSettings)
     {
         _settings = Settings.Load();
         Autostart.RefreshPathIfEnabled();
+        _shell = new ShellUi(_settings);
 
         _toggle = new ToolStripMenuItem("Glas-Effekte aktiv", null, (_, _) =>
         {
@@ -82,9 +87,10 @@ internal sealed class TrayApp : ApplicationContext
 
         var menu = new ContextMenuStrip();
         menu.Items.Add(new ToolStripMenuItem("Einstellungen …", null, (_, _) => ShowSettings()) { Font = new Font(menu.Font, FontStyle.Bold) });
+        menu.Items.Add(new ToolStripMenuItem("Kontrollzentrum", null, (_, _) => _shell.ToggleControlCenter()));
         menu.Items.Add(_toggle);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripMenuItem("Beenden", null, (_, _) => ExitThread()));
+        menu.Items.Add(new ToolStripMenuItem("Beenden", null, (_, _) => Exit()));
 
         _tray = new NotifyIcon
         {
@@ -98,9 +104,12 @@ internal sealed class TrayApp : ApplicationContext
         if (showSettings) ShowSettings();
     }
 
+    public ShellUi Shell => _shell;
+
     private void ApplySettings()
     {
         _engine.Apply(_settings);
+        _shell.Apply();
         _toggle.Checked = _settings.Enabled;
         _tray.Icon = _settings.Enabled ? _iconOn : _iconOff;
         _tray.Text = _settings.Enabled ? "GlasDesign – aktiv" : "GlasDesign – pausiert";
@@ -120,12 +129,15 @@ internal sealed class TrayApp : ApplicationContext
         _form.Activate();
     }
 
-    protected override void ExitThreadCore()
+    public void Exit()
     {
+        if (_exited) return;
+        _exited = true;
         _form?.Close();
+        _shell.Dispose();
         _engine.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
-        base.ExitThreadCore();
+        System.Windows.Application.Current?.Shutdown();
     }
 }

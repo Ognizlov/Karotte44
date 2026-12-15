@@ -48,7 +48,8 @@ internal sealed class GlassEngine : IDisposable
             StringComparer.OrdinalIgnoreCase);
 
         // Taskleiste
-        if (s.Enabled && s.Taskbar != TaskbarStyle.Normal)
+        bool taskbarHidden = s.HideTaskbar && (s.ShowDock || s.ShowStatusBar);
+        if (s.Enabled && s.Taskbar != TaskbarStyle.Normal && !taskbarHidden)
         {
             ApplyTaskbars();
             _taskbarTimer.Start();

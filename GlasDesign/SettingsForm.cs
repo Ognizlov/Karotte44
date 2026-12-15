@@ -1,3 +1,5 @@
+using System.Drawing;
+using System.Windows.Forms;
 using static GlasDesign.Native;
 
 namespace GlasDesign;
@@ -25,6 +27,13 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _extend = new();
     private readonly TextBox _exclusions = new();
     private readonly CheckBox _autostart = new();
+    private readonly CheckBox _showDock = new();
+    private readonly CheckBox _showBar = new();
+    private readonly CheckBox _hideTb = new();
+    private readonly CheckBox _reserve = new();
+    private readonly ComboBox _tint = new();
+    private readonly ComboBox _blur = new();
+    private readonly TrackBar _iconSize = new();
 
     private static readonly (TaskbarStyle v, string t)[] TaskbarItems =
     {
@@ -80,7 +89,7 @@ internal sealed class SettingsForm : Form
         };
         var subtitle = new Label
         {
-            Text = "Glas-Look für Taskleiste und Fenster",
+            Text = "iOS-Glas für Windows: Dock, Statusleiste, Kontrollzentrum",
             ForeColor = Dim,
             AutoSize = true,
             Margin = new Padding(2, 0, 0, 12),
@@ -92,8 +101,42 @@ internal sealed class SettingsForm : Form
         _enabled.Font = new Font("Segoe UI Semibold", 11f);
         root.Controls.Add(_enabled);
 
+        // zwei Spalten, damit das Fenster nicht zu hoch wird
+        var cols = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = Padding.Empty };
+        var left = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Margin = new Padding(0, 0, 14, 0) };
+        var right = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Margin = Padding.Empty };
+        cols.Controls.Add(left, 0, 0);
+        cols.Controls.Add(right, 1, 0);
+        root.Controls.Add(cols);
+
+        // --- iOS-Oberflaeche ---
+        var ui = Section("Oberfläche (iOS-Glas)");
+        Check(_showDock, "Glas-Dock unten anzeigen");
+        ui.Controls.Add(_showDock);
+        Check(_showBar, "Glas-Statusleiste oben mit Kontrollzentrum");
+        ui.Controls.Add(_showBar);
+        Check(_hideTb, "Windows-Taskleiste ausblenden");
+        ui.Controls.Add(_hideTb);
+        Check(_reserve, "Platz freihalten (Fenster überdecken Dock und Leiste nicht)");
+        ui.Controls.Add(_reserve);
+        Combo(_tint, new[] { "Klar – wie iOS", "Hell – milchig weiß", "Dunkel – getönt" });
+        ui.Controls.Add(Row("Glas", _tint));
+        Combo(_blur, new[] { "Stark (Acryl)", "Leicht" });
+        ui.Controls.Add(Row("Unschärfe", _blur));
+        _iconSize.Minimum = 40;
+        _iconSize.Maximum = 72;
+        _iconSize.TickFrequency = 4;
+        _iconSize.Width = 220;
+        _iconSize.AutoSize = false;
+        _iconSize.Height = 32;
+        _iconSize.BackColor = Panel;
+        ui.Controls.Add(Row("Dock-Größe", _iconSize));
+        ui.Controls.Add(Hint("Tipp: Programme per Drag & Drop aufs Dock ziehen, um sie anzuheften. " +
+                             "Rechtsklick auf ein Symbol zum Entfernen."));
+        left.Controls.Add(ui.Parent!);
+
         // --- Taskleiste ---
-        var tb = Section("Taskleiste");
+        var tb = Section("Taskleiste (wenn nicht ausgeblendet)");
         Combo(_taskbar, TaskbarItems.Select(i => i.t));
         tb.Controls.Add(Row("Stil", _taskbar));
 
@@ -117,7 +160,7 @@ internal sealed class SettingsForm : Form
         opRow.Controls.Add(_opacity);
         opRow.Controls.Add(_opacityValue);
         tb.Controls.Add(Row("Farbstärke", opRow));
-        root.Controls.Add(tb.Parent!);
+        right.Controls.Add(tb.Parent!);
 
         // --- Fenster ---
         var win = Section("Fenster");
@@ -141,13 +184,13 @@ internal sealed class SettingsForm : Form
         _exclusions.ScrollBars = ScrollBars.Vertical;
         win.Controls.Add(new Label { Text = "Ausnahmen (Programmnamen, einer pro Zeile, z. B. chrome)", AutoSize = true, ForeColor = Dim, Margin = new Padding(3, 8, 3, 3) });
         win.Controls.Add(_exclusions);
-        root.Controls.Add(win.Parent!);
+        right.Controls.Add(win.Parent!);
 
         // --- System ---
         var sys = Section("System");
         Check(_autostart, "Mit Windows starten");
         sys.Controls.Add(_autostart);
-        root.Controls.Add(sys.Parent!);
+        left.Controls.Add(sys.Parent!);
 
         root.Controls.Add(Hint(VersionInfo()));
 
@@ -275,6 +318,13 @@ internal sealed class SettingsForm : Form
         _extend.Checked = _s.ExtendIntoContent;
         _exclusions.Text = string.Join(Environment.NewLine, _s.Exclusions);
         try { _autostart.Checked = Autostart.IsEnabled; } catch { }
+        _showDock.Checked = _s.ShowDock;
+        _showBar.Checked = _s.ShowStatusBar;
+        _hideTb.Checked = _s.HideTaskbar;
+        _reserve.Checked = _s.ReserveSpace;
+        _tint.SelectedIndex = (int)_s.Glass;
+        _blur.SelectedIndex = _s.StrongBlur ? 0 : 1;
+        _iconSize.Value = Math.Clamp(_s.DockIconSize, 40, 72);
         UpdateColorButton();
         UpdateOpacityLabel();
     }
@@ -282,6 +332,14 @@ internal sealed class SettingsForm : Form
     private void Wire()
     {
         _enabled.CheckedChanged += (_, _) => { _s.Enabled = _enabled.Checked; Changed(); };
+        _showDock.CheckedChanged += (_, _) => { _s.ShowDock = _showDock.Checked; Changed(); };
+        _showBar.CheckedChanged += (_, _) => { _s.ShowStatusBar = _showBar.Checked; Changed(); };
+        _hideTb.CheckedChanged += (_, _) => { _s.HideTaskbar = _hideTb.Checked; Changed(); };
+        _reserve.CheckedChanged += (_, _) => { _s.ReserveSpace = _reserve.Checked; Changed(); };
+        _tint.SelectedIndexChanged += (_, _) => { _s.Glass = (GlassTint)_tint.SelectedIndex; Changed(); };
+        _blur.SelectedIndexChanged += (_, _) => { _s.StrongBlur = _blur.SelectedIndex == 0; Changed(); };
+        _iconSize.MouseUp += (_, _) => { _s.DockIconSize = _iconSize.Value; Changed(); };
+        _iconSize.KeyUp += (_, _) => { _s.DockIconSize = _iconSize.Value; Changed(); };
         _taskbar.SelectedIndexChanged += (_, _) => { _s.Taskbar = TaskbarItems[_taskbar.SelectedIndex].v; Changed(); };
         _windows.SelectedIndexChanged += (_, _) => { _s.Windows = WindowItems[_windows.SelectedIndex].v; Changed(); };
         _opacity.ValueChanged += (_, _) => { _s.TintOpacity = _opacity.Value; UpdateOpacityLabel(); Changed(); };

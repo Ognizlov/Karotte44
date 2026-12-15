@@ -1,0 +1,362 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using static GlasDesign.Native;
+
+namespace GlasDesign;
+
+/// Ein Eintrag im Dock (angeheftet und/oder laufend).
+internal sealed class DockEntry
+{
+    public string Key = "";            // Vergleichsschluessel (exe-Pfad in Kleinbuchstaben)
+    public string? Raw;                // angehefteter Eintrag (Pfad, Verknuepfung oder URI)
+    public string? ExePath;            // Programmdatei zum Abgleich mit laufenden Fenstern
+    public string Name = "";
+    public ImageSource? Icon;
+    public bool Pinned;
+    public List<AppWindow> Windows = new();
+}
+
+internal static class Pins
+{
+    private static readonly string Windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+    private static readonly string SettingsExe = Path.Combine(Windir, "ImmersiveControlPanel", "SystemSettings.exe");
+    private static readonly Dictionary<string, string?> LnkCache = new(StringComparer.OrdinalIgnoreCase);
+
+    public static List<string> Defaults()
+    {
+        var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        var pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+        var list = new List<string> { Path.Combine(Windir, "explorer.exe") };
+        void AddFirst(params string[] candidates)
+        {
+            var hit = candidates.FirstOrDefault(File.Exists);
+            if (hit != null) list.Add(hit);
+        }
+        AddFirst(Path.Combine(pf86, @"Microsoft\Edge\Application\msedge.exe"), Path.Combine(pf, @"Microsoft\Edge\Application\msedge.exe"));
+        AddFirst(Path.Combine(pf, @"Google\Chrome\Application\chrome.exe"), Path.Combine(pf86, @"Google\Chrome\Application\chrome.exe"),
+                 Path.Combine(local, @"Google\Chrome\Application\chrome.exe"));
+        AddFirst(Path.Combine(pf, @"Mozilla Firefox\firefox.exe"));
+        AddFirst(Path.Combine(roaming, @"Spotify\Spotify.exe"));
+        list.Add("ms-settings:");
+        return list.Where(p => p.Length > 0).ToList();
+    }
+
+    public static DockEntry Resolve(string raw)
+    {
+        var e = new DockEntry { Raw = raw, Pinned = true };
+        if (raw.Equals("ms-settings:", StringComparison.OrdinalIgnoreCase))
+        {
+            e.ExePath = SettingsExe;
+            e.Name = "Einstellungen";
+            e.Icon = AppTile.Create("", Color.FromRgb(142, 142, 150), Color.FromRgb(88, 88, 96));
+        }
+        else if (raw.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+        {
+            e.ExePath = LnkTarget(raw);
+            e.Name = Path.GetFileNameWithoutExtension(raw);
+            e.Icon = IconLoader.ForPath(raw);
+        }
+        else if (raw.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            e.ExePath = raw;
+            e.Name = Path.GetFileName(raw).Equals("explorer.exe", StringComparison.OrdinalIgnoreCase)
+                ? "Explorer" : AppWindows.DisplayName(raw);
+            e.Icon = IconLoader.ForPath(raw);
+        }
+        else
+        {
+            e.Name = Path.GetFileName(raw.TrimEnd('\\'));
+            if (e.Name.Length == 0) e.Name = raw;
+            e.Icon = IconLoader.ForPath(raw);
+        }
+        e.Icon ??= AppTile.Create("", Color.FromRgb(100, 170, 255), Color.FromRgb(40, 90, 220));
+        e.Key = (e.ExePath ?? raw).ToLowerInvariant();
+        return e;
+    }
+
+    private static string? LnkTarget(string lnk)
+    {
+        if (LnkCache.TryGetValue(lnk, out var t)) return t;
+        try
+        {
+            var type = Type.GetTypeFromProgID("WScript.Shell");
+            if (type != null)
+            {
+                dynamic sh = Activator.CreateInstance(type)!;
+                dynamic sc = sh.CreateShortcut(lnk);
+                string p = sc.TargetPath;
+                t = string.IsNullOrWhiteSpace(p) ? null : p;
+            }
+        }
+        catch { t = null; }
+        LnkCache[lnk] = t;
+        return t;
+    }
+}
+
+/// Erzeugt ein App-Symbol im iOS-Stil (abgerundetes Quadrat mit Verlauf und Symbol).
+internal static class AppTile
+{
+    public static ImageSource Create(string glyph, Color top, Color bottom)
+    {
+        const double s = 128;
+        var group = new DrawingGroup();
+        var rect = new Rect(4, 4, s - 8, s - 8);
+        group.Children.Add(new GeometryDrawing(
+            new LinearGradientBrush(top, bottom, 90), null, new RectangleGeometry(rect, 28, 28)));
+        group.Children.Add(new GeometryDrawing(
+            new LinearGradientBrush(Glass.W(0.35), Glass.W(0), 90), null,
+            new RectangleGeometry(new Rect(8, 8, s - 16, s * 0.45), 24, 24)));
+        var ft = new FormattedText(glyph, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface(Glass.Icons, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 64, Brushes.White, 1.0);
+        var geo = ft.BuildGeometry(new Point((s - ft.Width) / 2, (s - ft.Height) / 2));
+        group.Children.Add(new GeometryDrawing(Brushes.White, null, geo));
+        group.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, s, s))));
+        var img = new DrawingImage(group);
+        img.Freeze();
+        return img;
+    }
+}
+
+internal sealed class DockWindow : GlassWindow
+{
+    private readonly StackPanel _panel = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(800) };
+    private string _lastKey = "";
+    private List<DockEntry> _entries = new();
+
+    private double IconSize => Math.Clamp(S.DockIconSize, 36, 80);
+    private double Slot => IconSize + 14;
+    private double DockHeight => IconSize + 24;
+    private const double Pad = 10;
+    public const double BottomMargin = 8;
+
+    public DockWindow(Settings s) : base(s)
+    {
+        Title = "GlasDesign Dock";
+        Radius = DockHeight * 0.38;
+        Content = Glass.Surface(Radius, S.Glass, _panel);
+        AllowDrop = true;
+        Drop += OnDrop;
+        _timer.Tick += (_, _) => Refresh();
+        Refresh(true);
+        Loaded += (_, _) => _timer.Start();
+        Closed += (_, _) => _timer.Stop();
+    }
+
+    public double TotalHeight => DockHeight + BottomMargin;
+
+    public void Refresh(bool force = false)
+    {
+        try
+        {
+            S.Pinned ??= Pins.Defaults();
+            var windows = AppWindows.List();
+            var groups = windows.GroupBy(w => w.ExePath.ToLowerInvariant()).ToDictionary(g => g.Key, g => g.ToList());
+
+            var entries = new List<DockEntry>();
+            var used = new HashSet<string>();
+            foreach (var raw in S.Pinned)
+            {
+                var e = Pins.Resolve(raw);
+                if (groups.TryGetValue(e.Key, out var ws)) { e.Windows = ws; used.Add(e.Key); }
+                entries.Add(e);
+            }
+            foreach (var (key, ws) in groups)
+            {
+                if (used.Contains(key)) continue;
+                var exe = ws[0].ExePath;
+                entries.Add(new DockEntry
+                {
+                    Key = key,
+                    ExePath = exe,
+                    Name = Path.GetFileName(exe).Equals("SystemSettings.exe", StringComparison.OrdinalIgnoreCase) ? "Einstellungen" : AppWindows.DisplayName(exe),
+                    Icon = IconLoader.ForPath(exe) ?? IconLoader.ForWindow(ws[0].Hwnd),
+                    Windows = ws,
+                });
+            }
+
+            string sig = string.Join("|", entries.Select(e => e.Key + (e.Pinned ? "P" : "") + (e.Windows.Count > 0 ? "*" : "")));
+            _entries = entries;
+            if (!force && sig == _lastKey) return;
+            _lastKey = sig;
+            Rebuild();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Dock.Refresh", ex);
+        }
+    }
+
+    private void Rebuild()
+    {
+        _panel.Children.Clear();
+        _panel.Margin = new Thickness(Pad, 0, Pad, 0);
+        bool sepAdded = false;
+        int count = 0;
+        foreach (var e in _entries)
+        {
+            if (!e.Pinned && !sepAdded && count > 0)
+            {
+                _panel.Children.Add(new Border
+                {
+                    Width = 1,
+                    Margin = new Thickness(6, 14, 6, 14),
+                    Background = Glass.Solid(Glass.W(0.35)),
+                });
+                sepAdded = true;
+            }
+            _panel.Children.Add(CreateItem(e));
+            count++;
+        }
+
+        double width = Pad * 2 + count * Slot + (sepAdded ? 13 : 0);
+        Width = Math.Max(width, 120);
+        Height = DockHeight;
+        Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
+        Top = SystemParameters.PrimaryScreenHeight - DockHeight - BottomMargin;
+    }
+
+    private FrameworkElement CreateItem(DockEntry e)
+    {
+        var grid = new Grid { Width = Slot, Height = DockHeight, Background = Brushes.Transparent };
+        var img = new Image
+        {
+            Source = e.Icon,
+            Width = IconSize,
+            Height = IconSize,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 8, 0, 0),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 10, ShadowDepth = 2, Opacity = 0.35, Direction = 270 },
+        };
+        RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+        var st = new ScaleTransform(1, 1);
+        img.RenderTransform = st;
+        img.RenderTransformOrigin = new Point(0.5, 0.55);
+        grid.Children.Add(img);
+
+        if (e.Windows.Count > 0)
+        {
+            grid.Children.Add(new System.Windows.Shapes.Ellipse
+            {
+                Width = 5,
+                Height = 5,
+                Fill = Glass.Solid(Glass.W(0.9)),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 0, 4),
+                Effect = Glass.TextShadow,
+            });
+        }
+
+        grid.ToolTip = new ToolTip
+        {
+            Content = e.Name,
+            Background = Glass.Solid(Color.FromArgb(230, 40, 40, 46)),
+            Foreground = Brushes.White,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(10, 5, 10, 5),
+            FontFamily = Glass.Font,
+            FontSize = 12.5,
+        };
+        ToolTipService.SetInitialShowDelay(grid, 250);
+
+        grid.MouseEnter += (_, _) =>
+        {
+            Glass.Animate(st, ScaleTransform.ScaleXProperty, 1.12);
+            Glass.Animate(st, ScaleTransform.ScaleYProperty, 1.12);
+        };
+        grid.MouseLeave += (_, _) =>
+        {
+            Glass.Animate(st, ScaleTransform.ScaleXProperty, 1);
+            Glass.Animate(st, ScaleTransform.ScaleYProperty, 1);
+        };
+        grid.MouseLeftButtonDown += (_, ev) =>
+        {
+            Glass.Animate(st, ScaleTransform.ScaleXProperty, 0.92, 80);
+            Glass.Animate(st, ScaleTransform.ScaleYProperty, 0.92, 80);
+            ev.Handled = true;
+        };
+        grid.MouseLeftButtonUp += (_, ev) =>
+        {
+            Glass.Animate(st, ScaleTransform.ScaleXProperty, 1.12, 220);
+            Glass.Animate(st, ScaleTransform.ScaleYProperty, 1.12, 220);
+            OnClick(e);
+            ev.Handled = true;
+        };
+        grid.ContextMenu = BuildMenu(e);
+        return grid;
+    }
+
+    private ContextMenu BuildMenu(DockEntry e)
+    {
+        var items = new List<(string, Action)>();
+        string? launch = e.Raw ?? e.ExePath;
+        if (launch != null) items.Add(("Neues Fenster öffnen", () => SystemActions.Launch(launch)));
+        if (e.Pinned)
+            items.Add(("Aus dem Dock entfernen", () => { S.Pinned!.Remove(e.Raw!); S.Save(); Refresh(true); }));
+        else if (e.ExePath != null)
+            items.Add(("Im Dock behalten", () => { S.Pinned!.Add(e.ExePath); S.Save(); Refresh(true); }));
+        if (e.Windows.Count > 0)
+        {
+            items.Add(("-", () => { }));
+            items.Add((e.Windows.Count > 1 ? "Alle Fenster schließen" : "Schließen", () =>
+            {
+                foreach (var w in e.Windows) AppWindows.Close(w.Hwnd);
+            }));
+        }
+        return Glass.Menu(items.ToArray());
+    }
+
+    private static void OnClick(DockEntry e)
+    {
+        try
+        {
+            var alive = e.Windows.Where(w => IsWindow(w.Hwnd)).ToList();
+            if (alive.Count > 0)
+            {
+                var fg = GetForegroundWindow();
+                var current = alive.FirstOrDefault(w => w.Hwnd == fg);
+                if (current != null)
+                {
+                    // schon vorne: bei mehreren Fenstern zum naechsten wechseln, sonst minimieren
+                    if (alive.Count > 1)
+                        AppWindows.Activate(alive[^1].Hwnd);
+                    else
+                        AppWindows.Minimize(fg);
+                }
+                else
+                {
+                    var target = alive.FirstOrDefault(w => !IsIconic(w.Hwnd)) ?? alive[0];
+                    AppWindows.Activate(target.Hwnd);
+                }
+            }
+            else if (e.Raw != null || e.ExePath != null)
+            {
+                SystemActions.Launch(e.Raw ?? e.ExePath!);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Dock.Click", ex);
+        }
+    }
+
+    private void OnDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
+        {
+            S.Pinned ??= Pins.Defaults();
+            foreach (var f in files)
+                if (!S.Pinned.Contains(f, StringComparer.OrdinalIgnoreCase))
+                    S.Pinned.Insert(Math.Max(0, S.Pinned.Count - 1), f);
+            S.Save();
+            Refresh(true);
+        }
+    }
+}

@@ -1,3 +1,4 @@
+using System.Drawing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Win32;
@@ -11,6 +12,13 @@ public enum TaskbarStyle
     Getoent,    // durchsichtig mit Farbton
     Milchglas,  // Unschaerfe (Blur)
     Acryl,      // Acryl-Glas (Blur + Farbton)
+}
+
+public enum GlassTint
+{
+    Klar,
+    Hell,
+    Dunkel,
 }
 
 public enum WindowGlass
@@ -32,6 +40,16 @@ public sealed class Settings
     public bool ForceDarkMode { get; set; } = true;
     public bool ColoredBorder { get; set; } = false;
     public List<string> Exclusions { get; set; } = new() { "Taskmgr" };
+
+    // ---- iOS-Oberflaeche ----
+    public bool ShowDock { get; set; } = true;
+    public bool ShowStatusBar { get; set; } = true;
+    public bool HideTaskbar { get; set; } = true;
+    public bool ReserveSpace { get; set; } = true;
+    public GlassTint Glass { get; set; } = GlassTint.Klar;
+    public bool StrongBlur { get; set; } = true;
+    public int DockIconSize { get; set; } = 52;
+    public List<string>? Pinned { get; set; }
 
     [JsonIgnore]
     public Color Tint
