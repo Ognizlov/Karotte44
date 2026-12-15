@@ -32,7 +32,7 @@ internal sealed class ControlCenterWindow : GlassWindow
 
     public DateTime LastHidden { get; private set; } = DateTime.MinValue;
 
-    public ControlCenterWindow(Settings s, MediaService media, RadioService radios, bool hasBrightness) : base(s)
+    public ControlCenterWindow(Settings s, MediaService media, RadioService radios, bool hasBrightness) : base(s, snapshotOnly: true)
     {
         _media = media;
         _radios = radios;

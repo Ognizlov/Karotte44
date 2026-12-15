@@ -99,6 +99,8 @@ internal static class Backdrop
 {
     /// Statt laufender Aufnahme ein einmaliges Standbild verwenden (Fallback / Testlauf).
     public static bool StaticMode;
+    /// Nur fuer Testlaeufe: eigene Fenster nicht aus Aufnahmen ausnehmen (damit Screenshots sie zeigen).
+    public static bool NoExclude;
     public static BitmapSource? Snapshot;
     public const int Factor = 3;
 
@@ -148,15 +150,18 @@ internal class GlassWindow : Window
     private bool _excluded;
     private double _dimTarget = -1;
     private readonly bool _live;
+    private readonly bool _snapshotOnly;
 
     /// Mindest-Abdunklung (z. B. fuer das Kontrollzentrum).
     public double MinDim { get; set; }
 
     public bool NoActivate { get; set; } = true;
 
-    public GlassWindow(Settings s)
+    /// snapshotOnly: Hintergrund nur einmal beim Einblenden aufnehmen (z. B. Kontrollzentrum).
+    public GlassWindow(Settings s, bool snapshotOnly = false)
     {
         S = s;
+        _snapshotOnly = snapshotOnly;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
@@ -169,7 +174,7 @@ internal class GlassWindow : Window
         Foreground = Brushes.White;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
 
-        _live = s.BlurLevel > 0 || Backdrop.StaticMode;
+        _live = s.BlurLevel > 0 || Backdrop.StaticMode || snapshotOnly;
         _shadow = new Border
         {
             // Bei klarem Glas dient die Schattenflaeche zugleich als leichte Abdunklung
@@ -182,7 +187,7 @@ internal class GlassWindow : Window
             Margin = new Thickness(-BlurPad),
             Effect = new BlurEffect
             {
-                Radius = s.BlurLevel >= 2 ? 16 : 9,
+                Radius = s.BlurLevel >= 2 || snapshotOnly ? 16 : 9,
                 KernelType = KernelType.Gaussian,
                 RenderingBias = RenderingBias.Performance,
             },
@@ -208,7 +213,12 @@ internal class GlassWindow : Window
         IsVisibleChanged += (_, _) =>
         {
             if (!_live) return;
-            if (IsVisible) { UpdateBackdrop(); _timer.Start(); }
+            if (IsVisible)
+            {
+                // erst nach dem Layout aufnehmen, damit Position und Groesse stimmen
+                Dispatcher.BeginInvoke(UpdateBackdrop, DispatcherPriority.Loaded);
+                if (!_snapshotOnly) _timer.Start();
+            }
             else _timer.Stop();
         };
         Closed += (_, _) => { _timer.Stop(); _grabber.Dispose(); };
@@ -275,7 +285,7 @@ internal class GlassWindow : Window
         }
 
         // Eigenes Fenster aus der Bildschirmaufnahme ausnehmen, damit wir sehen, was dahinter liegt
-        if (!Backdrop.StaticMode)
+        if (!Backdrop.StaticMode && !Backdrop.NoExclude)
         {
             _excluded = SetWindowDisplayAffinity(Hwnd, WDA_EXCLUDEFROMCAPTURE);
             if (!_excluded)
