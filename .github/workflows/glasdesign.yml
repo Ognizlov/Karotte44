@@ -57,14 +57,15 @@ jobs:
 
           Start-Process explorer.exe "C:\Windows"
           Start-Sleep 3
-          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-cc'
+          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-cc','--static-backdrop'
           Start-Sleep 15
 
           New-Item -ItemType Directory -Force shots | Out-Null
           function Shot($name) {
             $shot = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             $sg = [System.Drawing.Graphics]::FromImage($shot)
-            $sg.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $op = [System.Drawing.CopyPixelOperation]::SourceCopy -bor [System.Drawing.CopyPixelOperation]::CaptureBlt
+            $sg.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size, $op)
             $shot.Save("shots\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
             # verkleinert als JPEG ins Protokoll schreiben (zum Auswerten)
             $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }

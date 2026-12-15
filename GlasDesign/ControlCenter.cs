@@ -40,8 +40,7 @@ internal sealed class ControlCenterWindow : GlassWindow
         Title = "GlasDesign Kontrollzentrum";
         Radius = 30;
         double size = Pad * 2 + Cell * 4 + Gap * 3;
-        Width = size;
-        Height = size;
+        SetSurfaceSize(size, size);
 
         var canvas = new Canvas { Width = Cell * 4 + Gap * 3, Height = Cell * 4 + Gap * 3 };
 
@@ -126,10 +125,10 @@ internal sealed class ControlCenterWindow : GlassWindow
         power = SmallTile("", "Energie", () => OpenPowerMenu(power!));
         Place(canvas, power, 3, 3, 1, 1);
 
-        var root = Glass.Surface(Radius, S.Glass, canvas, 0.6, new Thickness(Pad));
-        root.RenderTransform = _openScale;
-        root.RenderTransformOrigin = new Point(1, 0);
-        Content = root;
+        canvas.Margin = new Thickness(Pad);
+        GlassContent = canvas;
+        AnimationRoot.RenderTransform = _openScale;
+        AnimationRoot.RenderTransformOrigin = new Point(1, 0);
 
         _media.Changed += UpdateMedia;
         _timer.Tick += (_, _) => { if (IsVisible) RefreshValues(); };
@@ -144,15 +143,13 @@ internal sealed class ControlCenterWindow : GlassWindow
 
     public void ShowAt(double left, double top)
     {
-        Left = left;
-        Top = top;
+        SetSurfacePosition(left, top);
         Show();
         Activate();
         _openScale.ScaleX = _openScale.ScaleY = 0.9;
         Glass.Animate(_openScale, ScaleTransform.ScaleXProperty, 1, 220);
         Glass.Animate(_openScale, ScaleTransform.ScaleYProperty, 1, 220);
-        if (Content is UIElement c)
-            c.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
     }
 
     private static void Place(Canvas c, FrameworkElement el, int row, int col, int rowSpan, int colSpan)

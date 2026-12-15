@@ -141,7 +141,7 @@ internal sealed class DockWindow : GlassWindow
     {
         Title = "GlasDesign Dock";
         Radius = DockHeight * 0.38;
-        Content = Glass.Surface(Radius, S.Glass, _panel);
+        GlassContent = _panel;
         AllowDrop = true;
         Drop += OnDrop;
         _timer.Tick += (_, _) => Refresh();
@@ -217,10 +217,10 @@ internal sealed class DockWindow : GlassWindow
         }
 
         double width = Pad * 2 + count * Slot + (sepAdded ? 13 : 0);
-        Width = Math.Max(width, 120);
-        Height = DockHeight;
-        Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
-        Top = SystemParameters.PrimaryScreenHeight - DockHeight - BottomMargin;
+        width = Math.Max(width, 120);
+        SetSurfaceSize(width, DockHeight);
+        SetSurfacePosition((SystemParameters.PrimaryScreenWidth - width) / 2,
+                           SystemParameters.PrimaryScreenHeight - DockHeight - BottomMargin);
     }
 
     private FrameworkElement CreateItem(DockEntry e)

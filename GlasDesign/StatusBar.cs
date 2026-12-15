@@ -28,10 +28,8 @@ internal sealed class StatusBarWindow : GlassWindow
     {
         Title = "GlasDesign Statusleiste";
         Radius = BarHeight / 2;
-        Height = BarHeight;
-        Width = SystemParameters.PrimaryScreenWidth - Margin6 * 2;
-        Left = Margin6;
-        Top = Margin6;
+        SetSurfaceSize(SystemParameters.PrimaryScreenWidth - Margin6 * 2, BarHeight);
+        SetSurfacePosition(Margin6, Margin6);
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -76,7 +74,7 @@ internal sealed class StatusBarWindow : GlassWindow
         Grid.SetColumn(right, 2);
         grid.Children.Add(right);
 
-        Content = Glass.Surface(Radius, S.Glass, grid);
+        GlassContent = grid;
 
         _timer.Tick += (_, _) => UpdateAll();
         Loaded += (_, _) => { UpdateAll(true); _timer.Start(); };

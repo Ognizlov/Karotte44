@@ -1,21 +1,135 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using static GlasDesign.Native;
 
 namespace GlasDesign;
 
-/// Randloses Fenster mit echter Hintergrund-Unschaerfe und abgerundeter Form.
+/// Nimmt einen Bildschirmausschnitt verkleinert auf (Grundlage fuer die Glas-Unschaerfe).
+internal sealed class ScreenGrabber : IDisposable
+{
+    private IntPtr _memDc;
+    private IntPtr _dib;
+    private IntPtr _old;
+    private IntPtr _bits;
+    private int _w, _h;
+    private WriteableBitmap? _wb;
+
+    public WriteableBitmap? Grab(int sx, int sy, int sw, int sh, int factor)
+    {
+        int tw = Math.Max(1, sw / factor), th = Math.Max(1, sh / factor);
+        IntPtr screen = GetDC(IntPtr.Zero);
+        try
+        {
+            if (_memDc == IntPtr.Zero) _memDc = CreateCompatibleDC(screen);
+            if (tw != _w || th != _h || _dib == IntPtr.Zero)
+            {
+                FreeDib();
+                var bmi = new BITMAPINFOHEADER
+                {
+                    biSize = Marshal.SizeOf<BITMAPINFOHEADER>(),
+                    biWidth = tw,
+                    biHeight = -th, // von oben nach unten
+                    biPlanes = 1,
+                    biBitCount = 32,
+                };
+                _dib = CreateDIBSection(screen, ref bmi, 0, out _bits, IntPtr.Zero, 0);
+                if (_dib == IntPtr.Zero) return null;
+                _old = SelectObject(_memDc, _dib);
+                _w = tw;
+                _h = th;
+                _wb = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgr32, null);
+            }
+            SetStretchBltMode(_memDc, HALFTONE);
+            SetBrushOrgEx(_memDc, 0, 0, IntPtr.Zero);
+            StretchBlt(_memDc, 0, 0, tw, th, screen, sx, sy, sw, sh, SRCCOPY);
+            GdiFlush();
+        }
+        finally
+        {
+            ReleaseDC(IntPtr.Zero, screen);
+        }
+        _wb!.WritePixels(new Int32Rect(0, 0, _w, _h), _bits, _w * _h * 4, _w * 4);
+        return _wb;
+    }
+
+    private void FreeDib()
+    {
+        if (_dib != IntPtr.Zero)
+        {
+            SelectObject(_memDc, _old);
+            DeleteObject(_dib);
+            _dib = IntPtr.Zero;
+        }
+    }
+
+    public void Dispose()
+    {
+        FreeDib();
+        if (_memDc != IntPtr.Zero) DeleteDC(_memDc);
+        _memDc = IntPtr.Zero;
+    }
+}
+
+/// Gemeinsamer Zustand fuer den Glas-Hintergrund.
+internal static class Backdrop
+{
+    /// Statt laufender Aufnahme ein einmaliges Standbild verwenden (Fallback / Testlauf).
+    public static bool StaticMode;
+    public static BitmapSource? Snapshot;
+    public const int Factor = 3;
+
+    /// Einmaliges Standbild des Hauptbildschirms (vor dem Anzeigen der eigenen Fenster).
+    public static void TakeSnapshot()
+    {
+        try
+        {
+            var b = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+            using var g = new ScreenGrabber();
+            var wb = g.Grab(b.Left, b.Top, b.Width, b.Height, Factor);
+            if (wb != null)
+            {
+                var copy = new WriteableBitmap(wb);
+                copy.Freeze();
+                Snapshot = copy;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Backdrop.Snapshot", ex);
+        }
+    }
+}
+
+/// Randloses Fenster mit selbst berechnetem Glas: unscharfer Hintergrund, Glanz, Lichtkante, Schatten.
 internal class GlassWindow : Window
 {
+    public const double ShadowMargin = 16;
+    private const double BlurPad = 30; // Rand gegen helle Kanten der Unschaerfe
+
     protected readonly Settings S;
     protected IntPtr Hwnd { get; private set; }
 
-    public double Radius { get; set; } = 20;
+    private readonly Grid _root;
+    private readonly Border _shadow;
+    private readonly Grid _glass;
+    private readonly Image _backdrop;
+    private readonly Border _tint;
+    private readonly Border _sheen;
+    private readonly Border _rim;
+    private readonly Border _host;
+    private readonly ScreenGrabber _grabber = new();
+    private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
+    private double _radius = 20;
+    private bool _excluded;
+
     public bool NoActivate { get; set; } = true;
 
     public GlassWindow(Settings s)
@@ -25,68 +139,148 @@ internal class GlassWindow : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         Topmost = true;
-        AllowsTransparency = false;
+        AllowsTransparency = true;
         Background = Brushes.Transparent;
         ShowActivated = false;
         UseLayoutRounding = true;
-        SnapsToDevicePixels = true;
         FontFamily = Glass.Font;
         Foreground = Brushes.White;
-        TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
+        TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
+
+        _shadow = new Border
+        {
+            Background = Glass.Solid(Glass.K(0.35)),
+            Effect = new DropShadowEffect { BlurRadius = 26, ShadowDepth = 6, Direction = 270, Opacity = 0.38, Color = Colors.Black },
+        };
+        _backdrop = new Image
+        {
+            Stretch = Stretch.Fill,
+            Margin = new Thickness(-BlurPad),
+            Effect = new BlurEffect
+            {
+                Radius = s.StrongBlur ? 16 : 8,
+                KernelType = KernelType.Gaussian,
+                RenderingBias = RenderingBias.Performance,
+            },
+        };
+        RenderOptions.SetBitmapScalingMode(_backdrop, BitmapScalingMode.Linear);
+        _tint = new Border { Background = Glass.Fill(s.Glass) };
+        _sheen = new Border { Background = Glass.Sheen(1.1), IsHitTestVisible = false };
+        _host = new Border();
+        _glass = new Grid { Children = { _backdrop, _tint, _sheen, _host } };
+        _rim = new Border { BorderBrush = Glass.Rim(1.1), BorderThickness = new Thickness(1.3), IsHitTestVisible = false };
+        _root = new Grid { Margin = new Thickness(ShadowMargin), Children = { _shadow, _glass, _rim } };
+        base.Content = _root;
+
+        _glass.SizeChanged += (_, _) => UpdateShape();
+        _timer.Interval = TimeSpan.FromMilliseconds(80);
+        _timer.Tick += (_, _) => UpdateBackdrop();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible) { UpdateBackdrop(); _timer.Start(); }
+            else _timer.Stop();
+        };
+        Closed += (_, _) => { _timer.Stop(); _grabber.Dispose(); };
+    }
+
+    /// Inhalt auf der Glasflaeche.
+    public UIElement? GlassContent
+    {
+        get => _host.Child;
+        set => _host.Child = value;
+    }
+
+    /// Element fuer Ein-/Ausblend-Animationen.
+    protected FrameworkElement AnimationRoot => _root;
+
+    public double Radius
+    {
+        get => _radius;
+        set { _radius = value; UpdateShape(); }
+    }
+
+    public void SetSurfaceSize(double w, double h)
+    {
+        Width = w + ShadowMargin * 2;
+        Height = h + ShadowMargin * 2;
+    }
+
+    public void SetSurfacePosition(double left, double top)
+    {
+        Left = left - ShadowMargin;
+        Top = top - ShadowMargin;
+    }
+
+    public double SurfaceLeft => Left + ShadowMargin;
+    public double SurfaceTop => Top + ShadowMargin;
+    public double SurfaceWidth => Width - ShadowMargin * 2;
+    public double SurfaceHeight => Height - ShadowMargin * 2;
+
+    private void UpdateShape()
+    {
+        var cr = new CornerRadius(_radius);
+        _shadow.CornerRadius = cr;
+        _tint.CornerRadius = cr;
+        _sheen.CornerRadius = cr;
+        _rim.CornerRadius = cr;
+        if (_glass.ActualWidth > 0)
+            _glass.Clip = new RectangleGeometry(new Rect(0, 0, _glass.ActualWidth, _glass.ActualHeight), _radius, _radius);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         Hwnd = new WindowInteropHelper(this).Handle;
-        if (HwndSource.FromHwnd(Hwnd) is { CompositionTarget: { } ct })
-            ct.BackgroundColor = Colors.Transparent;
-
         long ex = GetWindowLongPtr(Hwnd, GWL_EXSTYLE).ToInt64();
         ex |= WS_EX_TOOLWINDOW;
         if (NoActivate) ex |= WS_EX_NOACTIVATE;
         SetWindowLongPtr(Hwnd, GWL_EXSTYLE, (IntPtr)ex);
 
-        SetDwmInt(Hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND);
-        SetDwmUInt(Hwnd, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE);
-        ExtendFrame(Hwnd, true);
-        ApplyBlur();
-        ApplyRegion();
-    }
-
-    public void ApplyBlur()
-    {
-        if (Hwnd == IntPtr.Zero) return;
-        uint tint = S.Glass switch
+        // Eigenes Fenster aus der Bildschirmaufnahme ausnehmen, damit wir sehen, was dahinter liegt
+        if (!Backdrop.StaticMode)
         {
-            GlassTint.Hell => 0x50FFFFFFu,
-            GlassTint.Dunkel => 0x700F0B0Bu,
-            _ => 0x14FFFFFFu,
-        };
-        SetAccent(Hwnd, S.StrongBlur ? AccentState.AcrylicBlurBehind : AccentState.BlurBehind, tint);
+            _excluded = SetWindowDisplayAffinity(Hwnd, WDA_EXCLUDEFROMCAPTURE);
+            if (!_excluded)
+            {
+                Log.Write("Bildschirmaufnahme-Ausschluss nicht verfuegbar -> Standbild-Modus");
+                Backdrop.StaticMode = true;
+                if (Backdrop.Snapshot == null) Backdrop.TakeSnapshot();
+            }
+        }
     }
 
-    protected override void OnRenderSizeChanged(SizeChangedInfo info)
+    private void UpdateBackdrop()
     {
-        base.OnRenderSizeChanged(info);
-        ApplyRegion();
-    }
+        try
+        {
+            if (!IsVisible || _glass.ActualWidth <= 0 || PresentationSource.FromVisual(_glass) == null) return;
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var tl = _glass.PointToScreen(new Point(-BlurPad, -BlurPad));
+            int w = (int)Math.Round((_glass.ActualWidth + BlurPad * 2) * dpi.DpiScaleX);
+            int h = (int)Math.Round((_glass.ActualHeight + BlurPad * 2) * dpi.DpiScaleY);
 
-    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
-    {
-        base.OnDpiChanged(oldDpi, newDpi);
-        ApplyRegion();
-    }
+            if (Backdrop.StaticMode)
+            {
+                if (Backdrop.Snapshot is not BitmapSource snap) return;
+                var b = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+                int f = Backdrop.Factor;
+                int x = Math.Clamp(((int)tl.X - b.Left) / f, 0, snap.PixelWidth - 1);
+                int y = Math.Clamp(((int)tl.Y - b.Top) / f, 0, snap.PixelHeight - 1);
+                int cw = Math.Clamp(w / f, 1, snap.PixelWidth - x);
+                int ch = Math.Clamp(h / f, 1, snap.PixelHeight - y);
+                _backdrop.Source = new CroppedBitmap(snap, new Int32Rect(x, y, cw, ch));
+                _timer.Stop(); // Standbild muss nicht laufend erneuert werden
+                return;
+            }
 
-    protected void ApplyRegion()
-    {
-        if (Hwnd == IntPtr.Zero || ActualWidth <= 0) return;
-        var dpi = VisualTreeHelper.GetDpi(this);
-        int w = (int)Math.Round(ActualWidth * dpi.DpiScaleX);
-        int h = (int)Math.Round(ActualHeight * dpi.DpiScaleY);
-        int d = (int)Math.Round(Radius * 2 * dpi.DpiScaleX);
-        var rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d);
-        SetWindowRgn(Hwnd, rgn, true); // Windows uebernimmt die Region
+            var wb = _grabber.Grab((int)tl.X, (int)tl.Y, w, h, Backdrop.Factor);
+            if (wb != null && !ReferenceEquals(_backdrop.Source, wb)) _backdrop.Source = wb;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("GlassWindow.Backdrop", ex);
+            _timer.Stop();
+        }
     }
 
     public double Scale => VisualTreeHelper.GetDpi(this).DpiScaleY;

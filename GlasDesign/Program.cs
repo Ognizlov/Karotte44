@@ -12,6 +12,7 @@ internal static class Program
     {
         bool trayOnly = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         bool demoCc = args.Any(a => a.Equals("--demo-cc", StringComparison.OrdinalIgnoreCase));
+        Backdrop.StaticMode = args.Any(a => a.Equals("--static-backdrop", StringComparison.OrdinalIgnoreCase));
 
         using var mutex = new Mutex(true, MutexName, out bool firstInstance);
         if (!firstInstance)

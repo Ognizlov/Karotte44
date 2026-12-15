@@ -25,6 +25,7 @@ internal sealed class ShellUi : IDisposable
         _s = s;
         _media = new MediaService(Dispatcher.CurrentDispatcher);
         _timer.Tick += (_, _) => Tick();
+        if (Backdrop.StaticMode) Backdrop.TakeSnapshot();
         _ = _media.InitAsync();
         _ = _radios.InitAsync();
         Task.Run(() => _hasBrightness = Brightness.Get() != null);
@@ -144,8 +145,8 @@ internal sealed class ShellUi : IDisposable
             // Der Klick auf die Leiste hat das Zentrum gerade geschlossen -> nicht sofort wieder oeffnen
             if ((DateTime.Now - _cc.LastHidden).TotalMilliseconds < 350) return;
 
-            double top = _bar != null ? _bar.Top + _bar.Height + 8 : 8;
-            _cc.ShowAt(SystemParameters.PrimaryScreenWidth - _cc.Width - 8, top);
+            double top = _bar != null ? _bar.SurfaceTop + _bar.SurfaceHeight + 8 : 8;
+            _cc.ShowAt(SystemParameters.PrimaryScreenWidth - _cc.SurfaceWidth - 8, top);
         }
         catch (Exception ex)
         {
