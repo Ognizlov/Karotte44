@@ -47,7 +47,19 @@ internal static class Pins
         return list.Where(p => p.Length > 0).ToList();
     }
 
+    private static readonly Dictionary<string, DockEntry> ResolveCache = new(StringComparer.OrdinalIgnoreCase);
+
     public static DockEntry Resolve(string raw)
+    {
+        if (!ResolveCache.TryGetValue(raw, out var c))
+        {
+            c = ResolveUncached(raw);
+            ResolveCache[raw] = c;
+        }
+        return new DockEntry { Raw = c.Raw, Pinned = true, ExePath = c.ExePath, Name = c.Name, Icon = c.Icon, Key = c.Key };
+    }
+
+    private static DockEntry ResolveUncached(string raw)
     {
         var e = new DockEntry { Raw = raw, Pinned = true };
         if (raw.Equals("ms-settings:", StringComparison.OrdinalIgnoreCase))

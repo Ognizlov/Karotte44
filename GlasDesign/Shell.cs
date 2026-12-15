@@ -132,15 +132,20 @@ internal static class AppWindows
 
     public static void Close(IntPtr h) => PostMessage(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
 
+    private static readonly Dictionary<string, string> NameCache = new(StringComparer.OrdinalIgnoreCase);
+
     public static string DisplayName(string exePath)
     {
+        if (NameCache.TryGetValue(exePath, out var cached)) return cached;
+        string name = Path.GetFileNameWithoutExtension(exePath);
         try
         {
             var vi = FileVersionInfo.GetVersionInfo(exePath);
-            if (!string.IsNullOrWhiteSpace(vi.FileDescription)) return vi.FileDescription!.Trim();
+            if (!string.IsNullOrWhiteSpace(vi.FileDescription)) name = vi.FileDescription!.Trim();
         }
         catch { }
-        return Path.GetFileNameWithoutExtension(exePath);
+        NameCache[exePath] = name;
+        return name;
     }
 }
 
@@ -399,15 +404,24 @@ internal static class SystemActions
     }
 
     /// Ist gerade ein Vollbild-Programm (Spiel, Video) im Vordergrund?
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int state);
+
     public static bool IsFullscreenForeground()
     {
+        // 1) Windows weiss selbst, ob ein Vollbild-Programm/Spiel/Praesentation laeuft
+        if (SHQueryUserNotificationState(out int st) == 0 && (st == 2 || st == 3 || st == 4))
+            return true;
+
+        // 2) Vordergrundfenster bedeckt den ganzen Bildschirm
         var fg = GetForegroundWindow();
         if (fg == IntPtr.Zero || AppWindows.IsOwn(fg)) return false;
         var cls = ClassName(fg);
-        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd") return false;
+        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
         if (!GetWindowRect(fg, out var r)) return false;
         var scr = System.Windows.Forms.Screen.FromHandle(fg).Bounds;
-        return r.Left <= scr.Left && r.Top <= scr.Top && r.Right >= scr.Right && r.Bottom >= scr.Bottom;
+        const int tol = 2;
+        return r.Left <= scr.Left + tol && r.Top <= scr.Top + tol && r.Right >= scr.Right - tol && r.Bottom >= scr.Bottom - tol;
     }
 }
 

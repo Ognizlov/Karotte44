@@ -21,6 +21,10 @@ internal sealed class ScreenGrabber : IDisposable
     private IntPtr _bits;
     private int _w, _h;
     private WriteableBitmap? _wb;
+    private long _lastHash;
+
+    /// true, wenn sich das Bild seit der letzten Aufnahme veraendert hat.
+    public bool Changed { get; private set; }
 
     public WriteableBitmap? Grab(int sx, int sy, int sw, int sh, int factor)
     {
@@ -56,8 +60,20 @@ internal sealed class ScreenGrabber : IDisposable
         {
             ReleaseDC(IntPtr.Zero, screen);
         }
-        _wb!.WritePixels(new Int32Rect(0, 0, _w, _h), _bits, _w * _h * 4, _w * 4);
+        long hash = Hash();
+        Changed = hash != _lastHash;
+        _lastHash = hash;
+        if (Changed) _wb!.WritePixels(new Int32Rect(0, 0, _w, _h), _bits, _w * _h * 4, _w * 4);
         return _wb;
+    }
+
+    private unsafe long Hash()
+    {
+        uint* p = (uint*)_bits;
+        int n = _w * _h;
+        long h = n;
+        for (int i = 0; i < n; i += 7) h = h * 31 + p[i];
+        return h;
     }
 
     private void FreeDib()
@@ -131,6 +147,7 @@ internal class GlassWindow : Window
     private double _radius = 20;
     private bool _excluded;
     private double _dimTarget = -1;
+    private readonly bool _live;
 
     /// Mindest-Abdunklung (z. B. fuer das Kontrollzentrum).
     public double MinDim { get; set; }
@@ -152,9 +169,11 @@ internal class GlassWindow : Window
         Foreground = Brushes.White;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
 
+        _live = s.BlurLevel > 0 || Backdrop.StaticMode;
         _shadow = new Border
         {
-            Background = Glass.Solid(Glass.K(0.35)),
+            // Bei klarem Glas dient die Schattenflaeche zugleich als leichte Abdunklung
+            Background = Glass.Solid(Glass.K(_live ? 0.35 : s.Glass == GlassTint.Dunkel ? 0.18 : 0.26)),
             Effect = new DropShadowEffect { BlurRadius = 26, ShadowDepth = 6, Direction = 270, Opacity = 0.38, Color = Colors.Black },
         };
         _backdrop = new Image
@@ -163,14 +182,19 @@ internal class GlassWindow : Window
             Margin = new Thickness(-BlurPad),
             Effect = new BlurEffect
             {
-                Radius = s.StrongBlur ? 16 : 8,
+                Radius = s.BlurLevel >= 2 ? 16 : 9,
                 KernelType = KernelType.Gaussian,
                 RenderingBias = RenderingBias.Performance,
             },
         };
         RenderOptions.SetBitmapScalingMode(_backdrop, BitmapScalingMode.Linear);
         _dim = new Border { Background = Brushes.Black, Opacity = 0.1, IsHitTestVisible = false };
-        _tint = new Border { Background = Glass.Fill(s.Glass) };
+        _tint = new Border { Background = _live ? Glass.Fill(s.Glass) : Glass.ClearFill(s.Glass) };
+        if (!_live)
+        {
+            _backdrop.Visibility = Visibility.Collapsed;
+            _dim.Opacity = 0;
+        }
         _sheen = new Border { Background = Glass.Sheen(1.1), IsHitTestVisible = false };
         _host = new Border();
         _glass = new Grid { Children = { _backdrop, _dim, _tint, _sheen, _host } };
@@ -179,10 +203,11 @@ internal class GlassWindow : Window
         base.Content = _root;
 
         _glass.SizeChanged += (_, _) => UpdateShape();
-        _timer.Interval = TimeSpan.FromMilliseconds(80);
+        _timer.Interval = TimeSpan.FromMilliseconds(s.BlurLevel >= 2 ? 150 : 250);
         _timer.Tick += (_, _) => UpdateBackdrop();
         IsVisibleChanged += (_, _) =>
         {
+            if (!_live) return;
             if (IsVisible) { UpdateBackdrop(); _timer.Start(); }
             else _timer.Stop();
         };
@@ -243,6 +268,12 @@ internal class GlassWindow : Window
         if (NoActivate) ex |= WS_EX_NOACTIVATE;
         SetWindowLongPtr(Hwnd, GWL_EXSTYLE, (IntPtr)ex);
 
+        if (!_live)
+        {
+            if (MinDim > 0) _dim.Opacity = MinDim * 0.7;
+            return;
+        }
+
         // Eigenes Fenster aus der Bildschirmaufnahme ausnehmen, damit wir sehen, was dahinter liegt
         if (!Backdrop.StaticMode)
         {
@@ -286,7 +317,7 @@ internal class GlassWindow : Window
             if (wb != null)
             {
                 if (!ReferenceEquals(_backdrop.Source, wb)) _backdrop.Source = wb;
-                AdaptDim(wb);
+                if (_grabber.Changed) AdaptDim(wb);
             }
         }
         catch (Exception ex)
@@ -345,6 +376,14 @@ internal static class Glass
         GlassTint.Dunkel => new LinearGradientBrush(K(0.18 * strength), K(0.30 * strength), 90),
         GlassTint.Hell => new LinearGradientBrush(W(0.26 * strength), W(0.12 * strength), 90),
         _ => new LinearGradientBrush(W(0.12 * strength), W(0.04 * strength), 90),
+    });
+
+    /// Fuellung fuer klares Glas ohne Unschaerfe (etwas mehr Milchigkeit).
+    public static Brush ClearFill(GlassTint t) => Frozen(t switch
+    {
+        GlassTint.Dunkel => new LinearGradientBrush(K(0.28), K(0.40), 90),
+        GlassTint.Hell => new LinearGradientBrush(W(0.36), W(0.22), 90),
+        _ => new LinearGradientBrush(W(0.20), W(0.08), 90),
     });
 
     /// Lichtkante: hell oben links, dunkler in der Mitte, Reflex unten rechts.

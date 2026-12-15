@@ -9,7 +9,9 @@ internal sealed class ShellUi : IDisposable
     private readonly Settings _s;
     private readonly TaskbarHider _hider = new();
     private readonly WorkArea _workArea = new();
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private readonly Native.WinEventDelegate _fgProc;
+    private IntPtr _fgHook;
     private readonly MediaService _media;
     private readonly RadioService _radios = new();
 
@@ -25,6 +27,9 @@ internal sealed class ShellUi : IDisposable
         _s = s;
         _media = new MediaService(Dispatcher.CurrentDispatcher);
         _timer.Tick += (_, _) => Tick();
+        // sofort reagieren, wenn ein anderes Fenster in den Vordergrund kommt
+        _fgProc = (_, _, _, _, _, _, _) => CheckFullscreen();
+        _fgHook = Native.SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _fgProc, 0, 0, Native.WINEVENT_OUTOFCONTEXT);
         if (Backdrop.StaticMode) Backdrop.TakeSnapshot();
         _ = _media.InitAsync();
         _ = _radios.InitAsync();
@@ -40,7 +45,7 @@ internal sealed class ShellUi : IDisposable
             bool wantDock = on && _s.ShowDock;
 
             // Aussehen geaendert -> Fenster neu aufbauen
-            string sig = $"{_s.Glass}|{_s.StrongBlur}|{_s.DockIconSize}";
+            string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}";
             if (sig != _signature)
             {
                 _signature = sig;
@@ -110,25 +115,40 @@ internal sealed class ShellUi : IDisposable
     {
         try
         {
-            _hider.Enforce();
-            _workArea.Enforce();
-
-            // Bei Vollbild (Spiele, Videos) Dock und Leiste ausblenden
-            bool full = SystemActions.IsFullscreenForeground();
-            if (full != _hiddenForFullscreen)
+            CheckFullscreen();
+            if (!_hiddenForFullscreen)
             {
-                _hiddenForFullscreen = full;
-                foreach (var w in new Window?[] { _bar, _dock })
-                {
-                    if (w == null) continue;
-                    if (full) w.Hide();
-                    else w.Show();
-                }
+                _hider.Enforce();
+                _workArea.Enforce();
             }
         }
         catch (Exception ex)
         {
             Log.Error("ShellUi.Tick", ex);
+        }
+    }
+
+    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+
+    /// Bei Vollbild (Spiele, Videos, Praesentationen) Dock und Leiste ausblenden.
+    private void CheckFullscreen()
+    {
+        try
+        {
+            bool full = SystemActions.IsFullscreenForeground();
+            if (full == _hiddenForFullscreen) return;
+            _hiddenForFullscreen = full;
+            if (full) _cc?.Hide();
+            foreach (var w in new Window?[] { _bar, _dock })
+            {
+                if (w == null) continue;
+                if (full) w.Hide();
+                else w.Show();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Vollbild", ex);
         }
     }
 
@@ -167,6 +187,8 @@ internal sealed class ShellUi : IDisposable
     public void Dispose()
     {
         _timer.Stop();
+        if (_fgHook != IntPtr.Zero) Native.UnhookWinEvent(_fgHook);
+        _fgHook = IntPtr.Zero;
         CloseWindows();
         _workArea.Restore();
         _hider.Restore();

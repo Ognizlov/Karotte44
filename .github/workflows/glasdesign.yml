@@ -57,7 +57,7 @@ jobs:
 
           Start-Process explorer.exe "C:\Windows"
           Start-Sleep 3
-          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-cc','--static-backdrop'
+          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-cc'
           Start-Sleep 15
 
           New-Item -ItemType Directory -Force shots | Out-Null

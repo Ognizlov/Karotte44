@@ -121,7 +121,7 @@ internal sealed class SettingsForm : Form
         ui.Controls.Add(_reserve);
         Combo(_tint, new[] { "Klar – wie iOS", "Hell – milchig weiß", "Dunkel – getönt" });
         ui.Controls.Add(Row("Glas", _tint));
-        Combo(_blur, new[] { "Stark (Acryl)", "Leicht" });
+        Combo(_blur, new[] { "Aus – klares Glas, beste Leistung", "Leicht (braucht Leistung)", "Stark (braucht mehr Leistung)" });
         ui.Controls.Add(Row("Unschärfe", _blur));
         _iconSize.Minimum = 40;
         _iconSize.Maximum = 72;
@@ -131,6 +131,7 @@ internal sealed class SettingsForm : Form
         _iconSize.Height = 32;
         _iconSize.BackColor = Panel;
         ui.Controls.Add(Row("Dock-Größe", _iconSize));
+        ui.Controls.Add(Hint("Unschärfe nimmt laufend den Bildschirm auf. Mit Wallpaper Engine oder Spielen besser „Aus“ lassen."));
         ui.Controls.Add(Hint("Tipp: Programme per Drag & Drop aufs Dock ziehen, um sie anzuheften. " +
                              "Rechtsklick auf ein Symbol zum Entfernen."));
         left.Controls.Add(ui.Parent!);
@@ -323,7 +324,7 @@ internal sealed class SettingsForm : Form
         _hideTb.Checked = _s.HideTaskbar;
         _reserve.Checked = _s.ReserveSpace;
         _tint.SelectedIndex = (int)_s.Glass;
-        _blur.SelectedIndex = _s.StrongBlur ? 0 : 1;
+        _blur.SelectedIndex = Math.Clamp(_s.BlurLevel, 0, 2);
         _iconSize.Value = Math.Clamp(_s.DockIconSize, 40, 72);
         UpdateColorButton();
         UpdateOpacityLabel();
@@ -337,7 +338,7 @@ internal sealed class SettingsForm : Form
         _hideTb.CheckedChanged += (_, _) => { _s.HideTaskbar = _hideTb.Checked; Changed(); };
         _reserve.CheckedChanged += (_, _) => { _s.ReserveSpace = _reserve.Checked; Changed(); };
         _tint.SelectedIndexChanged += (_, _) => { _s.Glass = (GlassTint)_tint.SelectedIndex; Changed(); };
-        _blur.SelectedIndexChanged += (_, _) => { _s.StrongBlur = _blur.SelectedIndex == 0; Changed(); };
+        _blur.SelectedIndexChanged += (_, _) => { _s.BlurLevel = _blur.SelectedIndex; Changed(); };
         _iconSize.MouseUp += (_, _) => { _s.DockIconSize = _iconSize.Value; Changed(); };
         _iconSize.KeyUp += (_, _) => { _s.DockIconSize = _iconSize.Value; Changed(); };
         _taskbar.SelectedIndexChanged += (_, _) => { _s.Taskbar = TaskbarItems[_taskbar.SelectedIndex].v; Changed(); };
