@@ -423,17 +423,47 @@ internal static class SystemActions
     [DllImport("shell32.dll")]
     private static extern int SHQueryUserNotificationState(out int state);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetShellWindow();
+
+    private static readonly HashSet<string> DesktopProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "wallpaper32", "wallpaper64", "webwallpaper32", "webwallpaper64",
+        "lively", "Lively.PlayerWebView2", "Lively.PlayerMpv", "Rainmeter",
+    };
+
+    /// Gehoert das Fenster zum Desktop (Hintergrund, Wallpaper Engine, Desktop-Symbole)?
+    public static bool IsDesktopLike(IntPtr h)
+    {
+        if (h == IntPtr.Zero || h == GetShellWindow()) return true;
+        var root = GetAncestor(h, GA_ROOT);
+        foreach (var w in new[] { h, root })
+        {
+            if (w == IntPtr.Zero) continue;
+            var cls = ClassName(w);
+            if (cls is "Progman" or "WorkerW" or "SHELLDLL_DefView" or "SysListView32"
+                or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return true;
+        }
+        GetWindowThreadProcessId(h, out uint pid);
+        try
+        {
+            using var p = Process.GetProcessById((int)pid);
+            if (DesktopProcesses.Contains(p.ProcessName)) return true;
+        }
+        catch { }
+        return false;
+    }
+
     public static bool IsFullscreenForeground()
     {
-        // 1) Windows weiss selbst, ob ein Vollbild-Programm/Spiel/Praesentation laeuft
-        if (SHQueryUserNotificationState(out int st) == 0 && (st == 2 || st == 3 || st == 4))
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero || AppWindows.IsOwn(fg) || IsDesktopLike(fg)) return false;
+
+        // 1) Windows meldet Direct3D-Vollbild oder Praesentationsmodus
+        if (SHQueryUserNotificationState(out int st) == 0 && (st == 3 || st == 4))
             return true;
 
         // 2) Vordergrundfenster bedeckt den ganzen Bildschirm
-        var fg = GetForegroundWindow();
-        if (fg == IntPtr.Zero || AppWindows.IsOwn(fg)) return false;
-        var cls = ClassName(fg);
-        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
         if (!GetWindowRect(fg, out var r)) return false;
         var scr = System.Windows.Forms.Screen.FromHandle(fg).Bounds;
         const int tol = 2;

@@ -28,6 +28,9 @@ internal sealed class SettingsForm : Form
     private readonly TextBox _exclusions = new();
     private readonly CheckBox _autostart = new();
     private readonly CheckBox _showDock = new();
+    private readonly CheckBox _showWidgets = new();
+    private readonly CheckBox _hideIcons = new();
+    private readonly CheckBox _lockWidgets = new();
     private readonly CheckBox _hideTb = new();
     private readonly CheckBox _reserve = new();
     private readonly ComboBox _tint = new();
@@ -51,10 +54,13 @@ internal sealed class SettingsForm : Form
         (WindowGlass.MicaAlt, "Mica Alt – kräftiger getönt"),
     };
 
-    public SettingsForm(Settings s, Action onChanged)
+    private readonly WidgetManager? _widgets;
+
+    public SettingsForm(Settings s, Action onChanged, WidgetManager? widgets = null)
     {
         _s = s;
         _onChanged = onChanged;
+        _widgets = widgets;
 
         Text = "GlasDesign – Einstellungen";
         Icon = TrayIcons.AppIcon;
@@ -183,6 +189,46 @@ internal sealed class SettingsForm : Form
         win.Controls.Add(new Label { Text = "Ausnahmen (Programmnamen, einer pro Zeile, z. B. chrome)", AutoSize = true, ForeColor = Dim, Margin = new Padding(3, 8, 3, 3) });
         win.Controls.Add(_exclusions);
         right.Controls.Add(win.Parent!);
+
+        // --- Desktop-Widgets ---
+        var wg = Section("Desktop-Widgets");
+        Check(_showWidgets, "Ordner-Widgets auf dem Desktop anzeigen");
+        wg.Controls.Add(_showWidgets);
+        Check(_hideIcons, "Normale Desktop-Symbole ausblenden");
+        wg.Controls.Add(_hideIcons);
+        Check(_lockWidgets, "Widgets fixieren (nicht verschiebbar)");
+        wg.Controls.Add(_lockWidgets);
+        var tidy = new Button
+        {
+            Text = "Desktop aufräumen",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Accent,
+            ForeColor = Color.Black,
+            AutoSize = true,
+            Padding = new Padding(8, 2, 8, 2),
+            Margin = new Padding(2, 8, 8, 2),
+        };
+        tidy.FlatAppearance.BorderSize = 0;
+        tidy.Click += (_, _) => { _widgets?.AutoTidy(); LoadWidgetChecks(); };
+        var add = new Button
+        {
+            Text = "Neues Widget",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(60, 60, 68),
+            ForeColor = Fg,
+            AutoSize = true,
+            Padding = new Padding(8, 2, 8, 2),
+            Margin = new Padding(2, 8, 2, 2),
+        };
+        add.FlatAppearance.BorderSize = 0;
+        add.Click += (_, _) => { _widgets?.CreateWidget(); LoadWidgetChecks(); };
+        var btns = new FlowLayoutPanel { AutoSize = true, Margin = Padding.Empty };
+        btns.Controls.Add(tidy);
+        btns.Controls.Add(add);
+        wg.Controls.Add(btns);
+        wg.Controls.Add(Hint("„Desktop aufräumen“ sortiert deine Verknüpfungen automatisch in Widgets (Apps, Spiele, Dateien) " +
+                             "und blendet die normalen Symbole aus. Rechtsklick auf ein Widget für mehr Optionen."));
+        left.Controls.Add(wg.Parent!);
 
         // --- System ---
         var sys = Section("System");
@@ -317,6 +363,7 @@ internal sealed class SettingsForm : Form
         _exclusions.Text = string.Join(Environment.NewLine, _s.Exclusions);
         try { _autostart.Checked = Autostart.IsEnabled; } catch { }
         _showDock.Checked = _s.ShowDock;
+        LoadWidgetChecks();
         _hideTb.Checked = _s.HideTaskbar;
         _reserve.Checked = _s.ReserveDockSpace;
         _tint.SelectedIndex = (int)_s.Glass;
@@ -330,6 +377,9 @@ internal sealed class SettingsForm : Form
     {
         _enabled.CheckedChanged += (_, _) => { _s.Enabled = _enabled.Checked; Changed(); };
         _showDock.CheckedChanged += (_, _) => { _s.ShowDock = _showDock.Checked; Changed(); };
+        _showWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowWidgets = _showWidgets.Checked; Changed(); };
+        _hideIcons.CheckedChanged += (_, _) => { if (_loading) return; _s.HideDesktopIcons = _hideIcons.Checked; Changed(); };
+        _lockWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.LockWidgets = _lockWidgets.Checked; Changed(); };
         _hideTb.CheckedChanged += (_, _) => { _s.HideTaskbar = _hideTb.Checked; Changed(); };
         _reserve.CheckedChanged += (_, _) => { _s.ReserveDockSpace = _reserve.Checked; Changed(); };
         _tint.SelectedIndexChanged += (_, _) => { _s.Glass = (GlassTint)_tint.SelectedIndex; Changed(); };
@@ -353,6 +403,16 @@ internal sealed class SettingsForm : Form
             try { Autostart.Set(_autostart.Checked); }
             catch (Exception ex) { MessageBox.Show(this, "Autostart konnte nicht geändert werden:\n" + ex.Message, "GlasDesign"); }
         };
+    }
+
+    private void LoadWidgetChecks()
+    {
+        bool was = _loading;
+        _loading = true;
+        _showWidgets.Checked = _s.ShowWidgets;
+        _hideIcons.Checked = _s.HideDesktopIcons;
+        _lockWidgets.Checked = _s.LockWidgets;
+        _loading = was;
     }
 
     private void Changed()

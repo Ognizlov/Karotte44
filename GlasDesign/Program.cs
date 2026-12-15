@@ -12,6 +12,7 @@ internal static class Program
     {
         bool trayOnly = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         bool demoCc = args.Any(a => a.Equals("--demo-cc", StringComparison.OrdinalIgnoreCase));
+        bool demoTidy = args.Any(a => a.Equals("--demo-tidy", StringComparison.OrdinalIgnoreCase));
         Backdrop.StaticMode = args.Any(a => a.Equals("--static-backdrop", StringComparison.OrdinalIgnoreCase));
         Backdrop.NoExclude = args.Any(a => a.Equals("--no-exclude", StringComparison.OrdinalIgnoreCase));
 
@@ -49,6 +50,8 @@ internal static class Program
 
         using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         tray = new TrayApp(showSettings: !trayOnly);
+        if (demoTidy) app.Dispatcher.BeginInvoke(() => tray.Widgets.AutoTidy(),
+            System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         if (demoCc) app.Dispatcher.BeginInvoke(() => tray.Shell.ToggleControlCenter(),
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 

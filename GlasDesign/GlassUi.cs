@@ -157,6 +157,18 @@ internal class GlassWindow : Window
 
     public bool NoActivate { get; set; } = true;
 
+    /// Fenster liegt auf dem Desktop: immer hinter allen anderen Fenstern (fuer Widgets).
+    public bool DesktopLevel
+    {
+        get => _desktopLevel;
+        set
+        {
+            _desktopLevel = value;
+            if (value) Topmost = false;
+        }
+    }
+    private bool _desktopLevel;
+
     /// snapshotOnly: Hintergrund nur einmal beim Einblenden aufnehmen (z. B. Kontrollzentrum).
     public GlassWindow(Settings s, bool snapshotOnly = false)
     {
@@ -278,6 +290,12 @@ internal class GlassWindow : Window
         if (NoActivate) ex |= WS_EX_NOACTIVATE;
         SetWindowLongPtr(Hwnd, GWL_EXSTYLE, (IntPtr)ex);
 
+        if (_desktopLevel)
+        {
+            HwndSource.FromHwnd(Hwnd)?.AddHook(DesktopHook);
+            SetWindowPos(Hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+
         if (!_live)
         {
             if (MinDim > 0) _dim.Opacity = MinDim * 0.7;
@@ -295,6 +313,19 @@ internal class GlassWindow : Window
                 if (Backdrop.Snapshot == null) Backdrop.TakeSnapshot();
             }
         }
+    }
+
+    /// Haelt Desktop-Fenster ganz unten in der Z-Reihenfolge.
+    private static IntPtr DesktopHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_WINDOWPOSCHANGING)
+        {
+            var wp = Marshal.PtrToStructure<WINDOWPOS>(lParam);
+            wp.hwndInsertAfter = HWND_BOTTOM;
+            wp.flags &= ~SWP_NOZORDER;
+            Marshal.StructureToPtr(wp, lParam, false);
+        }
+        return IntPtr.Zero;
     }
 
     private void UpdateBackdrop()

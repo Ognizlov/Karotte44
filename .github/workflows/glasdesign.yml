@@ -55,9 +55,22 @@ jobs:
           $bmp.Save($wall, [System.Drawing.Imaging.ImageFormat]::Bmp)
           [W]::SystemParametersInfo(20, 0, $wall, 3) | Out-Null
 
+          # ein paar Verknuepfungen auf den Desktop legen (fuer die Widgets)
+          $desk = [Environment]::GetFolderPath('Desktop')
+          $ws = New-Object -ComObject WScript.Shell
+          foreach ($app in @(@('Rechner','C:\Windows\System32\calc.exe'), @('Editor','C:\Windows\System32\notepad.exe'), @('Paint','C:\Windows\System32\mspaint.exe'), @('Eingabeaufforderung','C:\Windows\System32\cmd.exe'), @('PowerShell','C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'))) {
+            $l = $ws.CreateShortcut("$desk\$($app[0]).lnk"); $l.TargetPath = $app[1]; $l.Save()
+          }
+          Set-Content "$desk\Counter-Strike 2.url" "[InternetShortcut]`r`nURL=steam://rungameid/730"
+          Set-Content "$desk\Rocket League.url" "[InternetShortcut]`r`nURL=com.epicgames.launcher://apps/Sugar?action=launch"
+          New-Item -ItemType Directory -Force "$desk\Projekte" | Out-Null
+          Set-Content "$desk\Notizen.txt" "Hallo"
+
           Start-Process explorer.exe "C:\Windows"
           Start-Sleep 3
-          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-cc','--no-exclude'
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          Start-Sleep 1
+          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-tidy','--demo-cc','--no-exclude'
           Start-Sleep 15
 
           New-Item -ItemType Directory -Force shots | Out-Null

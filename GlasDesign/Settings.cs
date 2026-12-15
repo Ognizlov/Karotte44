@@ -54,6 +54,12 @@ public sealed class Settings
     public int DockIconSize { get; set; } = 52;
     public List<string>? Pinned { get; set; }
 
+    // ---- Desktop-Widgets ----
+    public bool ShowWidgets { get; set; } = true;
+    public bool HideDesktopIcons { get; set; } = false;
+    public bool LockWidgets { get; set; } = false;
+    public List<WidgetData> Widgets { get; set; } = new();
+
     [JsonIgnore]
     public Color Tint
     {
@@ -100,6 +106,16 @@ public sealed class Settings
             // nicht kritisch
         }
     }
+}
+
+public sealed class WidgetData
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Title { get; set; } = "Ordner";
+    public double X { get; set; } = 60;
+    public double Y { get; set; } = 60;
+    public int Columns { get; set; } = 4;
+    public List<string> Items { get; set; } = new();
 }
 
 public static class Autostart

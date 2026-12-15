@@ -65,6 +65,7 @@ internal sealed class TrayApp
     private readonly Settings _settings;
     private readonly GlassEngine _engine = new();
     private readonly ShellUi _shell;
+    private readonly WidgetManager _widgets;
     private readonly NotifyIcon _tray;
     private readonly ToolStripMenuItem _toggle;
     private readonly Icon _iconOn = TrayIcons.Draw(true);
@@ -77,6 +78,7 @@ internal sealed class TrayApp
         _settings = Settings.Load();
         Autostart.RefreshPathIfEnabled();
         _shell = new ShellUi(_settings);
+        _widgets = new WidgetManager(_settings);
 
         _toggle = new ToolStripMenuItem("Glas-Effekte aktiv", null, (_, _) =>
         {
@@ -88,6 +90,8 @@ internal sealed class TrayApp
         var menu = new ContextMenuStrip();
         menu.Items.Add(new ToolStripMenuItem("Einstellungen …", null, (_, _) => ShowSettings()) { Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add(new ToolStripMenuItem("Kontrollzentrum", null, (_, _) => _shell.ToggleControlCenter()));
+        menu.Items.Add(new ToolStripMenuItem("Desktop aufräumen (Widgets)", null, (_, _) => _widgets.AutoTidy()));
+        menu.Items.Add(new ToolStripMenuItem("Neues Ordner-Widget", null, (_, _) => _widgets.CreateWidget()));
         menu.Items.Add(_toggle);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Beenden", null, (_, _) => Exit()));
@@ -105,11 +109,13 @@ internal sealed class TrayApp
     }
 
     public ShellUi Shell => _shell;
+    public WidgetManager Widgets => _widgets;
 
     private void ApplySettings()
     {
         _engine.Apply(_settings);
         _shell.Apply();
+        _widgets.Apply();
         _toggle.Checked = _settings.Enabled;
         _tray.Icon = _settings.Enabled ? _iconOn : _iconOff;
         _tray.Text = _settings.Enabled ? "GlasDesign – aktiv" : "GlasDesign – pausiert";
@@ -123,7 +129,7 @@ internal sealed class TrayApp
             _form.Activate();
             return;
         }
-        _form = new SettingsForm(_settings, ApplySettings);
+        _form = new SettingsForm(_settings, ApplySettings, _widgets);
         _form.FormClosed += (_, _) => _form = null;
         _form.Show();
         _form.Activate();
@@ -135,6 +141,7 @@ internal sealed class TrayApp
         _exited = true;
         _form?.Close();
         _shell.Dispose();
+        _widgets.Dispose();
         _engine.Dispose();
         _tray.Visible = false;
         _tray.Dispose();

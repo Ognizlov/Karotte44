@@ -1,0 +1,502 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using static GlasDesign.Native;
+
+namespace GlasDesign;
+
+// =====================================================================
+// Desktop-Symbole und -Elemente
+// =====================================================================
+
+internal static class DesktopIcons
+{
+    private static IntPtr FindDefView()
+    {
+        var progman = FindWindow("Progman", null);
+        var dv = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
+        if (dv != IntPtr.Zero) return dv;
+        IntPtr w = IntPtr.Zero;
+        while ((w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero)
+        {
+            dv = FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null);
+            if (dv != IntPtr.Zero) return dv;
+        }
+        return IntPtr.Zero;
+    }
+
+    public static bool? AreVisible()
+    {
+        var dv = FindDefView();
+        if (dv == IntPtr.Zero) return null;
+        var lv = FindWindowEx(dv, IntPtr.Zero, "SysListView32", null);
+        return lv != IntPtr.Zero && IsWindowVisible(lv);
+    }
+
+    /// Wie Rechtsklick auf den Desktop -> Ansicht -> "Desktopsymbole anzeigen".
+    public static void SetVisible(bool visible)
+    {
+        var dv = FindDefView();
+        if (dv == IntPtr.Zero) return;
+        if (AreVisible() == visible) return;
+        SendMessage(dv, WM_COMMAND, (IntPtr)0x7402, IntPtr.Zero);
+    }
+}
+
+internal static class DesktopItems
+{
+    public static List<string> All()
+    {
+        var list = new List<string>();
+        foreach (var dir in new[]
+                 {
+                     Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                     Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
+                 })
+        {
+            try
+            {
+                if (!Directory.Exists(dir)) continue;
+                foreach (var e in Directory.EnumerateFileSystemEntries(dir))
+                {
+                    var name = Path.GetFileName(e);
+                    if (name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
+                    var attr = File.GetAttributes(e);
+                    if ((attr & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                    list.Add(e);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("DesktopItems", ex);
+            }
+        }
+        return list.OrderBy(Label, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    public static bool Exists(string p) => File.Exists(p) || Directory.Exists(p);
+
+    public static string Label(string p)
+    {
+        if (Directory.Exists(p)) return Path.GetFileName(p.TrimEnd('\\'));
+        var ext = Path.GetExtension(p).ToLowerInvariant();
+        return ext is ".lnk" or ".url" or ".exe" ? Path.GetFileNameWithoutExtension(p) : Path.GetFileName(p);
+    }
+
+    private static readonly string[] GameHints =
+    {
+        "steam", "epic games", "epicgames", "riot", "gog galaxy", "gog games", "ubisoft", "uplay", "battle.net",
+        "battlenet", "ea games", "origin", "xboxgames", "rockstar", "minecraft", "launcher",
+    };
+
+    /// Ordnet ein Element grob einer Kategorie zu (fuer "Desktop aufraeumen").
+    public static string Category(string p)
+    {
+        if (Directory.Exists(p)) return "Dateien";
+        var ext = Path.GetExtension(p).ToLowerInvariant();
+        string target = p;
+        try
+        {
+            if (ext == ".url") target = File.ReadAllText(p);
+            else if (ext == ".lnk") target = LinkTarget(p) ?? p;
+        }
+        catch { }
+        var t = (target + " " + Path.GetFileName(p)).ToLowerInvariant();
+        if (t.Contains("steam://") || t.Contains("com.epicgames.launcher://") || t.Contains("uplay://")
+            || GameHints.Any(t.Contains))
+            return "Spiele";
+        if (ext is ".lnk" or ".url" or ".exe" or ".appref-ms") return "Apps";
+        return "Dateien";
+    }
+
+    private static string? LinkTarget(string lnk)
+    {
+        try
+        {
+            var type = Type.GetTypeFromProgID("WScript.Shell");
+            if (type == null) return null;
+            dynamic sh = Activator.CreateInstance(type)!;
+            dynamic sc = sh.CreateShortcut(lnk);
+            return (string)sc.TargetPath;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}
+
+// =====================================================================
+// Ordner-Widget im iOS-Stil
+// =====================================================================
+
+internal sealed class FolderWidgetWindow : GlassWindow
+{
+    private const double CellW = 84;
+    private const double CellH = 92;
+    private const double IconSize = 52;
+    private const double Pad = 14;
+    private const double TitleH = 34;
+    private const int MaxRows = 4;
+
+    private readonly WidgetData _data;
+    private readonly WidgetManager _mgr;
+
+    public FolderWidgetWindow(Settings s, WidgetData data, WidgetManager mgr) : base(s)
+    {
+        _data = data;
+        _mgr = mgr;
+        DesktopLevel = true;
+        Title = "GlasDesign Widget " + data.Title;
+        Radius = 30;
+        AllowDrop = true;
+        Drop += OnDrop;
+        DragOver += (_, e) =>
+        {
+            e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Link : DragDropEffects.None;
+            e.Handled = true;
+        };
+        Build();
+    }
+
+    public string Id => _data.Id;
+
+    private void Build()
+    {
+        var items = _data.Items.Where(DesktopItems.Exists).ToList();
+        int cols = Math.Clamp(_data.Columns, 2, 6);
+        int rows = Math.Max(1, (int)Math.Ceiling(items.Count / (double)cols));
+        int visibleRows = Math.Min(rows, MaxRows);
+
+        var root = new DockPanel { Margin = new Thickness(Pad, 8, Pad, Pad) };
+
+        // Titelzeile (zum Verschieben)
+        var title = Glass.Text(_data.Title, 15, FontWeights.SemiBold);
+        title.Margin = new Thickness(6, 0, 0, 0);
+        var count = Glass.Text(items.Count == 1 ? "1 Element" : $"{items.Count} Elemente", 11.5, FontWeights.Medium, 0.6);
+        count.HorizontalAlignment = HorizontalAlignment.Right;
+        count.Margin = new Thickness(0, 0, 6, 0);
+        var header = new Grid { Height = TitleH, Background = Brushes.Transparent, Children = { title, count } };
+        header.MouseLeftButtonDown += (_, e) => StartDrag(e);
+        DockPanel.SetDock(header, Dock.Top);
+        root.Children.Add(header);
+
+        // Raster mit Symbolen
+        var grid = new WrapPanel { Width = cols * CellW };
+        if (items.Count == 0)
+        {
+            var hint = Glass.Text("Rechtsklick → Elemente hinzufügen\noder Dateien hierher ziehen", 12, FontWeights.Medium, 0.75);
+            hint.TextAlignment = TextAlignment.Center;
+            hint.TextWrapping = TextWrapping.Wrap;
+            hint.HorizontalAlignment = HorizontalAlignment.Center;
+            var box = new Grid { Width = cols * CellW, Height = CellH, Children = { hint } };
+            grid.Children.Add(box);
+        }
+        foreach (var path in items) grid.Children.Add(CreateItem(path));
+
+        var scroll = new ScrollViewer
+        {
+            Content = grid,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Height = visibleRows * CellH,
+            PanningMode = PanningMode.VerticalOnly,
+        };
+        root.Children.Add(scroll);
+
+        GlassContent = root;
+        ContextMenu = WidgetMenu();
+        MouseLeftButtonDown += (_, e) => { if (!e.Handled) StartDrag(e); };
+
+        SetSurfaceSize(cols * CellW + Pad * 2, TitleH + visibleRows * CellH + Pad + 8);
+        SetSurfacePosition(_data.X, _data.Y);
+    }
+
+    private void StartDrag(MouseButtonEventArgs e)
+    {
+        if (S.LockWidgets || e.ChangedButton != MouseButton.Left) return;
+        try
+        {
+            DragMove();
+            _data.X = Math.Round(SurfaceLeft);
+            _data.Y = Math.Round(SurfaceTop);
+            S.Save();
+        }
+        catch { }
+        e.Handled = true;
+    }
+
+    private FrameworkElement CreateItem(string path)
+    {
+        var img = new Image
+        {
+            Source = IconLoader.ForPath(path),
+            Width = IconSize,
+            Height = IconSize,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 10, ShadowDepth = 2, Opacity = 0.35, Direction = 270 },
+        };
+        RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+        var label = Glass.Text(DesktopItems.Label(path), 11.5, FontWeights.Medium);
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.TextAlignment = TextAlignment.Center;
+        label.MaxWidth = CellW - 8;
+        label.Margin = new Thickness(0, 6, 0, 0);
+
+        var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { img, label } };
+        var cell = new Border
+        {
+            Width = CellW,
+            Height = CellH,
+            CornerRadius = new CornerRadius(18),
+            Child = sp,
+            ToolTip = DesktopItems.Label(path),
+        };
+        cell.MouseEnter += (_, _) => cell.Background = Glass.Solid(Glass.W(0.14));
+        cell.MouseLeave += (_, _) => cell.Background = Brushes.Transparent;
+        Glass.Clickable(cell, () => SystemActions.Launch(path));
+        cell.ContextMenu = ItemMenu(path);
+        return cell;
+    }
+
+    private ContextMenu ItemMenu(string path)
+    {
+        var m = Glass.Menu(
+            ("Öffnen", () => SystemActions.Launch(path)),
+            ("Speicherort öffnen", () => SystemActions.Launch("explorer.exe", $"/select,\"{path}\"")),
+            ("-", () => { }),
+            ("Aus diesem Widget entfernen", () => _mgr.RemoveItem(_data, path)));
+        var others = _mgr.Data.Where(w => w.Id != _data.Id).ToList();
+        if (others.Count > 0)
+        {
+            var move = new MenuItem { Header = "Verschieben nach" };
+            foreach (var o in others)
+            {
+                var mi = new MenuItem { Header = o.Title };
+                mi.Click += (_, _) => _mgr.MoveItem(_data, o, path);
+                move.Items.Add(mi);
+            }
+            m.Items.Insert(3, move);
+        }
+        return m;
+    }
+
+    private ContextMenu WidgetMenu()
+    {
+        var m = Glass.Menu(
+            ("Elemente vom Desktop hinzufügen …", () => _mgr.PickItems(_data)),
+            ("Umbenennen …", () => _mgr.Rename(_data)),
+            ("-", () => { }),
+            ("Neues Ordner-Widget", () => _mgr.CreateWidget()),
+            ("Desktop aufräumen (automatisch sortieren)", () => _mgr.AutoTidy()),
+            ("-", () => { }),
+            ("Widget löschen", () => _mgr.DeleteWidget(_data)));
+        var size = new MenuItem { Header = "Größe" };
+        foreach (var (label, c) in new[] { ("Klein (3 Spalten)", 3), ("Mittel (4 Spalten)", 4), ("Groß (5 Spalten)", 5) })
+        {
+            var mi = new MenuItem { Header = label, IsCheckable = true, IsChecked = _data.Columns == c };
+            mi.Click += (_, _) => _mgr.SetColumns(_data, c);
+            size.Items.Add(mi);
+        }
+        m.Items.Insert(2, size);
+        return m;
+    }
+
+    private void OnDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
+            _mgr.AddItems(_data, files);
+    }
+}
+
+// =====================================================================
+// Verwaltung aller Widgets
+// =====================================================================
+
+internal sealed class WidgetManager : IDisposable
+{
+    private readonly Settings _s;
+    private readonly List<FolderWidgetWindow> _windows = new();
+    private readonly DispatcherTimer _iconTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private bool _weHidIcons;
+    private string _signature = "";
+
+    public WidgetManager(Settings s)
+    {
+        _s = s;
+        _iconTimer.Tick += (_, _) => ApplyIcons(); // z. B. nach Explorer-Neustart erneut ausblenden
+    }
+
+    public List<WidgetData> Data => _s.Widgets;
+
+    public void Apply()
+    {
+        try
+        {
+            bool on = _s.Enabled && _s.ShowWidgets;
+            string sig = on ? $"{_s.Glass}|{_s.BlurLevel}|{_s.LockWidgets}|" +
+                              string.Join(";", _s.Widgets.Select(w => $"{w.Id},{w.Title},{w.Columns},{string.Join("|", w.Items)}"))
+                            : "off";
+            if (sig != _signature)
+            {
+                _signature = sig;
+                CloseAll();
+                if (on)
+                    foreach (var d in _s.Widgets)
+                    {
+                        var w = new FolderWidgetWindow(_s, d, this);
+                        _windows.Add(w);
+                        w.Show();
+                    }
+            }
+            ApplyIcons();
+            if (on && _s.HideDesktopIcons) _iconTimer.Start();
+            else _iconTimer.Stop();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Widgets.Apply", ex);
+        }
+    }
+
+    private void ApplyIcons()
+    {
+        bool hide = _s.Enabled && _s.ShowWidgets && _s.HideDesktopIcons;
+        if (hide)
+        {
+            if (DesktopIcons.AreVisible() == true)
+            {
+                DesktopIcons.SetVisible(false);
+                _weHidIcons = true;
+            }
+        }
+        else if (_weHidIcons)
+        {
+            DesktopIcons.SetVisible(true);
+            _weHidIcons = false;
+        }
+    }
+
+    private void Changed()
+    {
+        _s.Save();
+        Apply();
+    }
+
+    public WidgetData CreateWidget(string title = "Ordner", double? x = null, double? y = null)
+    {
+        var d = new WidgetData
+        {
+            Title = title,
+            X = x ?? 60 + _s.Widgets.Count * 40,
+            Y = y ?? 60 + _s.Widgets.Count * 40,
+        };
+        _s.Widgets.Add(d);
+        Changed();
+        return d;
+    }
+
+    public void DeleteWidget(WidgetData d)
+    {
+        var r = MessageBox.Show($"Widget „{d.Title}“ löschen?\n\nDie Dateien selbst bleiben erhalten.", "GlasDesign",
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (r != MessageBoxResult.Yes) return;
+        _s.Widgets.Remove(d);
+        Changed();
+    }
+
+    public void AddItems(WidgetData d, IEnumerable<string> paths)
+    {
+        foreach (var p in paths)
+        {
+            foreach (var w in _s.Widgets) w.Items.RemoveAll(i => i.Equals(p, StringComparison.OrdinalIgnoreCase));
+            d.Items.Add(p);
+        }
+        Changed();
+    }
+
+    public void RemoveItem(WidgetData d, string path)
+    {
+        d.Items.RemoveAll(i => i.Equals(path, StringComparison.OrdinalIgnoreCase));
+        Changed();
+    }
+
+    public void MoveItem(WidgetData from, WidgetData to, string path)
+    {
+        from.Items.RemoveAll(i => i.Equals(path, StringComparison.OrdinalIgnoreCase));
+        to.Items.Add(path);
+        Changed();
+    }
+
+    public void SetColumns(WidgetData d, int cols)
+    {
+        d.Columns = cols;
+        Changed();
+    }
+
+    public void Rename(WidgetData d)
+    {
+        var name = Dialogs.Input("Widget umbenennen", "Name:", d.Title);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        d.Title = name.Trim();
+        Changed();
+    }
+
+    private HashSet<string> Assigned() =>
+        new(_s.Widgets.SelectMany(w => w.Items), StringComparer.OrdinalIgnoreCase);
+
+    public void PickItems(WidgetData d)
+    {
+        var assigned = Assigned();
+        var free = DesktopItems.All().Where(p => !assigned.Contains(p)).ToList();
+        if (free.Count == 0)
+        {
+            MessageBox.Show("Alle Desktop-Elemente sind schon in Widgets.", "GlasDesign");
+            return;
+        }
+        var chosen = Dialogs.Pick($"Elemente für „{d.Title}“", free, DesktopItems.Label);
+        if (chosen.Count > 0) AddItems(d, chosen);
+    }
+
+    /// Sortiert alle noch nicht zugeordneten Desktop-Elemente automatisch in Widgets.
+    public void AutoTidy()
+    {
+        var assigned = Assigned();
+        var free = DesktopItems.All().Where(p => !assigned.Contains(p)).ToList();
+        if (free.Count == 0 && _s.Widgets.Count > 0)
+        {
+            MessageBox.Show("Der Desktop ist schon aufgeräumt.", "GlasDesign");
+            return;
+        }
+        double x = 40;
+        foreach (var group in free.GroupBy(DesktopItems.Category).OrderBy(g => g.Key switch { "Apps" => 0, "Spiele" => 1, _ => 2 }))
+        {
+            var w = _s.Widgets.FirstOrDefault(v => v.Title.Equals(group.Key, StringComparison.OrdinalIgnoreCase));
+            if (w == null)
+            {
+                w = new WidgetData { Title = group.Key, X = x, Y = 40, Columns = 4 };
+                _s.Widgets.Add(w);
+                x += 4 * 84 + 28 + 40;
+            }
+            w.Items.AddRange(group);
+        }
+        _s.ShowWidgets = true;
+        _s.HideDesktopIcons = true;
+        Changed();
+    }
+
+    private void CloseAll()
+    {
+        foreach (var w in _windows) w.Close();
+        _windows.Clear();
+    }
+
+    public void Dispose()
+    {
+        _iconTimer.Stop();
+        CloseAll();
+        if (_weHidIcons) DesktopIcons.SetVisible(true);
+        _weHidIcons = false;
+    }
+}
