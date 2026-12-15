@@ -147,7 +147,7 @@ internal sealed class DockWindow : GlassWindow
     private double Slot => IconSize + 14;
     private double DockHeight => IconSize + 24;
     private const double Pad = 10;
-    public const double BottomMargin = 8;
+    private double BottomMargin => Math.Clamp(S.DockBottomMargin, 0, 120);
     private const double ClockWidth = 78;
     private static readonly System.Globalization.CultureInfo De = new("de-DE");
     private readonly TextBlock _time = Glass.Text("", 17, FontWeights.SemiBold);

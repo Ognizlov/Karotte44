@@ -21,7 +21,40 @@ internal sealed class GlassEngine : IDisposable
     {
         "wallpaper32", "wallpaper64", "webwallpaper32", "webwallpaper64", "ui32", "launcher32",
         "lively", "Lively.PlayerWebView2", "Lively.PlayerMpv", "Rainmeter",
+        // Streaming / Aufnahme / Overlays
+        "Discord", "DiscordPTB", "DiscordCanary", "obs64", "obs32", "Streamlabs OBS", "Medal", "Outplayed",
+        "NVIDIA Share", "nvcontainer", "NVIDIA Overlay", "GameBar", "XboxGameBar", "GameBarFTServer",
+        "RadeonSoftware", "AMDRSServ", "steamwebhelper", "Overwolf",
+        // Anti-Cheat
+        "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "vgc", "vgtray",
     };
+
+    private static readonly string[] GamePathHints =
+    {
+        @"\steamapps\", @"\epic games\", @"\ea games\", @"\origin games\", @"\riot games\",
+        @"\ubisoft game launcher\games\", @"\xboxgames\", @"\gog games\", @"\gog galaxy\games\",
+        @"\battle.net\", @"\rockstar games\", @"\windowsapps\", @"\games\",
+    };
+
+    private readonly Dictionary<uint, bool> _gamePids = new();
+
+    /// Spiele werden nie veraendert (sonst Probleme mit Bildschirmaufnahme, Discord-Streaming und Anti-Cheat).
+    private bool IsGame(IntPtr h)
+    {
+        GetWindowThreadProcessId(h, out uint pid);
+        if (_gamePids.TryGetValue(pid, out bool g)) return g;
+        var path = (Native.ProcessPath(pid) ?? "").ToLowerInvariant();
+        g = path.Length == 0 || GamePathHints.Any(path.Contains) || path.Contains("r5apex");
+        _gamePids[pid] = g;
+        return g;
+    }
+
+    private static bool CoversMonitor(IntPtr h)
+    {
+        if (!GetWindowRect(h, out var r)) return false;
+        var scr = System.Windows.Forms.Screen.FromHandle(h).Bounds;
+        return r.Left <= scr.Left && r.Top <= scr.Top && r.Right >= scr.Right && r.Bottom >= scr.Bottom;
+    }
 
     private readonly System.Windows.Forms.Timer _taskbarTimer = new() { Interval = 100 };
     private readonly System.Windows.Forms.Timer _windowTimer = new() { Interval = 2000 };
@@ -153,6 +186,7 @@ internal sealed class GlassEngine : IDisposable
         foreach (var dead in _touched.Keys.Where(h => !IsWindow(h)).ToList())
             _touched.Remove(dead);
         if (_procNames.Count > 500) _procNames.Clear();
+        if (_gamePids.Count > 500) _gamePids.Clear();
 
         EnumWindows((h, _) => { TryApplyWindow(h); return true; }, IntPtr.Zero);
     }
@@ -184,7 +218,7 @@ internal sealed class GlassEngine : IDisposable
         if (!IsCandidate(h)) return;
 
         var pname = ProcessName(h);
-        if (_exclusions.Contains(pname) || AlwaysSkip.Contains(pname))
+        if (_exclusions.Contains(pname) || AlwaysSkip.Contains(pname) || IsGame(h) || CoversMonitor(h))
         {
             if (_touched.ContainsKey(h)) RestoreWindow(h);
             _touched.Remove(h);

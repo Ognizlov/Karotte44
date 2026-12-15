@@ -236,34 +236,32 @@ internal sealed class TaskbarHider
     private bool _active;
     private int _originalState = -1;
 
+    /// Taskleiste auf "automatisch ausblenden" stellen. Windows blendet sie dann selbst ein,
+    /// wenn man die Windows-Taste drueckt – mit funktionierenden Knoepfen und Startmenue an der richtigen Stelle.
     public void Hide()
     {
-        if (!_active)
-        {
-            var abd = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>() };
-            _originalState = (int)SHAppBarMessage(ABM_GETSTATE, ref abd);
-            abd.lParam = (IntPtr)ABS_AUTOHIDE;
-            SHAppBarMessage(ABM_SETSTATE, ref abd);
-            _active = true;
-        }
-        Enforce();
+        if (_active) return;
+        var abd = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>() };
+        _originalState = (int)SHAppBarMessage(ABM_GETSTATE, ref abd);
+        abd.lParam = (IntPtr)ABS_AUTOHIDE;
+        SHAppBarMessage(ABM_SETSTATE, ref abd);
+        // Fenster, die aeltere Versionen versteckt hatten, wieder freigeben
+        foreach (var tb in Taskbars())
+            if (!IsWindowVisible(tb)) ShowWindow(tb, SW_SHOWNA);
+        _active = true;
     }
 
-    /// Regelmaessig aufrufen: Explorer blendet die Taskleiste gern wieder ein.
-    public void Enforce()
+    /// Ist die (automatisch ausgeblendete) Taskleiste gerade eingeblendet?
+    public bool IsRevealed()
     {
-        if (!_active) return;
-        var fg = GetForegroundWindow();
-        // Waehrend Start/Suche offen ist, nicht eingreifen
-        if (fg != IntPtr.Zero)
-        {
-            var cls = ClassName(fg);
-            if (cls is "Windows.UI.Core.CoreWindow" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"
-                or "XamlExplorerHostIslandWindow" or "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland")
-                return;
-        }
-        foreach (var tb in Taskbars())
-            if (IsWindowVisible(tb)) ShowWindow(tb, SW_HIDE);
+        if (!_active) return false;
+        var tb = FindWindow("Shell_TrayWnd", null);
+        if (tb == IntPtr.Zero || !IsWindowVisible(tb) || !GetWindowRect(tb, out var r)) return false;
+        var scr = System.Windows.Forms.Screen.FromHandle(tb).Bounds;
+        // eingefahren ragen nur 1-2 Pixel in den Bildschirm
+        int visible = Math.Min(r.Bottom, scr.Bottom) - Math.Max(r.Top, scr.Top);
+        int visibleW = Math.Min(r.Right, scr.Right) - Math.Max(r.Left, scr.Left);
+        return Math.Min(visible, visibleW) > 12;
     }
 
     public void Restore()
@@ -444,14 +442,40 @@ internal static class SystemActions
             if (cls is "Progman" or "WorkerW" or "SHELLDLL_DefView" or "SysListView32"
                 or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return true;
         }
+        return DesktopProcesses.Contains(ProcName(h));
+    }
+
+    private static readonly Dictionary<uint, string> PidNames = new();
+
+    private static string ProcName(IntPtr h)
+    {
         GetWindowThreadProcessId(h, out uint pid);
+        if (PidNames.TryGetValue(pid, out var n)) return n;
+        if (PidNames.Count > 300) PidNames.Clear();
         try
         {
             using var p = Process.GetProcessById((int)pid);
-            if (DesktopProcesses.Contains(p.ProcessName)) return true;
+            n = p.ProcessName;
         }
-        catch { }
-        return false;
+        catch { n = ""; }
+        PidNames[pid] = n;
+        return n;
+    }
+
+    private static readonly HashSet<string> ShellProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "StartMenuExperienceHost", "SearchHost", "SearchApp", "ShellExperienceHost", "ShellHost",
+    };
+
+    /// Sind Startmenue, Suche, Infocenter oder die Taskleiste gerade im Vordergrund?
+    public static bool IsShellUiActive()
+    {
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero) return false;
+        var cls = ClassName(fg);
+        if (cls is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "NotifyIconOverflowWindow"
+            or "TopLevelWindowForOverflowXamlIsland" or "XamlExplorerHostIslandWindow") return true;
+        return ShellProcesses.Contains(ProcName(fg));
     }
 
     public static bool IsFullscreenForeground()

@@ -52,6 +52,7 @@ public sealed class Settings
     /// 0 = keine Unschaerfe (klares Glas, beste Leistung), 1 = leicht, 2 = stark
     public int BlurLevel { get; set; } = 0;
     public int DockIconSize { get; set; } = 52;
+    public int DockBottomMargin { get; set; } = 10;
     public List<string>? Pinned { get; set; }
 
     // ---- Desktop-Widgets ----

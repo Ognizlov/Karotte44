@@ -11,7 +11,7 @@ internal sealed class ShellUi : IDisposable
     private readonly Settings _s;
     private readonly TaskbarHider _hider = new();
     private readonly WorkArea _workArea = new();
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly MediaService _media;
     private readonly RadioService _radios = new();
     private readonly Native.WinEventDelegate _fgProc;
@@ -20,10 +20,9 @@ internal sealed class ShellUi : IDisposable
     private DockWindow? _dock;
     private ControlCenterWindow? _cc;
     private string _signature = "";
-    private bool _hiddenForFullscreen;
+    private bool _hiddenForFullscreen; // Vollbild, Startmenue oder eingeblendete Taskleiste
     private bool? _hasBrightness;
     private bool _leftoverFixed;
-    private int _tick;
 
     public ShellUi(Settings s)
     {
@@ -46,7 +45,7 @@ internal sealed class ShellUi : IDisposable
             bool wantDock = _s.Enabled && _s.ShowDock;
 
             // Aussehen geaendert -> Fenster neu aufbauen
-            string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}";
+            string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}|{_s.DockBottomMargin}";
             if (sig != _signature)
             {
                 _signature = sig;
@@ -106,8 +105,6 @@ internal sealed class ShellUi : IDisposable
         try
         {
             CheckFullscreen();
-            // Taskleiste nur selten pruefen, um Explorer nicht zu stoeren
-            if (!_hiddenForFullscreen && ++_tick % 3 == 0) _hider.Enforce();
         }
         catch (Exception ex)
         {
@@ -121,7 +118,11 @@ internal sealed class ShellUi : IDisposable
         try
         {
             if (_dock == null) return;
-            bool full = SystemActions.IsFullscreenForeground();
+            // Dock ausblenden bei Vollbild sowie wenn Startmenue/Suche offen oder die Windows-Taskleiste
+            // eingeblendet ist (sonst verdeckt das Dock deren Knoepfe)
+            bool full = SystemActions.IsFullscreenForeground()
+                        || SystemActions.IsShellUiActive()
+                        || (_s.HideTaskbar && _hider.IsRevealed());
             if (full == _hiddenForFullscreen) return;
             _hiddenForFullscreen = full;
             if (full)

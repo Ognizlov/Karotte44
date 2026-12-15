@@ -36,6 +36,7 @@ internal sealed class SettingsForm : Form
     private readonly ComboBox _tint = new();
     private readonly ComboBox _blur = new();
     private readonly TrackBar _iconSize = new();
+    private readonly TrackBar _dockMargin = new();
 
     private static readonly (TaskbarStyle v, string t)[] TaskbarItems =
     {
@@ -134,6 +135,14 @@ internal sealed class SettingsForm : Form
         _iconSize.Height = 32;
         _iconSize.BackColor = Panel;
         ui.Controls.Add(Row("Dock-Größe", _iconSize));
+        _dockMargin.Minimum = 0;
+        _dockMargin.Maximum = 80;
+        _dockMargin.TickFrequency = 10;
+        _dockMargin.Width = 220;
+        _dockMargin.AutoSize = false;
+        _dockMargin.Height = 32;
+        _dockMargin.BackColor = Panel;
+        ui.Controls.Add(Row("Dock-Höhe", _dockMargin));
         ui.Controls.Add(Hint("Unschärfe nimmt laufend den Bildschirm auf. Mit Wallpaper Engine oder Spielen besser „Aus“ lassen."));
         ui.Controls.Add(Hint("Tipp: Programme per Drag & Drop aufs Dock ziehen, um sie anzuheften. " +
                              "Rechtsklick auf ein Symbol zum Entfernen."));
@@ -369,6 +378,7 @@ internal sealed class SettingsForm : Form
         _tint.SelectedIndex = (int)_s.Glass;
         _blur.SelectedIndex = Math.Clamp(_s.BlurLevel, 0, 2);
         _iconSize.Value = Math.Clamp(_s.DockIconSize, 40, 72);
+        _dockMargin.Value = Math.Clamp(_s.DockBottomMargin, 0, 80);
         UpdateColorButton();
         UpdateOpacityLabel();
     }
@@ -386,6 +396,8 @@ internal sealed class SettingsForm : Form
         _blur.SelectedIndexChanged += (_, _) => { _s.BlurLevel = _blur.SelectedIndex; Changed(); };
         _iconSize.MouseUp += (_, _) => { _s.DockIconSize = _iconSize.Value; Changed(); };
         _iconSize.KeyUp += (_, _) => { _s.DockIconSize = _iconSize.Value; Changed(); };
+        _dockMargin.MouseUp += (_, _) => { _s.DockBottomMargin = _dockMargin.Value; Changed(); };
+        _dockMargin.KeyUp += (_, _) => { _s.DockBottomMargin = _dockMargin.Value; Changed(); };
         _taskbar.SelectedIndexChanged += (_, _) => { _s.Taskbar = TaskbarItems[_taskbar.SelectedIndex].v; Changed(); };
         _windows.SelectedIndexChanged += (_, _) => { _s.Windows = WindowItems[_windows.SelectedIndex].v; Changed(); };
         _opacity.ValueChanged += (_, _) => { _s.TintOpacity = _opacity.Value; UpdateOpacityLabel(); Changed(); };
