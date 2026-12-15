@@ -32,6 +32,8 @@
     <!-- WPF und WinForms haben gleichnamige Typen: diese Usings nur explizit pro Datei -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+    <!-- WPF laesst System.IO weg (Konflikt mit Shapes.Path); wir nutzen Shapes nur voll qualifiziert -->
+    <Using Include="System.IO" />
   </ItemGroup>
 
   <ItemGroup>
