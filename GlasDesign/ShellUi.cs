@@ -21,7 +21,7 @@ internal sealed class ShellUi : IDisposable
     private ControlCenterWindow? _cc;
     private LockScreenWindow? _lock;
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(1) };
-    private bool _lockArmed = true; // erst nach neuer Eingabe wieder automatisch zeigen
+    private bool _lockArmed; // erst nach einer neuen Eingabe (auch nach dem Programmstart) automatisch zeigen
 
     /// true, solange der Sperrbildschirm sichtbar ist (Widgets werden dann ausgeblendet).
     public event Action<bool>? LockScreenChanged;

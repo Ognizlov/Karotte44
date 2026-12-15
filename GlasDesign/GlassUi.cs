@@ -436,8 +436,8 @@ internal class GlassWindow : Window
             }
             if (sw <= 0) return;
             var c = AmbientColor.Vivid(sr / sw, sg / sw, sb / sw);
-            AnimateColor(_glowA, Color.FromArgb(105, c.R, c.G, c.B));
-            AnimateColor(_glowB, Color.FromArgb(28, c.R, c.G, c.B));
+            AnimateColor(_glowA, Color.FromArgb(120, c.R, c.G, c.B));
+            AnimateColor(_glowB, Color.FromArgb(36, c.R, c.G, c.B));
         }
         catch (Exception ex)
         {
