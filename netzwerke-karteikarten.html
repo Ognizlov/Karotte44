@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Netzwerke: Karteikarten 1–7</title>
+<meta name="claude:search" content="Lernkarten und Übungsfragen zu IT 12.4 Netzwerke, Einheiten 1 bis 7: Nachrichten übertragen, Kenngrößen einer Leitung, Topologien, Netzarten und Übertragungsmedien, Verkabelung mit Switch und Router, Schichtenmodelle sowie IPv4 und Subnetzmaske. Man dreht Karteikarten um, sortiert sie in gewusst und nochmal, beantwortet Ankreuzfragen pro Thema mit sofortiger Prüfung und übt Rechenaufgaben wie Subnetze, Dualzahlen und Übertragungszeiten in einem endlosen Prüfungsmodus. Lernkartei im Stil einer Landkarte in Meerblau, Papierweiß und Magenta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sea:light-dark(#bfe3ee,#123341);--land:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#132a35);
+--ink:light-dark(#13242e,#e6f0f2);--soft:light-dark(#4b5d66,#a9bcc4);--line:light-dark(#d6dccf,#24404d);
+--brown:light-dark(#a8551b,#e39a5f);--mag:light-dark(#d6127e,#ff5fb0);--ok:light-dark(#1d7a3a,#5fd38a);--bad:light-dark(#c0271a,#ff7a6b);
+--okbg:light-dark(#e3f4e7,#143524);--badbg:light-dark(#fbe5e2,#3d1a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--land);color:var(--ink);font:17px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+h1,h2,h3{font-weight:800;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px;line-height:1.2}
+p{margin:0 0 1em;max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:48px 0}
+.sea{background:var(--sea)}
+nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--land)}
+nav .wrap{display:flex;gap:4px;white-space:nowrap;overflow-x:auto;padding-block:6px}
+nav a{flex:none;color:inherit;text-decoration:none;padding:8px 12px;border-radius:6px;font-weight:600;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--mag);color:#fff}
+@media(max-width:900px){nav{position:static}}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--mag);outline-offset:2px}
+
+.hero{background:var(--sea);padding:36px 0 40px}
+.units{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:18px}
+.unit{background:var(--land);border:2px solid var(--ink);border-radius:10px;padding:10px 12px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.unit b{display:block;font-size:15px;line-height:1.2}
+.unit span{font-size:13px;color:var(--soft)}
+.unit .bar{height:8px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
+.unit .bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:15px;font-weight:700;min-height:40px;padding:6px 12px;border-radius:20px;border:2px solid var(--ink);background:var(--land);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--ink);color:var(--land)}
+
+/* flashcard */
+.deck{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start;margin-top:16px}
+@media(max-width:820px){.deck{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fc{min-height:450px}.face{padding:18px}.back .a{font-size:16px}}
+.cardwrap{perspective:1400px}
+.fc{position:relative;width:100%;min-height:380px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;border:0;padding:0;background:none;font:inherit;color:inherit;display:block;text-align:left}
+.fc.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:3px solid var(--ink);border-radius:16px;padding:24px 26px;display:flex;flex-direction:column;overflow:auto}
+.front{background:var(--panel)}
+.back{background:var(--land);transform:rotateY(180deg);border-color:var(--mag)}
+.face .tag{font-size:14px;font-weight:800;color:var(--brown);margin-bottom:8px}
+.front .q{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.25;margin:auto 0}
+.back .a{font-size:18px;line-height:1.5;margin:auto 0}
+.back .a ul{margin:.3em 0;padding-left:1.2em}
+.face .hint{font-size:13px;color:var(--soft);margin-top:12px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.btn{font:inherit;font-weight:800;font-size:16px;min-height:46px;padding:8px 18px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--land);cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:hover:not(:disabled){filter:brightness(1.1)}
+.side{display:grid;gap:12px}
+.box{background:var(--panel);border:2px solid var(--ink);border-radius:12px;padding:14px 16px}
+.box b.big{display:block;font-size:34px;line-height:1.1}
+.box span{font-size:14px;color:var(--soft)}
+.sw{display:flex;gap:8px;align-items:center;min-height:40px;font-weight:600;font-size:15px;cursor:pointer}
+.sw input{width:20px;height:20px;accent-color:var(--mag)}
+kbd{font:700 13px Overpass,sans-serif;border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--panel)}
+
+/* quizzes */
+.qgrid{display:grid;gap:16px;margin-top:16px}
+.quiz{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:16px 18px}
+.quiz.right{border-color:var(--ok)}.quiz.wrong{border-color:var(--bad)}
+.quiz .qq{font-weight:800;font-size:18px;line-height:1.3;margin-bottom:10px}
+.quiz .qh{font-size:13px;font-weight:800;color:var(--brown);margin-bottom:4px}
+.opts{display:grid;gap:8px;margin-bottom:10px}
+.opts label{display:flex;gap:12px;align-items:center;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:8px;cursor:pointer;background:var(--land)}
+.opts label:hover{border-color:var(--ink)}
+.opts input{width:22px;height:22px;flex:none;accent-color:var(--mag)}
+.opts label.r{border-color:var(--ok);background:var(--okbg)}
+.opts label.w{border-color:var(--bad);background:var(--badbg)}
+.opts label.m{border-color:var(--ok);border-style:dashed}
+.fb{display:none;margin-top:10px;padding:10px 14px;border-radius:8px}
+.fb.show{display:block}
+.fb.good{background:var(--okbg);color:var(--ok)}.fb.nope{background:var(--badbg);color:var(--bad)}
+.fb p{color:var(--ink);margin:.3em 0 0}
+.score{font-weight:800;font-size:18px;margin-top:14px}
+
+/* trainer */
+.trainer{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.trainer{grid-template-columns:minmax(0,1fr)}}
+.tq{background:var(--land);border:3px solid var(--ink);border-radius:14px;padding:22px}
+.tq .qq{font-size:21px;font-weight:800;line-height:1.3;margin:6px 0 16px}
+.tq .opts button{font:inherit;text-align:left;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
+.tq .opts button:hover:not(:disabled){border-color:var(--ink)}
+.tq .opts button kbd{flex:none;width:28px;height:28px;display:grid;place-items:center;background:var(--sea);border:0;color:var(--ink)}
+.tq .opts button.r{border-color:var(--ok);background:var(--okbg)}
+.tq .opts button.w{border-color:var(--bad);background:var(--badbg)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--land);border:2px solid var(--ink);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:32px;line-height:1.1}
+.stat span{font-size:14px;color:var(--soft)}
+.stat.hot b{color:var(--mag)}
+.mono{font-family:ui-monospace,monospace}
+footer{background:var(--ink);color:var(--land);padding:24px 0;font-size:15px}
+footer p{margin:0}
+</style>
+</head>
+<body>
+<nav aria-label="Abschnitte"><div class="wrap">
+<a href="#start">Überblick</a><a href="#karten">Karteikarten</a><a href="#fragen">Fragen pro Thema</a><a href="#pruefung">Prüfungsmodus</a>
+</div></nav>
+
+<header class="hero" id="start"><div class="wrap">
+<h1>Netzwerke 1–7: Karteikarten und Fragen</h1>
+<p style="font-size:19px">Alles für die Arbeit: von „Nachrichten übertragen“ bis „IPv4 und Subnetzmaske“. <b>So lernst du am schnellsten:</b> erst die Karteikarten eines Themas durchgehen, dann die Fragen dazu beantworten, am Ende im Prüfungsmodus alles gemischt üben – auch Rechenaufgaben.</p>
+<div class="units" id="units"></div>
+<p style="font-size:14px;margin:10px 0 0">Der grüne Balken zeigt, wie viele Karten du schon als „Kann ich“ markiert hast. Klick auf ein Thema, um seine Karten zu lernen. Dein Fortschritt bleibt in diesem Browser gespeichert.</p>
+</div></header>
+
+<section id="karten"><div class="wrap">
+<h2>Karteikarten</h2>
+<div class="chips" id="cardFilter"></div>
+<div class="deck">
+<div>
+<div class="cardwrap">
+<button class="fc" id="fc" aria-label="Karte umdrehen">
+<div class="face front"><div class="tag" id="fTag"></div><div class="q" id="fQ"></div><div class="hint">Klick oder <kbd>Leertaste</kbd> zum Umdrehen</div></div>
+<div class="face back"><div class="tag" id="bTag"></div><div class="a" id="bA"></div><div class="hint">Wusstest du es? Unten bewerten.</div></div>
+</button>
+</div>
+<div class="ctl">
+<button class="btn alt" id="cPrev" aria-label="Vorherige Karte">←</button>
+<button class="btn" id="cFlip">Umdrehen</button>
+<button class="btn no" id="cNo">✗ Nochmal</button>
+<button class="btn ok" id="cOk">✓ Kann ich</button>
+<button class="btn alt" id="cNext" aria-label="Nächste Karte">→</button>
+</div>
+<p style="font-size:14px;color:var(--soft);margin-top:10px">Tastatur: <kbd>Leertaste</kbd> umdrehen · <kbd>←</kbd> <kbd>→</kbd> blättern · <kbd>J</kbd> kann ich · <kbd>N</kbd> nochmal</p>
+</div>
+<div class="side">
+<div class="box"><span>Karte</span><b class="big" id="cPos">1 / 1</b></div>
+<div class="box"><span>In diesem Stapel: gewusst</span><b class="big" id="cKnown" style="color:var(--ok)">0</b><span id="cKnownOf"></span></div>
+<div class="box">
+<label class="sw"><input type="checkbox" id="cOnlyNo"> Nur Karten, die ich noch nicht kann</label>
+<label class="sw"><input type="checkbox" id="cBackFirst"> Rückseite zuerst (umgekehrt lernen)</label>
+<div class="ctl" style="margin-top:6px"><button class="btn alt" id="cShuffle">Mischen</button><button class="btn alt" id="cReset">Stapel zurücksetzen</button></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<section id="fragen" class="sea"><div class="wrap">
+<h2>Fragen pro Thema</h2>
+<p>Wähle ein Thema, kreuz an und prüfe. Bei manchen Fragen sind <b>mehrere Antworten</b> richtig – das steht dann dabei.</p>
+<div class="chips" id="qFilter"></div>
+<div class="qgrid" id="qList"></div>
+<div class="ctl"><button class="btn" id="qCheckAll">Alle prüfen</button><button class="btn alt" id="qResetAll">Alle zurücksetzen</button></div>
+<p class="score" id="qScore" aria-live="polite"></p>
+</div></section>
+
+<section id="pruefung"><div class="wrap">
+<h2>Prüfungsmodus: endlos gemischt</h2>
+<p>Hier kommen immer neue Fragen aus allen gewählten Themen – Wissensfragen und <b>Rechenaufgaben mit neuen Zahlen</b> (Dualzahlen, Bit und Byte, Übertragungszeit, Symbolrate, Kabellängen, Subnetze …). Taste <b>1–4</b> zum Antworten, <b>Enter</b> für weiter. Was du falsch hast, kommt öfter.</p>
+<div class="trainer">
+<div class="tq">
+<div id="tTopic" style="font-weight:800;color:var(--brown);font-size:14px"></div>
+<div class="qq" id="tQ"></div>
+<div class="opts" id="tOpts"></div>
+<div class="fb" id="tFb"></div>
+<div class="ctl"><button class="btn" id="tNext">Weiter</button></div>
+</div>
+<div>
+<div class="stats">
+<div class="stat"><b id="sOk">0</b><span>richtig</span></div>
+<div class="stat"><b id="sBad">0</b><span>falsch</span></div>
+<div class="stat hot"><b id="sStreak">0</b><span>Serie</span></div>
+<div class="stat"><b id="sRate">–</b><span>Trefferquote</span></div>
+</div>
+<p style="margin:14px 0 6px;font-weight:800">Themen</p>
+<div class="chips" id="tCats"></div>
+<label class="sw" style="margin-top:10px"><input type="checkbox" id="tCalc" checked> Rechenaufgaben einmischen</label>
+<div class="ctl"><button class="btn alt" id="tReset">Zähler zurücksetzen</button></div>
+</div>
+</div>
+</div></section>
+
+<footer><div class="wrap"><p>Nach den Inhalten von maternet.net, IT 12.4 Netzwerke, Einheiten 1–7. Viel Erfolg bei der Arbeit!</p></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const U={1:'Nachrichten übertragen',2:'Kenngrößen einer Leitung',3:'Topologien',4:'Netzarten & Medien',5:'Verkabelung, Switch & Router',6:'Schichtenmodelle',7:'IPv4 & Subnetzmaske'};
+
+/* ===== Karteikarten: Einheit | Vorderseite | Rückseite ===== */
+const CARDS=`
+1|Was ist eine <b>Nachricht</b>?|Eine <b>Folge von Zeichen</b>, die vom Sender zum Empfänger gelangen soll. Beispiel: „GOLD GEFUNDEN“.
+1|Was ist ein <b>Signal</b>?|Die <b>physikalische Form</b>, in der die Nachricht unterwegs ist: Strom im Draht, Spannung im Kupferkabel, Lichtimpulse in der Glasfaser, Funkwellen beim WLAN.
+1|Was ist <b>Information</b>?|Die <b>Bedeutung</b>, die der Empfänger aus der Nachricht gewinnt. Nur wer die Nachricht versteht, gewinnt Information.
+1|Eine Nachricht in einer fremden Sprache kommt an. Bekommst du Information?|<b>Nein.</b> Die Nachricht kommt an, aber ohne Verständnis gibt es keine Information.
+1|Was ist ein <b>Code</b>? Was heißt <b>codieren</b> und <b>decodieren</b>?|Code = <b>Vereinbarung</b>, welche Folge von Signalen welches Zeichen bedeutet.<br>Codieren = Zeichen → Signale.<br>Decodieren = Signale → Zeichen.
+1|Warum brauchen Sender und Empfänger eine <b>gemeinsame Codierung</b>?|Ein Draht kennt nur <b>an und aus</b>, keine Buchstaben. Beide müssen <b>vorher vereinbaren</b>, welche Folge welches Zeichen bedeutet – sonst kann der Empfänger nichts entschlüsseln.
+1|Wie funktioniert der <b>Morsecode</b>?|Mit <b>unterschiedlich langen</b> Signalen: kurz (·) und lang (−). Häufige Buchstaben bekommen kurze Codes: E = ·, T = −. SOS = ··· −−− ···
+1|Was sind <b>gleich lange Blöcke</b>?|Jedes Zeichen hat eine <b>feste Anzahl</b> von Zuständen. Mit an = 1 und aus = 0 ist jedes Zeichen eine Folge von <b>Bits</b>.
+1|Was ist ein <b>Bit</b>?|<b>binary digit</b> (Binärziffer): die kleinste Informationseinheit, kann nur <b>0 oder 1</b> sein.
+1|Stellenwerte einer 5-stelligen Dualzahl? Wie lautet G (7. Buchstabe)?|16 · 8 · 4 · 2 · 1 (von rechts nach links verdoppelt).<br>7 = 4 + 2 + 1 → <b>00111</b>
+1|Wie viele verschiedene Folgen gibt es mit <b>n Bit</b>? Wie viele Bit braucht man für A–Z + Leerzeichen?|<b>2ⁿ</b> Folgen. 1 Bit = 2, 2 Bit = 4, 3 Bit = 8 …<br>5 Bit = 2⁵ = <b>32</b> ≥ 27 → <b>5 Bit</b> reichen.
+1|Wozu dient der <b>Takt</b>?|Er legt fest, <b>wann ein Bit beginnt und endet</b>. Jeder Taktschritt = genau ein Bit. Ohne Takt weiß man nicht, ob 3 s Licht eine, zwei oder drei Einsen sind.
+1|Was heißt <b>synchron</b>? Wie machen das echte Netzwerkkarten?|Genau <b>gleichzeitig</b>, im gleichen Rhythmus. Netzwerkkarten haben keinen Taktdraht, sie <b>gewinnen den Takt aus dem Signal</b> selbst.
+1|<b>Simplex</b> – Bedeutung und Beispiel?|Daten fließen nur in <b>eine Richtung</b>. Beispiele: UKW-Radio, Fernbedienung → Fernseher.
+1|<b>Halbduplex</b> – Bedeutung und Beispiel?|Beide Richtungen möglich, aber nur <b>abwechselnd</b>. Beispiele: Funkgerät („Over!“), die Wüstenleitung.
+1|<b>Vollduplex</b> – Bedeutung und Beispiel?|Beide Seiten senden und empfangen <b>gleichzeitig</b>. Beispiele: Telefonat, moderne Netzwerkkabel.
+1|Was ist eine <b>Kollision</b>?|Zwei Seiten senden <b>gleichzeitig</b> über eine gemeinsame Leitung. Die Signale überlagern sich, niemand erkennt mehr, wer was gesendet hat.
+1|Was ist ein <b>Protokoll</b> (Einheit 1)?|<b>Regeln</b> dafür, wie eine Kommunikation abläuft, z. B. wie eine Nachricht beginnt und welcher Code gilt.
+1|Wo können bei der Übertragung <b>Störungen</b> auftreten?|Auf dem <b>Übertragungskanal</b>, wo die Nachricht als Signal unterwegs ist – z. B. durch einen Wackelkontakt.
+2|Was ist die <b>Bitrate</b>?|Wie viele <b>Bits pro Sekunde</b> übertragen werden. Einheit <b>bit/s</b>. Auch Datenrate oder Übertragungsrate.
+2|1 kbit/s, 1 Mbit/s, 1 Gbit/s = ?|1 kbit/s = 1 000 bit/s<br>1 Mbit/s = 1 000 000 bit/s<br>1 Gbit/s = 1 000 000 000 bit/s
+2|Bit und Byte – Umrechnung und Schreibweise?|<b>1 Byte = 8 Bit</b>. Byte mit großem <b>B</b> (Dateigrößen), Bit mit kleinem <b>b</b> oder „bit“ (Bitraten).
+2|Vertrag: 100 Mbit/s. Wie viel MB/s höchstens?|100 ÷ 8 = <b>12,5 MB/s</b>. Wer 12,3 MB/s sieht, wird also nicht betrogen.
+2|Wie berechnet man die <b>Übertragungszeit</b>?|1. Datenmenge in Bit umrechnen (Byte · 8)<br>2. <b>Zeit = Datenmenge ÷ Bitrate</b><br>Beispiel: 5 MB = 40 Mbit; 40 ÷ 20 Mbit/s = 2 s
+2|Warum dauert eine Übertragung in der Praxis länger als berechnet?|<b>Verwaltungsdaten</b> werden zusätzlich übertragen, und <b>mehrere Geräte teilen</b> sich die Leitung.
+2|Mit welchem Faktor rechnet man 1 MB → kB in der Einheit?|<b>1 000</b> (wie Netzbetreiber und Festplattenhersteller). Manche Betriebssysteme rechnen mit 1 024 – daher kleine Abweichungen.
+2|Was ist ein <b>Symbol</b>?|Ein <b>Signalzustand</b>, der für eine bestimmte Zeit auf der Leitung anliegt, z. B. eine bestimmte Spannung oder Helligkeit.
+2|Was ist die <b>Symbolrate</b>? Einheit?|Wie viele <b>Symbole pro Sekunde</b> übertragen werden. Einheit <b>Baud (Bd)</b>, nach Émile Baudot.
+2|Formel: Bitrate aus Symbolrate?|<b>Bitrate = Symbolrate · Bits pro Symbol</b>
+2|Wie viele Bits trägt ein Symbol bei 2, 4, 8, 16 Stufen?|2 → 1 Bit · 4 → 2 Bit · 8 → 3 Bit · 16 → 4 Bit<br>(2ⁿ Stufen = n Bit)
+2|Was ist die <b>Bandbreite</b> im technischen Sinn?|Der <b>Frequenzbereich</b>, den eine Leitung oder ein Funkkanal übertragen kann. Einheit <b>Hertz (Hz)</b>, nicht bit/s!
+2|Bandbreite eines klassischen Telefongesprächs?|300 Hz bis 3 400 Hz → 3 400 − 300 = <b>3 100 Hz = 3,1 kHz</b>
+2|Warum ist „Mein Anschluss hat eine Bandbreite von 100 Mbit/s“ ungenau?|Bandbreite wird in <b>Hz</b> gemessen. Gemeint ist die <b>Bitrate</b>.
+2|Was bringt eine größere Bandbreite?|Das Signal darf sich schneller ändern → <b>höhere Symbolrate</b> möglich.
+2|Was ist die <b>Leitungskapazität</b>? Wovon hängt sie ab?|Die <b>höchste mögliche Bitrate</b> einer Leitung (Kanalkapazität). Hängt ab von der <b>Bandbreite</b> und den <b>Störungen</b>.
+2|Warum nicht einfach beliebig viele Spannungsstufen?|Je mehr Stufen, desto <b>dichter</b> liegen sie. <b>Störungen</b> verschieben das Signal in die Nachbarstufe → Empfänger liest falsche Bits.
+3|Was ist eine <b>Topologie</b>?|Die Art, wie die Geräte eines Netzes <b>miteinander verbunden</b> sind.
+3|<b>Stern</b>: Aufbau, Stärke, Schwäche, Einsatz?|Alle Geräte an einem <b>zentralen Verteiler</b> (Switch).<br>+ Ausfall eines Geräts/Kabels betrifft nur dieses; leicht erweiterbar; höchstens 2 Kabel pro Weg.<br>− Fällt der <b>Verteiler</b> aus, steht alles.<br>Einsatz: fast alle heutigen LANs.
+3|<b>Ring</b>: Aufbau, Stärke, Schwäche, Einsatz?|Jedes Gerät mit <b>genau zwei Nachbarn</b>, ein geschlossener Kreis.<br>+ wenige Kabel; in beide Richtungen übersteht er einen Kabelausfall.<br>− lange Wege; nur eine Richtung → ein Ausfall unterbricht alles.<br>Einsatz: Industrie, Netzbetreiber (doppelt).
+3|<b>Bus</b>: Aufbau, Stärke, Schwäche, Einsatz?|Alle an <b>einem gemeinsamen Kabel</b>.<br>+ sehr wenig Kabel, einfach erweiterbar.<br>− nur einer darf senden, sonst <b>Kollision</b>; Kabelbruch legt alles lahm.<br>Einsatz: frühes Ethernet, heute im <b>Auto</b>.
+3|<b>Baum</b>: Aufbau, Stärke, Schwäche, Einsatz?|Mehrere Sterne über Verteiler <b>in Ebenen</b> verbunden.<br>+ übersichtlich, gut erweiterbar.<br>− Fällt ein Verteiler aus, ist alles <b>darunter</b> abgeschnitten.<br>Einsatz: größere Gebäude (Verteiler pro Etage).
+3|<b>Vermaschtes Netz</b>: Aufbau, Stärke, Schwäche?|Geräte über <b>mehrere Wege</b> verbunden. Jedes mit jedem = <b>vollvermascht</b>, sonst teilvermascht.<br>+ sehr ausfallsicher (Umwege).<br>− viele Kabel, teuer; Weg muss gesucht werden.
+3|Formel: Kabel bei einem <b>vollvermaschten</b> Netz mit n Geräten?|<b>n · (n − 1) ÷ 2</b><br>8 Geräte: 8 · 7 ÷ 2 = <b>28</b> Kabel
+3|Vergleich bei 8 Geräten: Kabel und längster Weg bei Stern, Ring, vollvermascht?|Stern: 8 Kabel, längster Weg 2<br>Ring (beide Richtungen): 8 Kabel, längster Weg 4<br>vollvermascht: 28 Kabel, längster Weg 1
+3|Welche Topologie eignet sich für das <b>Internet</b>?|Ein <b>(teil-)vermaschtes Netz</b>: Bei Ausfällen gibt es Umwege. Vollvermascht wäre viel zu teuer, ein Stern hätte einen zentralen Schwachpunkt.
+3|Was ist ein <b>Verteiler</b>?|Ein Gerät, an das <b>mehrere Kabel</b> angeschlossen werden, z. B. ein Switch.
+3|Was muss man bei der Wahl einer Topologie abwägen?|<b>Kosten</b> (Kabel), <b>Ausfallsicherheit</b> und <b>Weglänge</b>. Kein Netz ist gleichzeitig billig, ausfallsicher und schnell.
+3|<b>Client-Server</b> vs. <b>Peer-to-Peer</b>? (ergänzend)|Client-Server: Server bietet Dienst an, Clients fragen an. Server wartet, Client beginnt.<br>Peer-to-Peer: alle <b>gleichberechtigt</b>, jeder bietet und nutzt Dienste.
+3|<b>Unicast</b> vs. <b>Broadcast</b>? (ergänzend)|Unicast: an <b>genau einen</b> Empfänger (persönlicher Brief).<br>Broadcast: an <b>alle</b> im Netz (Lautsprecherdurchsage).
+4|Was ist ein <b>LAN</b>?|<b>Local Area Network</b>: lokales Netz in einem Gebäude oder Gelände (Schulnetz, Heimnetz). Man <b>baut und betreibt es selbst</b>. Meist Stern oder Baum mit Switches.
+4|Was ist ein <b>WAN</b>?|<b>Wide Area Network</b>: verbindet Standorte über <b>große Entfernungen</b>. Leitungen gehören meist <b>Netzbetreibern</b>. Größtes WAN: das <b>Internet</b>.
+4|Was ist <b>LoRaWAN</b>?|<b>Long Range WAN</b>: Funknetz fürs <b>Internet der Dinge</b>. Sensoren senden selten wenige Daten, über große Entfernungen, mit <b>sehr wenig Energie</b> (Batterie hält Jahre).
+4|Aufbau eines LoRaWAN?|<b>Endgeräte</b> (Sensoren) funken → <b>Gateways</b> mit Antenne empfangen und leiten übers Internet weiter → <b>Netzwerkserver</b> sammelt und gibt an die Anwendung.<br>Ähnelt einem Stern.
+4|LoRaWAN: Reichweite, Datenrate, Frequenz?|Reichweite <b>mehrere km</b> (Stadt weniger, freies Feld mehr).<br>Datenrate: einige 100 bit/s bis wenige kbit/s.<br>Europa: lizenzfrei um <b>868 MHz</b>.
+4|Aufbau <b>Twisted-Pair-Kabel</b>? Warum verdrillt?|8 Kupferadern, je <b>2 verdrillt</b>. Störungen wirken auf beide Adern eines Paars gleich und <b>heben sich auf</b>. Stecker: <b>RJ45</b>.
+4|Maximale Länge für Ethernet über Kupfer?|<b>100 m</b> pro Strecke – egal welche Kategorie.
+4|Kategorien: Cat 5e, Cat 6, Cat 6A, Cat 8?|Cat 5e: 100 MHz, 1 Gbit/s, 100 m<br>Cat 6: 250 MHz, 1 Gbit/s bis 100 m / <b>10 Gbit/s bis 55 m</b><br>Cat 6A: 500 MHz, <b>10 Gbit/s bis 100 m</b><br>Cat 8: 2 000 MHz, bis 40 Gbit/s, bis 30 m
+4|Wie liest man die Abschirmung <b>X/YTP</b>?|Vor dem <b>/</b>: Schirm um <b>alle</b> Paare. Vor <b>TP</b>: Schirm um <b>jedes einzelne</b> Paar.<br>U = ungeschirmt, F = Folie, S = Geflecht.<br>Bsp. F/UTP: Folie um alle, Paare ungeschirmt.
+4|U/UTP, U/FTP, S/FTP?|U/UTP: gar nicht geschirmt.<br>U/FTP: kein Gesamtschirm, jedes Paar Folie.<br>S/FTP: Geflecht um alle + Folie um jedes Paar (am besten geschützt).
+4|Wie funktioniert eine <b>Glasfaser</b>?|<b>Licht statt Strom</b>. Der Lichtstrahl bleibt im Kern, weil er am Übergang zum umgebenden Glas immer wieder <b>reflektiert</b> wird.
+4|<b>Multimode</b> vs. <b>Singlemode</b>?|Multimode: dicker Kern (~50 µm), Licht auf mehreren Wegen, <b>kürzere Strecken</b> (bei 10 Gbit/s ca. 300–400 m).<br>Singlemode: dünner Kern (~9 µm), ein Weg, <b>viele Kilometer</b>.
+4|Vorteile und Nachteile der Glasfaser?|+ sehr hohe Bitraten über große Entfernungen, <b>unempfindlich gegen Störungen</b>, <b>keine elektrische Verbindung</b>, schwer abzuhören.<br>− knickempfindlich, aufwendiger zu verlegen, teurer.
+4|WLAN: Frequenzbereiche, Stärken, Schwächen?|2,4 GHz, 5 GHz, neu 6 GHz.<br>+ Geräte beweglich, keine Kabel zu jedem Platz.<br>− <b>geteiltes Medium</b> (wie Bus), Wände/andere Netze stören, Reichweite einige 10 m, echte Rate oft viel geringer.
+4|Was ist ein <b>Zugangspunkt (Access Point)</b>?|Spannt das WLAN auf und verbindet die Funkgeräte mit dem <b>kabelgebundenen Netz</b>. Oft im Heimrouter eingebaut.
+4|2,4 GHz vs. 5 GHz?|2,4 GHz: <b>größere Reichweite</b>, geringere Datenrate, <b>stark belegt</b>, 13 überlappende Kanäle (frei z. B. 1, 5, 9, 13), fast alle Geräte.<br>5 GHz: kleinere Reichweite, <b>höhere Datenrate</b>, weniger belegt, mehr Kanäle ohne Überschneidung.
+4|Wie leuchtet man ein WLAN gut aus?|Genug Zugangspunkte, <b>per Kabel</b> angeschlossen, zentral/erhöht, nicht hinter Metall · Nachbar-APs auf <b>nicht überlappenden Kanälen</b> · fähige Geräte auf <b>5 GHz</b> verlegen.
+4|Wie sichert man ein WLAN ab?|<b>WPA2/WPA3</b> (WEP/WPA geknackt) · langes geheimes Passwort · <b>Gast-WLAN</b> als eigenes Netz · in Firmen WPA-Enterprise (Anmeldung pro Person) · Software aktuell, Verwaltung nur für Berechtigte.
+4|Was ist <b>IoT</b>?|<b>Internet of Things</b>: Geräte, die selbst Daten senden, z. B. Sensoren, Steckdosen, Kameras.
+4|Nach welchen Kriterien wählt man das Übertragungsmedium?|<b>Entfernung</b>, <b>Umgebung</b> (Störungen, draußen) und <b>Datenmenge</b>.
+5|Was ist <b>strukturierte Verkabelung</b>? Welche Norm?|Verkabelung in festen <b>Ebenen</b> (wie ein Baum) statt jede Dose einzeln. Norm <b>DIN EN 50173</b>.
+5|<b>Primärbereich</b>?|Gelände: <b>Standortverteiler ↔ Gebäudeverteiler</b>. Glasfaser, meist <b>Singlemode</b>. Richtwert bis <b>1 500 m</b>.
+5|<b>Sekundärbereich</b>?|Gebäude: <b>Gebäudeverteiler ↔ Etagenverteiler</b>. Glasfaser, oft <b>Multimode</b>. Richtwert bis <b>500 m</b>.
+5|<b>Tertiärbereich</b>?|Etage: <b>Etagenverteiler ↔ Anschlussdose</b>. <b>Twisted Pair</b>.
+5|Längengrenzen im Tertiärbereich?|Fest verlegt (Patchfeld → Dose): höchstens <b>90 m</b>.<br>Ganze Strecke mit Patch- und Anschlusskabel: höchstens <b>100 m</b>.
+5|Beispiel: fest 72 m, Patchkabel 2 m, Anschlusskabel 3 m. Okay?|72 m ≤ 90 m ✓<br>72 + 2 + 3 = 77 m ≤ 100 m ✓<br><b>Beide Grenzen eingehalten.</b>
+5|SV, GV, EV – was ist das?|<b>Standortverteiler</b>: zentraler Punkt des Geländes.<br><b>Gebäudeverteiler</b>: verbindet die Etagen.<br><b>Etagenverteiler</b>: versorgt die Dosen einer Etage.
+5|Vorteile der strukturierten Verkabelung?|<b>anwendungsneutral</b> (Rechner, Drucker, Telefon …) · <b>herstellerunabhängig</b> · <b>erweiterbar und flexibel</b> (Umstecken) · <b>übersichtlich</b> (Fehler Ebene für Ebene eingrenzen).
+5|Patchfeld, Patchkabel, Anschlusskabel?|<b>Patchfeld</b>: Leiste im Verteiler, an der die fest verlegten Kabel enden.<br><b>Patchkabel</b>: kurz, vom Patchfeld zum Switch.<br><b>Anschlusskabel</b>: vom Gerät zur Dose.
+5|Wie arbeitet ein <b>Hub</b>?|Gibt alles an <b>alle anderen</b> Anschlüsse weiter. Weiß nichts über die Geräte. Jedes Gerät prüft selbst, ob die Nachricht für es ist. (Veraltet.)
+5|Wie <b>lernt</b> ein Switch?|Bei jeder Nachricht trägt er den <b>Absender</b> und den <b>Anschluss</b>, an dem sie ankam, in seine <b>Adresstabelle</b> ein.
+5|Wie <b>leitet</b> ein Switch weiter?|Ziel in der Tabelle → <b>nur an diesen Anschluss</b>.<br>Ziel unbekannt → an <b>alle anderen</b> Anschlüsse.<br>Broadcast → immer an <b>alle anderen</b>.
+5|Was steht in der Adresstabelle eines Switches wirklich?|<b>MAC-Adressen</b> und der Anschluss (Port). Die MAC-Adresse ist die feste Hardwareadresse jeder Netzwerkkarte, z. B. 3C:52:82:1A:F0:07.
+5|Was macht ein <b>Router</b>?|Verbindet <b>verschiedene Netze</b> (z. B. Schulnetz ↔ Internet). Liest die <b>IP-Adresse</b> des Ziels und wählt den Weg: <b>Routing</b> (Wegesteuerung).
+5|Switch vs. Router?|Switch: Geräte <b>in einem Netz</b>, entscheidet nach <b>MAC-Adresse</b>, steht in Etagen-/Gebäudeverteilern.<br>Router: <b>verschiedene Netze</b>, entscheidet nach <b>IP-Adresse</b>, am Übergang zum Internet.
+5|Was ist ein <b>L3-Switch</b>? (ergänzend)|Arbeitet wie Switch (MAC, Schicht 2) <b>und</b> Router (IP, Schicht 3). Viele Anschlüsse, sehr schnell. Gut, um viele kleine Netze an einem Ort zu verbinden.
+5|<b>Passive</b> Komponenten?|Kein eigener Strom, verarbeiten Signale nicht, leiten nur weiter: <b>Kabel, Anschlussdosen, Patchfelder, Netzwerkschränke</b>.
+5|<b>Aktive</b> Komponenten?|Brauchen Strom und <b>verarbeiten Signale</b> (verstärken, Adressen lesen, entscheiden): <b>Hub, Switch, Router, Zugangspunkt</b>.
+5|Ist ein Zugangspunkt ein Router?|<b>Nein.</b> Er arbeitet wie ein <b>Switch für Funkgeräte</b> (MAC-Adressen). Das WLAN gehört zum selben Netz wie die Kabelgeräte.
+5|Was ist <b>PoE</b>?|<b>Power over Ethernet</b>: Der Switch versorgt Geräte (z. B. Zugangspunkte, Telefone) <b>über das Netzwerkkabel mit Strom</b>.
+6|Warum teilt man Kommunikation in <b>Schichten</b>?|Die große Aufgabe wird in <b>Teilaufgaben</b> zerlegt, die übereinander liegen. Jede Teilaufgabe = eine Schicht.
+6|Was ist ein <b>Dienst</b>?|Was eine Schicht der <b>Schicht darüber</b> anbietet. Bsp.: Schicht 1 bietet „ein Bit zum Nachbargerät bringen“.
+6|Was ist ein <b>Protokoll</b> (Schichtenmodell)?|Genaue Festlegung von <b>Regeln und Datenformaten</b>, an die sich die <b>gleiche Schicht auf beiden Seiten</b> hält.
+6|Vor- und Nachteile von Schichten?|+ Schicht <b>austauschbar</b> · <b>überschaubar</b>, Fehler einer Schicht zuordnen · <b>Normen</b> → Geräte verschiedener Hersteller passen.<br>− <b>Zusatzdaten</b> und Rechenzeit.
+6|Was ist das <b>OSI-Modell</b>?|Open Systems Interconnection, ab <b>1977</b> von der <b>ISO</b>. <b>7 Schichten</b>. Ein <b>Referenzmodell</b> zum Einordnen von Geräten, Protokollen und Fehlern.
+6|Die 7 OSI-Schichten von unten? Merksatz?|1 Bitübertragung · 2 Sicherung · 3 Vermittlung · 4 Transport · 5 Sitzung · 6 Darstellung · 7 Anwendung<br>„<b>B</b>ei <b>S</b>turm <b>v</b>erlieren <b>T</b>iere <b>s</b>elten <b>d</b>en <b>A</b>nschluss.“
+6|Schicht 1 <b>Bitübertragung</b>: Aufgabe, Dateneinheit, Leitfrage?|Überträgt einzelne Bits als <b>Signale</b> über das Medium. <b>Bit</b>. „Wie kommt ein Bit über die Leitung?“<br>Bsp.: Kabel, Glasfaser, RJ45, Takt, Hub.
+6|Schicht 2 <b>Sicherung</b>: Aufgabe, Dateneinheit, Leitfrage?|Überträgt <b>Rahmen</b> zwischen zwei direkt verbundenen Geräten und <b>erkennt Fehler</b>. „Kommt der Rahmen beim nächsten Gerät fehlerfrei an?“<br>Bsp.: MAC-Adresse, Prüfsumme, Switch, Access Point.
+6|Schicht 3 <b>Vermittlung</b>: Aufgabe, Dateneinheit, Leitfrage?|Adressiert das Ziel <b>über Netzgrenzen</b> und wählt den <b>Weg</b>. <b>Paket</b>. „Über welchen Weg geht es zum Ziel?“<br>Bsp.: IP-Adresse, Router.
+6|Schicht 4 <b>Transport</b>: Aufgabe, Dateneinheit, Leitfrage?|Zerlegt in <b>Segmente</b>, nummeriert, sorgt für <b>Vollständigkeit und Reihenfolge</b>. „Kommt alles vollständig und geordnet an?“<br>Bsp.: TCP, UDP.
+6|Schichten 5, 6, 7?|5 <b>Sitzung</b> (Kommunikationssteuerung): Sitzungen auf-/abbauen, fortsetzen – „Wer spricht gerade mit wem?“<br>6 <b>Darstellung</b>: einheitliche Form, z. B. Zeichencodierung – „Wie sind die Daten dargestellt?“<br>7 <b>Anwendung</b>: Netzdienste für Programme (HTTP, SMTP) – „Was will das Programm?“<br>Dateneinheit jeweils: Daten.
+6|Teilstrecke vs. Ende-zu-Ende?|Schichten <b>1–3</b>: auf <b>jeder Teilstrecke</b>, auch in Geräten unterwegs.<br>Schichten <b>4–7</b>: <b>Ende-zu-Ende</b>, nur Sender und Empfänger.
+6|Das <b>TCP/IP-Modell</b>: Schichten und Zuordnung zu OSI?|<b>Anwendung</b> (OSI 5–7): HTTP(S), SMTP, DNS<br><b>Transport</b> (4): TCP, UDP<br><b>Internet</b> (3): IPv4, IPv6<br><b>Netzzugang</b> (1–2): Ethernet, WLAN
+6|OSI vs. TCP/IP?|OSI: Modell zum <b>Einordnen</b> (7 Schichten).<br>TCP/IP: beschreibt, was im Internet <b>tatsächlich passiert</b> (4 Schichten).
+6|Was ist <b>Kapselung</b>?|Beim Senden setzt jede Schicht ihre <b>Kopfdaten (Header)</b> davor; die Sicherungsschicht hängt zusätzlich eine <b>Prüfsumme</b> an. Beim Empfänger wird Schicht für Schicht wieder ausgepackt.
+6|Mindestgröße der Kopfdaten TCP, IPv4, Ethernet?|TCP 20 Byte + IPv4 20 Byte + Ethernet 18 Byte (14 Kopf + 4 Prüfsumme) = <b>58 Byte</b>.
+6|Rahmen und Zusatzanteil bei 1 000 Byte Daten?|1 000 + 58 = <b>1 058 Byte</b>. Anteil: 58 : 1 058 ≈ <b>5,5 %</b>.
+6|<b>TCP</b>: Eigenschaften?|Verbindung wird <b>vorher aufgebaut</b> · Empfang <b>bestätigt</b> · Verlorenes <b>neu gesendet</b> · Reihenfolge hergestellt · Kopf ≥ 20 Byte · etwas langsamer · Bsp.: Webseite laden.
+6|<b>UDP</b>: Eigenschaften?|<b>Keine</b> Verbindung · <b>keine Garantie</b>, Verlorenes bleibt verloren · Kopf <b>8 Byte</b> · schneller · Bsp.: Videokonferenz.
+6|Wozu dienen <b>Ports</b>?|Die Portnummer im TCP-/UDP-Kopf sagt, <b>für welches Programm</b> die Daten sind. Webserver: <b>443</b> (HTTPS), <b>80</b> (HTTP).
+6|<b>Drei-Wege-Handschlag</b>?|1. Client: <b>SYN</b> (Startnummer)<br>2. Server: <b>SYN-ACK</b> (eigene Startnummer + Bestätigung)<br>3. Client: <b>ACK</b> → Daten fließen. Ende mit <b>FIN</b>/ACK.
+6|Sequenznummer und Bestätigungsnummer?|<b>Sequenznummer</b>: Nummer des <b>ersten Bytes</b> im Segment.<br><b>Bestätigungsnummer</b>: Nummer des <b>nächsten Bytes</b>, das der Empfänger erwartet. TCP zählt Bytes!
+6|Bis zu welcher Schicht packen Switch und Router aus?|Switch: bis <b>Netzzugang/Schicht 2</b> (MAC-Adresse).<br>Router: bis <b>Internet/Schicht 3</b> (IP-Adresse); er baut einen <b>neuen Rahmen</b>.
+7|Aufbau einer <b>IPv4-Adresse</b>?|<b>32 Bit</b>, geschrieben als <b>4 Blöcke (Oktette)</b> zu je 8 Bit, jeder als Dezimalzahl <b>0 bis 255</b>, getrennt durch Punkte.
+7|Stellenwerte eines Oktetts? 168 dual?|128 · 64 · 32 · 16 · 8 · 4 · 2 · 1<br>168 = 128 + 32 + 8 → <b>10101000</b>
+7|192.168.1.10 in Dualschreibweise?|<span class="mono">11000000.10101000.00000001.00001010</span>
+7|<b>Netzanteil</b> und <b>Hostanteil</b>?|Netzanteil: zu welchem <b>Netz</b> die Adresse gehört (bei allen Hosts im Netz gleich).<br>Hostanteil: welcher <b>Host</b> im Netz (bei jedem anders).<br>Wie Straße/Ort und Hausnummer.
+7|Was ist ein <b>Host</b>?|Jedes Gerät mit <b>eigener IP-Adresse</b>: Rechner, Drucker, Handy, Router-Schnittstelle.
+7|Was ist die <b>Subnetzmaske</b>?|32 Bit: <b>Einsen</b> beim Netzanteil, <b>Nullen</b> beim Hostanteil. Einsen stehen immer <b>lückenlos links</b>.
+7|Was ist das <b>Präfix</b>?|Kurzschreibweise der Maske: <b>Anzahl der Einsen</b>. /24 = 255.255.255.0. Schreibweise: 192.168.1.10/24.
+7|Welche Werte kann ein Block der Maske haben?|0 · 128 · 192 · 224 · 240 · 248 · 252 · 254 · 255<br>(0 bis 8 Einsen)
+7|Wie berechnet man die <b>Netzadresse</b>?|<b>IP-Adresse UND Maske</b>. Nur 1 und 1 ergibt 1 → Netzanteil bleibt, Hostanteil wird 0.
+7|Wie berechnet man den <b>Hostanteil</b>?|<b>IP-Adresse UND umgedrehte Maske</b> (jede 1 wird 0 und umgekehrt).
+7|Anzahl Hostbits? Anzahl nutzbarer Host-Adressen?|Hostbits = <b>32 − Präfix</b>.<br>Nutzbare Hosts = <b>2^Hostbits − 2</b>
+7|Was ist die <b>Netzadresse</b>, was die <b>Broadcast-Adresse</b>?|Netzadresse: Hostanteil <b>nur Nullen</b>, bezeichnet das Netz selbst.<br>Broadcast: Hostanteil <b>nur Einsen</b>, Nachricht an <b>alle Hosts</b> im Netz.<br>Beide bekommt kein Host.
+7|Beispiel 192.168.10.77/26: Netz, Bereich, Broadcast, Hosts?|Netzadresse <b>192.168.10.64</b><br>nutzbar <b>.65 bis .126</b><br>Broadcast <b>192.168.10.127</b><br>2⁶ − 2 = <b>62</b> Hosts
+7|Wann wird direkt zugestellt, wann ans Gateway?|Host vergleicht die <b>Netzadresse</b> des Ziels mit seiner eigenen.<br>Gleich → <b>direkt</b> (über Switch).<br>Verschieden → an das <b>Default-Gateway</b>.
+7|Was ist das <b>Default-Gateway</b>?|Die <b>IP-Adresse des Routers im eigenen Netz</b>. Eine <b>einzelne</b> Adresse aus dem nutzbaren Bereich, wird <b>festgelegt</b> (oft erste oder letzte), kann man <b>nicht ausrechnen</b>, muss im <b>eigenen Netz</b> liegen.
+7|Welche Einstellungen braucht ein Host mindestens?|<b>IP-Adresse, Subnetzmaske, Default-Gateway</b> – meist dazu ein <b>DNS-Server</b>.
+7|Die drei <b>privaten</b> Adressbereiche?|<b>10.0.0.0/8</b> (10.0.0.0–10.255.255.255)<br><b>172.16.0.0/12</b> (172.16.0.0–172.31.255.255)<br><b>192.168.0.0/16</b> (192.168.0.0–192.168.255.255)
+7|Was gilt für private Adressen? Wie kommen sie ins Internet?|Dürfen in vielen Netzen gleichzeitig verwendet werden, werden im Internet <b>nicht weitergeleitet</b>. Der Router ersetzt die private Absenderadresse durch seine <b>öffentliche</b>.
+7|Was ist <b>127.0.0.1</b>?|<b>localhost</b>: immer das <b>eigene Gerät</b>. Zum Testen der eigenen Netzwerkfunktionen.
+7|Netzklassen und CIDR? (ergänzend)|Früher: Klasse A /8, B /16, C /24. Seit <b>1993</b> abgeschafft. Heute Grenze an jeder Stelle (z. B. /26): <b>CIDR</b> (Classless Inter-Domain Routing).
+`.trim().split('\n').map((l,i)=>{const [u,f,b]=l.split('|');return{id:'c'+i,u:+u,f,b}});
+
+/* ===== Fragen: Einheit | Frage | Optionen ; getrennt | richtige Indizes , getrennt | Erklärung ===== */
+const QUEST=`
+1|Was ist ein Signal?|die Bedeutung einer Nachricht;die physikalische Form der Nachricht unterwegs;eine Folge von Buchstaben;die Codetabelle|1|Signal = Strom, Licht, Funk … Die Bedeutung ist die Information, die Buchstabenfolge die Nachricht.
+1|„GOLD GEFUNDEN“ als Buchstabenfolge ist …|eine Information;ein Signal;eine Nachricht;ein Takt|2|Die Zeichenfolge ist die Nachricht. Was der Empfänger daraus versteht, ist die Information.
+1|Ordne zu: Welche Beispiele sind Halbduplex? (mehrere)|Funkgerät mit Sprechtaste;Telefonat;die Wüstenleitung;UKW-Radio|0,2|Funkgerät und Wüstenleitung: beide Richtungen, aber abwechselnd. Telefonat = Vollduplex, Radio = Simplex.
+1|Wie viele Zeichen kann man mit 6 Bit darstellen?|12;32;36;64|3|2⁶ = 64.
+1|Wozu braucht man einen Takt?|um die Lampe heller zu machen;um festzulegen, wann ein Bit beginnt und endet;um Kollisionen zu verhindern;um die Nachricht zu verschlüsseln|1|Jeder Taktschritt steht für genau ein Bit. Beide Takte müssen synchron sein.
+1|Welcher Buchstabe ist 01101 (A = 1)?|K;L;M;N|2|01101 = 8 + 4 + 1 = 13 → M.
+1|Was passiert bei einer Kollision?|Die Nachricht wird schneller;Zwei senden gleichzeitig und die Signale überlagern sich;Der Takt fällt aus;Die Nachricht wird automatisch wiederholt|1|Auf einer gemeinsamen Leitung erkennt dann niemand mehr, wer was gesendet hat.
+1|Welche Aussagen zum Morsecode stimmen? (mehrere)|Er arbeitet mit kurzen und langen Signalen;Häufige Buchstaben haben kurze Codes;Alle Zeichen sind gleich lang;SOS = ··· −−− ···|0,1,3|Morse nutzt unterschiedlich lange Codes – gerade nicht gleich lange Blöcke.
+2|Ein Anschluss hat 200 Mbit/s. Wie viel MB/s?|25;200;1 600;20|0|200 ÷ 8 = 25 MB/s.
+2|Ein Foto hat 5 MB und wird mit 20 Mbit/s übertragen. Dauer?|0,25 s;2 s;4 s;100 s|1|5 · 8 = 40 Mbit; 40 ÷ 20 = 2 s.
+2|Welche Einheit hat die Symbolrate?|bit/s;Hz;Baud;Byte|2|Symbolrate in Baud (Bd), nach Émile Baudot.
+2|Eine Leitung hat 1 000 Baud und 8 Spannungsstufen. Bitrate?|1 000 bit/s;3 000 bit/s;8 000 bit/s;125 bit/s|1|8 Stufen = 3 Bit pro Symbol → 1 000 · 3 = 3 000 bit/s.
+2|Was ist die Bandbreite im technischen Sinn?|die Bitrate;die höchste mögliche Bitrate;der nutzbare Frequenzbereich in Hz;die Anzahl der Stufen|2|Bandbreite = Frequenzbereich (Hz). Die höchste Bitrate ist die Leitungskapazität.
+2|„Der WLAN-Kanal ist 40 MHz breit“ beschreibt …|die Bitrate;die Symbolrate;die Bandbreite;die Leitungskapazität|2|Hz → Frequenzbereich → Bandbreite.
+2|Wovon hängt die Leitungskapazität ab? (mehrere)|von der Bandbreite;von den Störungen;von der Farbe des Kabels;von der Dateigröße|0,1|Mehr Bandbreite = mehr Symbole/s; weniger Störungen = mehr Stufen möglich.
+2|Warum wird eine Leitung mit 1 024 Stufen nicht einfach schneller?|Stufen liegen zu dicht, Störungen führen zu falschen Bits;1 024 ist keine Zweierpotenz;Baud ist begrenzt auf 8;Das Kabel schmilzt|0|Kleine Störungen verschieben das Signal in Nachbarstufen.
+3|Welche Topologie hat fast jedes heutige LAN?|Bus;Ring;Stern;vollvermascht|2|Stern mit Switch als Verteiler (bei großen Gebäuden Baum).
+3|Wie viele Kabel braucht ein vollvermaschtes Netz mit 6 Geräten?|6;12;15;30|2|6 · 5 ÷ 2 = 15.
+3|Was ist der größte Nachteil des Sterns?|viele Kollisionen;Fällt der Verteiler aus, steht alles;sehr lange Wege;sehr teuer|1|Der zentrale Verteiler ist der Schwachpunkt.
+3|Bei welcher Topologie gibt es Kollisionen, weil alle an einem Kabel hängen?|Stern;Bus;Baum;vermascht|1|Beim Bus darf immer nur einer senden.
+3|Wo wird der Bus heute noch eingesetzt?|im Internet;im Auto;in jedem Heimnetz;in Rechenzentren als Hauptnetz|1|Viele Steuergeräte im Auto hängen an einem Bus.
+3|Welche Aussagen zum Baum stimmen? (mehrere)|Mehrere Sterne sind in Ebenen verbunden;Fällt ein Verteiler aus, ist alles darunter abgeschnitten;Er braucht die meisten Kabel;Gut für große Gebäude|0,1,3|Die meisten Kabel braucht das vollvermaschte Netz.
+3|Längster Weg bei 8 Geräten im Ring (beide Richtungen)?|1;2;4;8|2|Man geht höchstens halb herum: 4 Kabel.
+3|Eine Lautsprecherdurchsage entspricht …|Unicast;Broadcast;Peer-to-Peer;Client-Server|1|Broadcast = an alle.
+4|Ein Winzer misst mit 50 Sensoren die Bodenfeuchte. Welche Netzart?|LAN;WAN;LoRaWAN;Bus|2|Viele Sensoren, große Fläche, wenig Daten, Batterie → LoRaWAN.
+4|Server mit 10 Gbit/s, Switch 80 m entfernt. Welche Kategorie mindestens?|Cat 5e;Cat 6;Cat 6A;Cat 8|2|Cat 6 schafft 10 Gbit/s nur bis 55 m. Cat 6A bis 100 m.
+4|Was bedeutet S/FTP?|kein Schirm;Folie um alle Paare;Geflecht um alle Paare und Folie um jedes Paar;Folie um jedes Paar, kein Gesamtschirm|2|Vor dem / = Gesamtschirm (S = Geflecht), vor TP = Paarschirm (F = Folie).
+4|Warum verlegt man zwischen zwei Gebäuden Glasfaser statt Kupfer? (mehrere)|keine elektrische Verbindung, Schutz bei Gewitter;unempfindlich gegen Störungen;Glasfaser ist immer billiger;Kupfer darf nie länger als 50 m sein|0,1|Kupfer ginge bis 100 m, aber Glasfaser trennt elektrisch und ist störungsfrei.
+4|Welche Glasfaser für viele Kilometer?|Multimode;Singlemode;Twisted Pair;Koax|1|Singlemode: dünner Kern (~9 µm), ein Lichtweg, viele km.
+4|Welches WLAN-Band hat die größere Reichweite?|2,4 GHz;5 GHz;beide gleich;6 GHz|0|2,4 GHz kommt besser durch Wände, ist aber stark belegt.
+4|Welche Verschlüsselung gilt als geknackt?|WPA3;WPA2;WEP;WPA2-Enterprise|2|WEP (und WPA) gelten als geknackt. WPA2/WPA3 nutzen.
+4|Welche WLAN-Kanäle bei 2,4 GHz überschneiden sich nicht?|1, 2, 3, 4;1, 5, 9, 13;1, 13;alle|1|Von 13 überlappenden Kanälen gehen störungsfrei nur wenige, z. B. 1, 5, 9, 13.
+5|Wie lang darf das fest verlegte Kabel im Tertiärbereich höchstens sein?|50 m;90 m;100 m;500 m|1|90 m fest verlegt, 100 m die ganze Strecke.
+5|Fest 88 m, Patchkabel 5 m, Anschlusskabel 9 m. Eingehalten?|ja, beide Grenzen;nein, fest verlegt zu lang;nein, Gesamtstrecke zu lang;nein, beide zu lang|2|88 ≤ 90 ✓, aber 88 + 5 + 9 = 102 m > 100 m.
+5|Welcher Bereich verbindet die Gebäude eines Geländes?|Primärbereich;Sekundärbereich;Tertiärbereich;Patchbereich|0|Primär = Gelände (Standortverteiler ↔ Gebäudeverteiler).
+5|Ein Switch kennt das Ziel noch nicht. Was tut er?|Er verwirft die Nachricht;Er schickt sie an alle anderen Anschlüsse;Er fragt den Router;Er schickt sie zurück|1|Unbekanntes Ziel → an alle anderen. Den Absender lernt er dabei.
+5|Was trägt der Switch in seine Tabelle ein?|Ziel-IP und Port;Absender-MAC und Anschluss, an dem sie ankam;nur Broadcasts;die Kabellänge|1|Er lernt aus den Absendern.
+5|Welche Komponenten sind passiv? (mehrere)|Patchfeld;Switch;Anschlussdose;Kabel|0,2,3|Switch, Router, Hub, Zugangspunkt sind aktiv.
+5|Woran entscheidet ein Router?|MAC-Adresse;IP-Adresse;Kabelfarbe;Portnummer des Switches|1|Router: IP-Adresse, Routing zwischen Netzen.
+5|Was ist PoE?|Stromversorgung über das Netzwerkkabel;ein Protokoll für E-Mails;eine Glasfaserart;ein Router-Typ|0|Power over Ethernet, z. B. für Zugangspunkte an der Decke.
+6|In welcher Reihenfolge von unten?|Bitübertragung, Sicherung, Vermittlung, Transport, Sitzung, Darstellung, Anwendung;Anwendung, Darstellung, Sitzung, Transport, Vermittlung, Sicherung, Bitübertragung;Bitübertragung, Vermittlung, Sicherung, Transport, Darstellung, Sitzung, Anwendung;Sicherung, Bitübertragung, Transport, Vermittlung, Sitzung, Anwendung, Darstellung|0|„Bei Sturm verlieren Tiere selten den Anschluss.“
+6|Dateneinheiten der Schichten 2, 3, 4?|Paket, Rahmen, Segment;Rahmen, Paket, Segment;Segment, Paket, Rahmen;Bit, Rahmen, Paket|1|2 Rahmen, 3 Paket, 4 Segment.
+6|Ein Rahmen kommt verfälscht an und wird verworfen. Welche Schicht?|1;2;3;4|1|Prüfsumme am Rahmen → Sicherungsschicht.
+6|Falsche Umlaute, weil Rechner Zeichen unterschiedlich codieren. Welche Schicht?|2;4;6;7|2|Zeichencodierung = Darstellungsschicht.
+6|Welche Schichten arbeiten Ende-zu-Ende?|1 bis 3;4 bis 7;nur 7;alle|1|1–3 arbeiten auf jeder Teilstrecke.
+6|Was passt besser zu einer Videokonferenz?|TCP;UDP|1|Ein verspätetes Bild nützt nichts, ein fehlendes merkt man kaum.
+6|Rahmengröße bei 1 460 Byte Daten (TCP, IPv4, Ethernet)?|1 478 Byte;1 500 Byte;1 518 Byte;1 560 Byte|2|1 460 + 58 = 1 518 Byte; Zusatzanteil ≈ 3,8 %.
+6|Was gehört zur Netzzugangsschicht des TCP/IP-Modells? (mehrere)|Ethernet;WLAN;IPv4;HTTP|0,1|IPv4 = Internet, HTTP = Anwendung.
+6|3 Segmente à 500 Byte, erstes Byte 1 000, alle kommen an. Bestätigungsnummer?|1 500;2 499;2 500;3|2|Letztes Byte 2 499 → nächstes erwartetes: 2 500.
+7|Wie viele Bit hat eine IPv4-Adresse?|8;32;64;128|1|32 Bit = 4 Oktette à 8 Bit.
+7|Welches Präfix gehört zu 255.255.255.0?|/8;/16;/24;/32|2|3 · 8 Einsen = 24.
+7|Welcher Wert kann in einer Subnetzmaske NICHT vorkommen?|192;224;200;252|2|Möglich sind nur 0, 128, 192, 224, 240, 248, 252, 254, 255.
+7|Netzadresse von 192.168.10.77/26?|192.168.10.0;192.168.10.64;192.168.10.77;192.168.10.127|1|77 = 01001101; UND 11000000 = 01000000 = 64.
+7|Wie viele nutzbare Hosts hat ein /24-Netz?|254;255;256;24|0|2⁸ − 2 = 254.
+7|Broadcast-Adresse von 10.0.0.0/24?|10.0.0.0;10.0.0.1;10.0.0.254;10.0.0.255|3|Alle Hostbits 1 → .255.
+7|Welche Adressen sind privat? (mehrere)|10.12.5.1;172.20.1.1;192.168.178.20;172.32.0.1|0,1,2|172.16–172.31 ist privat, 172.32 nicht mehr.
+7|Was stimmt über das Default-Gateway? (mehrere)|Es ist die IP-Adresse des Routers im eigenen Netz;Es muss im eigenen Netz liegen;Man kann es aus der Maske ausrechnen;Es ist ein ganzer Adressbereich|0,1|Es ist eine einzelne, festgelegte Adresse – ausrechnen kann man es nicht.
+7|Liegen 192.168.30.10 und 192.168.30.70 mit Maske 255.255.255.192 im selben Netz?|ja;nein|1|/26: Netze .0–.63 und .64–.127. 10 → .0, 70 → .64 → verschieden.
+7|Was bedeutet 127.0.0.1?|Router;Broadcast;das eigene Gerät (localhost);DNS-Server|2|localhost meint immer das eigene Gerät.
+`.trim().split('\n').map((l,i)=>{const p=l.split('|');return{id:'q'+i,u:+p[0],q:p[1],o:p[2].split(';'),a:p[3].split(',').map(Number),e:p[4]}});
+
+/* ===== Speicher ===== */
+const KEY='nw17';let S={known:{},tr:{ok:0,bad:0,streak:0,miss:{}}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ===== Übersicht ===== */
+function units(){
+  $('units').innerHTML=Object.entries(U).map(([n,t])=>{const cs=CARDS.filter(c=>c.u==n),k=cs.filter(c=>S.known[c.id]===1).length;
+   return `<button class="unit" data-u="${n}"><b>${n} · ${t}</b><span>${k} von ${cs.length} Karten gewusst</span><div class="bar"><i style="width:${k/cs.length*100}%"></i></div></button>`}).join('');
+}
+$('units').addEventListener('click',e=>{const b=e.target.closest('.unit');if(!b)return;setFilter(+b.dataset.u);$('karten').scrollIntoView()});
+
+/* ===== Karteikarten ===== */
+let filt=0,deck=[],pos=0;
+$('cardFilter').innerHTML=`<button class="chip" data-u="0">Alle</button>`+Object.entries(U).map(([n,t])=>`<button class="chip" data-u="${n}">${n} ${t}</button>`).join('');
+$('cardFilter').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setFilter(+b.dataset.u)});
+function setFilter(u){filt=u;[...$('cardFilter').children].forEach(c=>c.classList.toggle('on',+c.dataset.u===u));build();}
+function build(keep){
+  const only=$('cOnlyNo').checked;
+  deck=CARDS.filter(c=>(!filt||c.u===filt)&&(!only||S.known[c.id]!==1));
+  if(!keep)pos=0;pos=Math.min(pos,Math.max(0,deck.length-1));show();
+}
+function show(){
+  const fc=$('fc');fc.classList.remove('flip');
+  const n=deck.length;
+  const all=CARDS.filter(c=>!filt||c.u===filt),k=all.filter(c=>S.known[c.id]===1).length;
+  $('cKnown').textContent=k;$('cKnownOf').textContent=`von ${all.length} Karten`;
+  if(!n){$('fTag').textContent='';$('fQ').innerHTML='🎉 Keine Karten übrig! Du kannst alle Karten in diesem Stapel.';$('bA').innerHTML='Schalte „Nur Karten, die ich noch nicht kann“ aus oder setze den Stapel zurück.';$('bTag').textContent='';$('cPos').textContent='0 / 0';return}
+  const c=deck[pos],rev=$('cBackFirst').checked;
+  const st=S.known[c.id]===1?' · ✓ gewusst':S.known[c.id]===0?' · ✗ nochmal':'';
+  $('fTag').textContent=`Einheit ${c.u} · ${U[c.u]}${st}`;$('bTag').textContent=`Einheit ${c.u} · ${rev?'Frage':'Antwort'}`;
+  if(rev){$('fQ').innerHTML=`<span style="font-size:.75em;font-weight:600;display:block">${c.b}</span>`;$('bA').innerHTML=c.f}else{$('fQ').innerHTML=c.f;$('bA').innerHTML=c.b}
+  $('cPos').textContent=`${pos+1} / ${n}`;
+}
+const flip=()=>$('fc').classList.toggle('flip');
+const go=d=>{if(!deck.length)return;pos=(pos+d+deck.length)%deck.length;show()};
+function rate(v){
+  if(!deck.length)return;const c=deck[pos];S.known[c.id]=v;save();units();
+  if($('cOnlyNo').checked&&v===1){deck.splice(pos,1);if(pos>=deck.length)pos=0;show()}
+  else if(v===0){const [x]=deck.splice(pos,1);const at=Math.min(deck.length,pos+3+Math.floor(Math.random()*3));deck.splice(at,0,x);if(pos>=deck.length)pos=0;show()}
+  else go(1);
+}
+$('fc').onclick=flip;$('cFlip').onclick=flip;$('cPrev').onclick=()=>go(-1);$('cNext').onclick=()=>go(1);
+$('cOk').onclick=()=>rate(1);$('cNo').onclick=()=>rate(0);
+$('cOnlyNo').onchange=()=>build();$('cBackFirst').onchange=show;
+$('cShuffle').onclick=()=>{for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}pos=0;show()};
+$('cReset').onclick=()=>{CARDS.filter(c=>!filt||c.u===filt).forEach(c=>delete S.known[c.id]);save();units();build()};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select'))return;
+  const r=$('karten').getBoundingClientRect();if(r.top>innerHeight*.6||r.bottom<innerHeight*.3)return;
+  if(e.key===' '){e.preventDefault();flip()}else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);
+  else if(e.key==='j'||e.key==='J')rate(1);else if(e.key==='n'||e.key==='N')rate(0);
+});
+
+/* ===== Fragen pro Thema ===== */
+let qf=1;
+$('qFilter').innerHTML=Object.entries(U).map(([n,t])=>`<button class="chip" data-u="${n}">${n} ${t}</button>`).join('');
+$('qFilter').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){qf=+b.dataset.u;renderQ()}});
+function renderQ(){
+  [...$('qFilter').children].forEach(c=>c.classList.toggle('on',+c.dataset.u===qf));
+  const qs=QUEST.filter(q=>q.u===qf);
+  $('qList').innerHTML=qs.map((d,k)=>{const m=d.a.length>1;return `<div class="quiz" data-id="${d.id}"><div class="qh">Frage ${k+1}${m?' · mehrere Antworten richtig':''}</div><div class="qq">${d.q}</div><div class="opts">${d.o.map((o,i)=>`<label><input type="${m?'checkbox':'radio'}" name="${d.id}" value="${i}"><span>${o}</span></label>`).join('')}</div><div class="ctl" style="margin-top:0"><button class="btn" data-act="check">Prüfen</button></div><div class="fb"></div></div>`}).join('');
+  $('qScore').textContent='';
+}
+function checkQ(el,silent){
+  const d=QUEST.find(q=>q.id===el.dataset.id),ls=[...el.querySelectorAll('label')],fb=el.querySelector('.fb');
+  ls.forEach(l=>l.classList.remove('r','w','m'));el.classList.remove('right','wrong');
+  const ch=ls.map((l,i)=>l.querySelector('input').checked?i:-1).filter(i=>i>=0);
+  if(!ch.length){if(!silent){fb.className='fb show nope';fb.innerHTML='<b>Kreuz erst etwas an.</b>'}return null}
+  ls.forEach((l,i)=>{const c=d.a.includes(i),s=ch.includes(i);if(s&&c)l.classList.add('r');else if(s)l.classList.add('w');else if(c)l.classList.add('m')});
+  const ok=ch.length===d.a.length&&ch.every(i=>d.a.includes(i));
+  el.classList.add(ok?'right':'wrong');fb.className='fb show '+(ok?'good':'nope');
+  fb.innerHTML=`<b>${ok?'Richtig!':'Leider falsch.'}</b>${ok?'':' Grün gestrichelt = hättest du ankreuzen müssen.'}<p>${d.e}</p>`;
+  return ok;
+}
+$('qList').addEventListener('click',e=>{if(e.target.dataset.act==='check')checkQ(e.target.closest('.quiz'))});
+$('qCheckAll').onclick=()=>{let r=0,n=0,o=0;document.querySelectorAll('#qList .quiz').forEach(el=>{n++;const v=checkQ(el,true);if(v===true)r++;if(v===null)o++});$('qScore').textContent=`${r} von ${n} richtig`+(o?` (${o} noch nicht beantwortet)`:'')+(r===n?' – perfekt!':'')};
+$('qResetAll').onclick=renderQ;
+
+/* ===== Prüfungsmodus ===== */
+const rnd=a=>a[Math.floor(Math.random()*a.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const de=n=>(Math.round(n*1000)/1000).toLocaleString('de-DE');
+const bin=(n,w=8)=>n.toString(2).padStart(w,'0');
+const ip2s=x=>[x>>>24,(x>>>16)&255,(x>>>8)&255,x&255].join('.');
+const maskOf=p=>p===0?0:((0xFFFFFFFF<<(32-p))>>>0);
+const CALC={
+ 1:[()=>{const n=ri(1,255);return Math.random()<.5?{q:`Wie lautet ${n} als 8-stellige Dualzahl?`,a:bin(n),w:[bin(n^1),bin(n^2),bin(n^16),bin((n<<1)&255),bin(n^128)],e:`${n} = ${[128,64,32,16,8,4,2,1].filter(v=>n&v).join(' + ')} → ${bin(n)}`}:{q:`Welche Dezimalzahl ist ${bin(n)}?`,a:String(n),w:[String(n^1),String(n^4),String(n^32),String(n+8),String(n^128)],e:`${[128,64,32,16,8,4,2,1].filter(v=>n&v).join(' + ')} = ${n}`}},
+    ()=>{const z=ri(5,40),b=Math.ceil(Math.log2(z));return{q:`Wie viele Bit braucht man mindestens, um ${z} verschiedene Zeichen darzustellen?`,a:String(b),w:[String(b-1),String(b+1),String(z),String(b+2)],e:`2^${b} = ${2**b} ≥ ${z}, aber 2^${b-1} = ${2**(b-1)} reicht nicht.`}}],
+ 2:[()=>{const r=rnd([16,40,50,100,250,500,1000]);return{q:`Ein Anschluss hat ${de(r)} Mbit/s. Wie viel MB/s sind das höchstens?`,a:de(r/8)+' MB/s',w:[de(r*8)+' MB/s',de(r/10)+' MB/s',de(r)+' MB/s',de(r/4)+' MB/s'],e:`${de(r)} ÷ 8 = ${de(r/8)} MB/s`}},
+    ()=>{const g=rnd([1,2,4,5,10,20,40]),r=rnd([50,100,200,250,400,500]),t=g*8000/r,m=Math.floor(t/60),s=Math.round(t%60);return{q:`Eine Datei hat ${g} GB, der Anschluss ${r} Mbit/s. Wie lange dauert der Download mindestens?`,a:`${de(t)} s`,w:[`${de(t/8)} s`,`${de(g*1000/r)} s`,`${de(t*8)} s`,`${de(t*1.024)} s`],e:`${g} GB · 8 = ${de(g*8000)} Mbit; ${de(g*8000)} ÷ ${r} = ${de(t)} s${t>=60?` = ${m} min ${s} s`:''}`}},
+    ()=>{const bd=rnd([500,1000,2000,2400,4000]),st=rnd([2,4,8,16]),b=Math.log2(st);return{q:`${de(bd)} Baud und ${st} Spannungsstufen. Wie hoch ist die Bitrate?`,a:de(bd*b)+' bit/s',w:[de(bd*st)+' bit/s',de(bd)+' bit/s',de(bd*(b+1))+' bit/s',de(bd/b)+' bit/s'],e:`${st} Stufen = ${b} Bit pro Symbol → ${de(bd)} · ${b} = ${de(bd*b)} bit/s`}},
+    ()=>{const bd=rnd([1000,2000,3000]),b=rnd([2,3,4]);return{q:`Eine Leitung hat ${de(bd)} Baud und ${de(bd*b)} bit/s. Wie viele Stufen braucht man mindestens?`,a:String(2**b),w:[String(b),String(2**(b+1)),String(b*2+1),String(2**(b-1))],e:`${de(bd*b)} ÷ ${de(bd)} = ${b} Bit pro Symbol → 2^${b} = ${2**b} Stufen`}}],
+ 3:[()=>{const n=ri(4,12),k=n*(n-1)/2;return{q:`Wie viele Kabel braucht ein vollvermaschtes Netz mit ${n} Geräten?`,a:String(k),w:[String(n*(n-1)),String(n),String(k+n),String(n*n)],e:`${n} · ${n-1} ÷ 2 = ${k}`}}],
+ 5:[()=>{const f=ri(60,95),p=ri(1,5),a=ri(1,10),tot=f+p+a,ok1=f<=90,ok2=tot<=100;const ans=ok1&&ok2?'Ja, beide Grenzen eingehalten':!ok1&&!ok2?'Nein, beide Grenzen überschritten':!ok1?'Nein, fest verlegt länger als 90 m':'Nein, ganze Strecke länger als 100 m';return{q:`Tertiärbereich: fest verlegt ${f} m, Patchkabel ${p} m, Anschlusskabel ${a} m. Ist alles in Ordnung?`,a:ans,w:['Ja, beide Grenzen eingehalten','Nein, fest verlegt länger als 90 m','Nein, ganze Strecke länger als 100 m','Nein, beide Grenzen überschritten'],e:`Fest: ${f} m ${ok1?'≤':'>'} 90 m. Gesamt: ${f} + ${p} + ${a} = ${tot} m ${ok2?'≤':'>'} 100 m.`}}],
+ 6:[()=>{const d=rnd([10,20,100,500,1000,1460]),r=d+58;return{q:`${de(d)} Byte Daten (TCP + IPv4 + Ethernet): Wie groß ist der Rahmen?`,a:de(r)+' Byte',w:[de(d+40)+' Byte',de(d+38)+' Byte',de(d+18)+' Byte',de(d+20)+' Byte'],e:`${de(d)} + 20 + 20 + 18 = ${de(r)} Byte; Anteil Zusatz ≈ ${de(Math.round(58/r*1000)/10)} %`}},
+    ()=>{const s=rnd([0,100,1000,5000]),n=rnd([100,200,500]),k=ri(1,3);return{q:`Erstes Byte hat Nummer ${de(s)}, je ${n} Byte pro Segment. Sequenznummer von Segment ${k}?`,a:de(s+(k-1)*n),w:[de(s+k*n),de(s+(k-1)*n+1),de(s+k*n-1),String(k)],e:`${de(s)} + ${k-1} · ${n} = ${de(s+(k-1)*n)}`}}],
+ 7:[()=>{const p=ri(8,30),m=maskOf(p);return Math.random()<.5?{q:`Welche Subnetzmaske gehört zu /${p}?`,a:ip2s(m),w:[ip2s(maskOf(p+1)),ip2s(maskOf(p-1)),ip2s(maskOf(Math.min(32,p+8))),ip2s(maskOf(Math.max(0,p-8)))],e:`/${p} = ${p} Einsen → ${ip2s(m)}`}:{q:`Welches Präfix gehört zu ${ip2s(m)}?`,a:'/'+p,w:['/'+(p+1),'/'+(p-1),'/'+(p+2),'/'+(p-2)],e:`Einsen zählen: ${p} → /${p}`}},
+    ()=>{const p=ri(20,30),ip=((rnd([192,10,172])<<24)|(ri(0,255)<<16)|(ri(0,255)<<8)|ri(1,254))>>>0,m=maskOf(p),net=(ip&m)>>>0,bc=(net|(~m>>>0))>>>0,blk=2**(32-p),h=blk-2,t=ri(0,3);
+      const base=`${ip2s(ip)}/${p}`;
+      if(t===0)return{q:`Netzadresse von ${base}?`,a:ip2s(net),w:[ip2s((net+blk)>>>0),ip2s((net-blk)>>>0),ip2s(bc),ip2s(ip),ip2s((net+1)>>>0)],e:`Hostbits: ${32-p}. Block ${blk}. ${ip2s(ip)} UND ${ip2s(m)} = ${ip2s(net)}`};
+      if(t===1)return{q:`Broadcast-Adresse von ${base}?`,a:ip2s(bc),w:[ip2s(net),ip2s((bc-1)>>>0),ip2s((bc+blk)>>>0),ip2s((bc-blk)>>>0)],e:`Netz ${ip2s(net)}, alle ${32-p} Hostbits auf 1 → ${ip2s(bc)}`};
+      if(t===2)return{q:`Wie viele nutzbare Host-Adressen hat ein /${p}-Netz?`,a:de(h),w:[de(blk),de(blk-1),de(h/2),de(blk*2-2)],e:`32 − ${p} = ${32-p} Hostbits → 2^${32-p} − 2 = ${de(h)}`};
+      return{q:`Nutzbarer Bereich von ${base}?`,a:`${ip2s((net+1)>>>0)} – ${ip2s((bc-1)>>>0)}`,w:[`${ip2s(net)} – ${ip2s(bc)}`,`${ip2s((net+1)>>>0)} – ${ip2s(bc)}`,`${ip2s(net)} – ${ip2s((bc-1)>>>0)}`],e:`Netz ${ip2s(net)}, Broadcast ${ip2s(bc)} → dazwischen nutzbar.`}},
+    ()=>{const p=rnd([24,25,26,27,28]),m=maskOf(p),a=((192<<24)|(168<<16)|(ri(0,50)<<8)|ri(1,254))>>>0,same=Math.random()<.5,blk=2**(32-p);let b;
+      if(same){const net=(a&m)>>>0;b=(net+ri(1,blk-2))>>>0}else{b=((a&m)+blk*rnd([1,-1])+ri(1,blk-2))>>>0}
+      const s=((a&m)>>>0)===((b&m)>>>0);return{q:`Liegen ${ip2s(a)} und ${ip2s(b)} mit Maske ${ip2s(m)} im selben Netz?`,a:s?'ja, direkt zustellen':'nein, über das Default-Gateway',w:[s?'nein, über das Default-Gateway':'ja, direkt zustellen'],two:1,e:`Netzadressen: ${ip2s((a&m)>>>0)} und ${ip2s((b&m)>>>0)} → ${s?'gleich':'verschieden'}.`}},
+    ()=>{const c=rnd([[10,ri(0,255)],[172,ri(10,40)],[192,168],[192,ri(0,255)],[ri(11,223),ri(0,255)]]),x=`${c[0]}.${c[1]}.${ri(0,255)}.${ri(1,254)}`;const pr=c[0]===10||(c[0]===172&&c[1]>=16&&c[1]<=31)||(c[0]===192&&c[1]===168);
+      return{q:`Ist ${x} eine private oder öffentliche Adresse?`,a:pr?'privat':'öffentlich',w:[pr?'öffentlich':'privat'],two:1,e:'Privat: 10.0.0.0/8, 172.16.0.0–172.31.255.255, 192.168.0.0/16.'}}]
+};
+let cats=Object.keys(U).map(Number);
+$('tCats').innerHTML=Object.entries(U).map(([n,t])=>`<button class="chip on" data-u="${n}">${n} ${t}</button>`).join('');
+$('tCats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const u=+b.dataset.u;if(cats.includes(u)){if(cats.length>1)cats=cats.filter(x=>x!==u)}else cats.push(u);[...$('tCats').children].forEach(c=>c.classList.toggle('on',cats.includes(+c.dataset.u)));next()});
+let cur=null,answered=false,last='';
+function pickU(){const w=cats.map(u=>1+(S.tr.miss[u]||0));let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<cats.length;i++){r-=w[i];if(r<=0)return cats[i]}return cats[0]}
+function next(){
+  let g,u,t=0;
+  do{u=pickU();t++;
+    if($('tCalc').checked&&CALC[u]&&Math.random()<.45){g=rnd(CALC[u])();}
+    else{const pool=QUEST.filter(q=>q.u===u&&q.a.length===1);const d=rnd(pool);g={q:d.q,a:d.o[d.a[0]],w:d.o.filter((_,i)=>i!==d.a[0]),e:d.e,keep:d.o.length===2}}
+  }while(g.q===last&&t<10);last=g.q;
+  const w=shuf([...new Set(g.w)].filter(x=>x!==g.a)).slice(0,3);
+  cur={u,a:g.a,e:g.e,o:(g.two||g.keep)?[g.a,...w].sort():shuf([g.a,...w])};answered=false;
+  $('tTopic').textContent=`Einheit ${u} · ${U[u]}`;$('tQ').textContent=g.q;
+  $('tOpts').innerHTML=cur.o.map((o,i)=>`<button data-i="${i}"><kbd>${i+1}</kbd><span></span></button>`).join('');
+  [...$('tOpts').children].forEach((b,i)=>b.querySelector('span').textContent=cur.o[i]);
+  $('tFb').className='fb';$('tNext').textContent='Überspringen';
+}
+function answer(i){
+  if(answered||cur.o[i]===undefined)return;answered=true;const ok=cur.o[i]===cur.a;
+  [...$('tOpts').children].forEach((b,j)=>{b.disabled=true;if(cur.o[j]===cur.a)b.classList.add('r');else if(j===i)b.classList.add('w')});
+  const T=S.tr;if(ok){T.ok++;T.streak++;T.miss[cur.u]=Math.max(0,(T.miss[cur.u]||0)-1)}else{T.bad++;T.streak=0;T.miss[cur.u]=(T.miss[cur.u]||0)+1}save();stats();
+  const fb=$('tFb');fb.className='fb show '+(ok?'good':'nope');fb.innerHTML=`<b>${ok?'Richtig!':'Falsch.'}</b>${ok?'':' Richtig: <b class="ans"></b>'}<p></p>`;
+  if(!ok)fb.querySelector('.ans').textContent=cur.a;fb.querySelector('p').textContent=cur.e;
+  $('tNext').textContent='Weiter';$('tNext').focus();
+}
+function stats(){const T=S.tr;$('sOk').textContent=T.ok;$('sBad').textContent=T.bad;$('sStreak').textContent=T.streak;$('sRate').textContent=T.ok+T.bad?Math.round(T.ok/(T.ok+T.bad)*100)+' %':'–'}
+$('tOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.i)});
+$('tNext').onclick=next;$('tCalc').onchange=next;
+$('tReset').onclick=()=>{S.tr={ok:0,bad:0,streak:0,miss:{}};save();stats()};
+document.addEventListener('keydown',e=>{const r=$('pruefung').getBoundingClientRect();if(r.top>innerHeight*.6||r.bottom<innerHeight*.3)return;if(e.target.matches('input,textarea,select'))return;
+ if(/^[1-4]$/.test(e.key))answer(+e.key-1);else if(e.key==='Enter'&&answered&&e.target!==$('tNext')){e.preventDefault();next()}});
+
+units();setFilter(0);renderQ();stats();next();
+}
+</script>
+</body>
+</html>
