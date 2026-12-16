@@ -331,6 +331,10 @@ internal sealed class StartMenuWindow : GlassWindow
 
     // ---------------- Oeffnen / Schliessen ----------------
 
+    /// Hoehe an den freien Platz anpassen (kleine Bildschirme).
+    public void FitHeight(double available) =>
+        SetSurfaceSize(SurfaceWidth, Math.Clamp(available, 360, PanelH));
+
     public void ShowAt(double left, double top)
     {
         _search.Text = "";

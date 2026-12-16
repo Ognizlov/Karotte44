@@ -283,6 +283,8 @@ internal sealed class ShellUi : IDisposable
             }
             if ((DateTime.Now - _start.LastHidden).TotalMilliseconds < 300) return;
             _cc?.Hide();
+            double bottomSpace = _dock != null && _dock.IsVisible ? SystemParameters.PrimaryScreenHeight - _dock.SurfaceTop + 14 : 40;
+            _start.FitHeight(SystemParameters.PrimaryScreenHeight - bottomSpace - 30);
             double w = _start.SurfaceWidth, h = _start.SurfaceHeight;
             double left = (SystemParameters.PrimaryScreenWidth - w) / 2;
             double top = _dock != null && _dock.IsVisible
