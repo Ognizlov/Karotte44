@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schichtenmodelle einfach erklärt</title>
-<meta name="claude:search" content="Eine Lernseite, die das OSI-Modell und das TCP/IP-Modell Schritt für Schritt und sehr einfach erklärt. Man klickt sich durch die sieben Schichten, sieht die Datenkapselung als Animation, löst kurze Ankreuzaufgaben mit sofortiger Prüfung und übt in einem endlosen Abfrage-Trainer. Gestaltet wie eine Landkarte mit Legende, in Meerblau, Papierweiß und Magenta.">
+<meta name="claude:search" content="Eine sehr einfache Lernseite zu Schichtenmodellen in Netzwerken: OSI-Modell, TCP/IP-Modell, Dienst und Protokoll, Kapselung mit Kopfdaten, der Weg durch Switch und Router, TCP und UDP, Sequenznummern. Man klickt sich Schritt für Schritt durch Erklärungen mit Alltagsbeispielen, Animationen und Rechnern, löst kurze Ankreuzaufgaben mit sofortiger Prüfung und übt in einem endlosen Abfrage-Trainer. Gestaltet wie eine Landkarte mit Legende, in Meerblau, Papierweiß und Magenta.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -19,92 +19,148 @@ body{margin:0;background:var(--land);color:var(--ink);font:17px/1.6 Overpass,sys
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 h1,h2,h3{font-weight:800;line-height:1.08;margin:0 0 .4em}
-h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:21px;line-height:1.2}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:21px;line-height:1.2;margin-top:1.2em}
 p{margin:0 0 1em;max-width:68ch}
+ul,ol{max-width:68ch}
 a{color:var(--mag)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 section{padding:56px 0;border-top:1px solid var(--line)}
 section.sea{background:var(--sea);border:0}
 .scroll{overflow-x:auto}
+.kicker{font-weight:800;color:var(--brown);font-size:15px;margin-bottom:6px}
 nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--land)}
-nav .wrap{display:flex;gap:4px;white-space:nowrap;overflow-x:auto;padding-block:6px}
-nav a{flex:none;color:inherit;text-decoration:none;padding:8px 12px;border-radius:6px;font-weight:600;font-size:15px}
+nav .wrap{display:flex;gap:2px;white-space:nowrap;overflow-x:auto;padding-block:6px;align-items:center}
+nav a{flex:none;color:inherit;text-decoration:none;padding:8px 10px;border-radius:6px;font-weight:600;font-size:15px}
 nav a:hover,nav a:focus-visible{background:var(--mag);color:#fff}
+nav .pg{flex:none;margin-left:auto;padding-left:12px;font-size:14px;font-weight:800;color:var(--sea)}
 @media(max-width:900px){nav{position:static}}
 
-/* Hero */
 .hero{background:var(--sea);padding:40px 0 48px}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:center}
 @media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
 .lead{font-size:19px}
 .legend{background:var(--land);border:2px solid var(--ink);border-radius:10px;padding:16px 18px;margin-top:18px}
 .legend b{color:var(--brown)}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--mag);width:0;transition:width .4s}
+
 .map{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px}
-.map .head{font-weight:800;font-size:15px;color:var(--ink)}
+.map .head{font-weight:800;font-size:15px}
 .col{display:grid;grid-template-rows:repeat(7,minmax(46px,auto));gap:6px}
-.lay{display:flex;align-items:center;gap:10px;border:2px solid #13242e;border-radius:8px;padding:6px 10px;color:#13242e;font-weight:600;cursor:pointer;text-align:left;font:inherit;font-weight:600;font-size:16px;line-height:1.2;transition:transform .15s}
+.lay{display:flex;align-items:center;gap:10px;border:2px solid #13242e;border-radius:8px;padding:6px 10px;color:#13242e;cursor:pointer;text-align:left;font:inherit;font-weight:600;font-size:16px;line-height:1.2;transition:transform .15s}
 .lay:hover{transform:translateX(4px)}
-.lay:focus-visible,button:focus-visible,input:focus-visible+span,label:focus-within{outline:3px solid var(--mag);outline-offset:2px}
 .lay.on{box-shadow:0 0 0 4px var(--mag)}
 .lay .num{flex:none;width:30px;height:30px;border-radius:50%;background:#13242e;color:#fbfbf2;display:grid;place-items:center;font-weight:800}
 .lay small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.lay>span:last-child{hyphens:auto;overflow-wrap:anywhere}
+@media(max-width:600px){.map{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.lay{font-size:14px;padding:6px 8px;gap:8px}.lay .num{width:26px;height:26px}.lay small{display:none}.tcp{font-size:14px;overflow-wrap:anywhere}.e2e .c,.route .c{font-size:11px;overflow-wrap:anywhere;hyphens:auto}}
 .tcp{display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed #13242e;border-radius:8px;color:#13242e;font-weight:800;padding:6px;line-height:1.2}
-.info{grid-column:1/-1;background:var(--land);border:2px solid var(--ink);border-radius:10px;padding:14px 16px;min-height:150px}
-.info h3{margin-bottom:.2em}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:.4em 0}
-.tag{background:var(--sea);border-radius:20px;padding:2px 10px;font-size:14px;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--mag);outline-offset:2px}
 
-/* Steps */
-.steps{display:grid;gap:14px;counter-reset:s;padding:0;list-style:none;margin:0 0 1.4em}
-.steps li{position:relative;padding-left:54px}
-.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:38px;height:38px;border-radius:50%;background:var(--brown);color:#fff;font-weight:800;display:grid;place-items:center}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.box>h3:first-child{margin-top:0}
 .tip{border-left:6px solid var(--mag);background:var(--panel);padding:14px 18px;border-radius:0 10px 10px 0;margin:1.2em 0;max-width:72ch}
-.tip b{color:var(--mag)}
-.big{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.25;margin:.3em 0}
+.tip b:first-child{color:var(--mag)}
+.big{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.25;margin:.3em 0 .6em;max-width:30ch}
 .big span{color:var(--mag)}
+.steps{display:grid;gap:14px;counter-reset:s;padding:0;list-style:none;margin:0 0 1.4em}
+.steps li{position:relative;padding-left:54px;min-height:38px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:38px;height:38px;border-radius:50%;background:var(--brown);color:#fff;font-weight:800;display:grid;place-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:1em 0}
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:10px;padding:14px 16px}
+.card b{display:block;font-size:18px;margin-bottom:4px}
+.good-c{border-color:var(--ok)}.bad-c{border-color:var(--bad)}
 
-/* Post analogy */
-.post{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:8px;align-items:stretch}
-.post .side{display:grid;gap:6px}
-.post .cell{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:15px;line-height:1.35}
-.post .cell b{display:block}
-.post .mid{display:grid;gap:6px}
-.post .mid div{display:grid;place-items:center;color:var(--brown);font-weight:800;border-top:2px dashed var(--brown);height:100%}
-.post .mid div:last-child{border-top:3px solid var(--brown)}
+/* Dienst/Protokoll diagram */
+.dp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;max-width:720px}
+.dp .s{border:2px solid #13242e;border-radius:8px;padding:10px;text-align:center;font-weight:800;color:#13242e}
+.dp .h{text-align:center;color:var(--mag);font-weight:800;font-size:14px;border-bottom:3px dashed var(--mag);padding-bottom:2px}
+.dp .v{text-align:center;color:var(--brown);font-weight:800;font-size:14px}
+.dp .t{text-align:center;font-weight:800}
+.dp .s,.dp .h{overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:600px){.dp .s{font-size:13px;padding:8px 4px}.dp .h,.dp .v{font-size:12px}}
 
-/* Layer details */
-.layers{display:grid;gap:14px}
-.ld{display:grid;grid-template-columns:120px minmax(0,1fr);border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--panel)}
-.ld .side{color:#13242e;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:800}
-.ld .side .n{font-size:44px;line-height:1}
-.ld .body{padding:16px 20px}
-.ld .body p{margin-bottom:.6em}
-.ld dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:.4em 0 0;font-size:15px}
-.ld dt{font-weight:800;color:var(--brown)}.ld dd{margin:0}
-@media(max-width:600px){.ld{grid-template-columns:minmax(0,1fr)}.ld .side{flex-direction:row;gap:12px;justify-content:flex-start}.ld .side .n{font-size:32px}}
+/* OSI stepper */
+.osi{background:var(--panel);border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.osi .tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-bottom:2px solid var(--ink);background:var(--land)}
+.osi .tabs button{font:inherit;font-weight:800;min-width:44px;min-height:44px;border:2px solid #13242e;border-radius:8px;color:#13242e;cursor:pointer}
+.osi .tabs button.on{box-shadow:0 0 0 3px var(--mag)}
+.osi .body{display:grid;grid-template-columns:150px minmax(0,1fr)}
+.osi .side{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#13242e;font-weight:800;text-align:center;padding:14px}
+.osi .side .n{font-size:64px;line-height:1}
+.osi .txt{padding:18px 22px}
+.osi .txt h3{margin-top:0}
+.osi dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:.6em 0 0;font-size:16px}
+.osi dt{font-weight:800;color:var(--brown)}.osi dd{margin:0}
+.osi .nav{display:flex;gap:10px;padding:0 22px 18px;flex-wrap:wrap}
+@media(max-width:600px){.osi .body{grid-template-columns:minmax(0,1fr)}.osi .side{flex-direction:row;gap:12px;justify-content:flex-start}.osi .side .n{font-size:40px}}
+
+/* Teilstrecke */
+.e2e{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:820px;margin:1em 0}
+.e2e .dev{text-align:center;font-weight:800;font-size:15px}
+.e2e .c{border:2px solid #13242e;border-radius:6px;text-align:center;font-size:13px;font-weight:600;color:#13242e;padding:4px 2px;min-height:30px;display:grid;place-items:center}
+.e2e .c.off{background:transparent;border-style:dotted;border-color:var(--line);color:var(--soft)}
+
+/* Zuordnung */
+.zu{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin:1em 0}
+.zu .it{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 12px}
+.zu .it.right{border-color:var(--ok);background:var(--okbg)}.zu .it.wrong{border-color:var(--bad);background:var(--badbg)}
+.zu .top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.zu .term{font-weight:800}
+.zu select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:2px solid var(--ink);background:var(--land);color:var(--ink);padding:4px 8px}
+.zu .ex{font-size:15px;margin-top:6px;display:none}.zu .ex.show{display:block}
 
 /* Encapsulation */
 .enc{background:var(--panel);border:2px solid var(--ink);border-radius:12px;padding:18px}
-.pkt{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0;min-height:64px;align-items:stretch}
-.pkt div{border:2px solid #13242e;border-radius:6px;padding:10px 12px;color:#13242e;font-weight:800;font-size:15px;display:grid;place-items:center;animation:pop .35s}
+.pkt{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0;min-height:70px;align-items:stretch}
+.pkt div{border:2px solid #13242e;border-radius:6px;padding:8px 12px;color:#13242e;font-weight:800;font-size:15px;display:grid;place-items:center;text-align:center;line-height:1.2;animation:pop .35s}
+.pkt div small{display:block;font-weight:600;font-size:13px}
 .pkt .bits{font-family:ui-monospace,monospace;letter-spacing:2px;background:#c9cdf0;overflow-wrap:anywhere;flex:1}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
-.encnav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.enctxt{font-size:16px;min-height:3.2em}
+.rownav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.enctxt{min-height:3.2em}
 .prog{display:flex;gap:4px;margin-top:10px}.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}.prog i.on{background:var(--mag)}
 
-/* Buttons */
+/* Overhead calc */
+.calc{background:var(--panel);border:2px solid var(--ink);border-radius:12px;padding:18px}
+.calc label{font-weight:800}
+.calc input[type=number]{font:inherit;font-size:18px;width:140px;min-height:44px;padding:4px 10px;border:2px solid var(--ink);border-radius:8px;background:var(--land);color:var(--ink)}
+.stack-bar{display:flex;height:44px;border:2px solid #13242e;border-radius:8px;overflow:hidden;margin:12px 0}
+.stack-bar div{display:grid;place-items:center;color:#13242e;font-weight:800;font-size:13px;overflow:hidden;white-space:nowrap;transition:flex-grow .3s}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.res div{background:var(--land);border:1px solid var(--line);border-radius:8px;padding:10px}
+.res b{display:block;font-size:26px;line-height:1.1}
+.res span{font-size:14px;color:var(--soft)}
+
+/* Route */
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.route .dev{text-align:center;font-weight:800}
+.route .c{border:2px solid #13242e;border-radius:6px;text-align:center;font-size:14px;font-weight:600;color:#13242e;padding:8px 2px;opacity:.35;transition:opacity .25s,box-shadow .25s}
+.route .c.seen{opacity:1}
+.route .c.now{opacity:1;box-shadow:0 0 0 4px var(--mag)}
+.route .c.na{visibility:hidden}
+
+/* TCP vis */
+.hs{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;max-width:720px;margin:12px 0}
+.hs .who{font-weight:800;text-align:center;background:var(--ink);color:var(--land);border-radius:8px;padding:6px}
+.hs .arrow{position:relative;text-align:center;font-weight:800;font-size:15px;padding:6px 0;border-bottom:3px solid var(--mag);animation:pop .35s}
+.hs .arrow.l{border-color:var(--brown)}
+.hs .arrow::after{content:'▶';position:absolute;right:-6px;bottom:-12px;color:var(--mag)}
+.hs .arrow.l::after{content:'◀';right:auto;left:-6px;color:var(--brown)}
+.hs .arrow.lost{border-bottom-style:dashed;opacity:.6}
+.hs .arrow.lost::after{content:'✖';color:var(--bad)}
+
 button.btn{font:inherit;font-weight:800;font-size:16px;min-height:44px;padding:8px 18px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--land);cursor:pointer}
 button.btn.alt{background:transparent;color:var(--ink)}
 button.btn:disabled{opacity:.4;cursor:default}
 button.btn:hover:not(:disabled){background:var(--mag);border-color:var(--mag);color:#fff}
 
-/* Quiz */
 .quiz{background:var(--panel);border:2px solid var(--brown);border-radius:12px;padding:18px 20px;margin:24px 0;max-width:820px}
+.quiz.done{border-color:var(--ok)}
 .quiz .qh{font-size:14px;font-weight:800;color:var(--brown);margin-bottom:4px}
+.quiz.done .qh{color:var(--ok)}
 .quiz .qq{font-weight:800;font-size:19px;line-height:1.3;margin-bottom:10px}
 .opts{display:grid;gap:8px;margin-bottom:12px}
 .opts label{display:flex;gap:12px;align-items:center;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:8px;cursor:pointer;background:var(--land)}
@@ -119,7 +175,6 @@ button.btn:hover:not(:disabled){background:var(--mag);border-color:var(--mag);co
 .fb p{color:var(--ink);margin:.3em 0 0}
 .qbtns{display:flex;gap:10px;flex-wrap:wrap}
 
-/* Trainer */
 .trainer{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:820px){.trainer{grid-template-columns:minmax(0,1fr)}}
 .tq{background:var(--land);border:2px solid var(--ink);border-radius:14px;padding:22px}
@@ -144,185 +199,401 @@ th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-ali
 th{background:var(--ink);color:var(--land)}
 footer{background:var(--ink);color:var(--land);padding:28px 0;font-size:15px}
 footer p{margin:0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 8px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:800}.stack td:empty{display:none}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <nav aria-label="Abschnitte"><div class="wrap">
-<a href="#start">Start</a><a href="#warum">1. Warum Schichten?</a><a href="#post">2. Briefbeispiel</a><a href="#osi">3. OSI-Modell</a><a href="#merk">4. Merksatz</a><a href="#kapsel">5. Kapselung</a><a href="#tcpip">6. TCP/IP</a><a href="#geraete">7. Geräte</a><a href="#trainer">Endlos-Trainer</a>
+<a href="#start">Start</a><a href="#gold">1 Geschichte</a><a href="#warum">2 Warum Schichten</a><a href="#dienst">3 Dienst &amp; Protokoll</a><a href="#osi">4 OSI</a><a href="#zuordnen">5 Zuordnen</a><a href="#tcpip">6 TCP/IP</a><a href="#kapsel">7 Kapselung</a><a href="#weg">8 Switch &amp; Router</a><a href="#tcpudp">9 TCP &amp; UDP</a><a href="#tcpgenau">10 TCP genauer</a><a href="#spick">Spickzettel</a><a href="#trainer">Trainer</a>
+<span class="pg" id="navPg"></span>
 </div></nav>
 
 <header class="hero" id="start"><div class="wrap">
 <div>
-<h1>Schichtenmodelle – ganz von vorne erklärt</h1>
-<p class="lead">Wenn du eine Webseite aufrufst, wandern deine Daten durch mehrere „Stockwerke“. Jedes Stockwerk hat genau <b>eine</b> Aufgabe. Diese Stockwerke heißen <b>Schichten</b>.</p>
+<h1>Schichtenmodelle – so einfach, dass es jeder versteht</h1>
+<p class="lead">Wenn du eine Webseite öffnest, arbeiten in deinem Gerät viele kleine „Helfer“ übereinander, wie die Stockwerke eines Hochhauses. Jedes Stockwerk hat genau <b>einen</b> Job. Diese Stockwerke heißen <b>Schichten</b>.</p>
 <div class="legend">
-<b>So benutzt du die Seite</b>
-<ol style="margin:.4em 0 0;padding-left:1.2em">
-<li>Lies die Abschnitte 1 bis 7 der Reihe nach.</li>
-<li>Zwischendurch kommen kurze Ankreuzaufgaben. Klick auf <b>Prüfen</b>.</li>
-<li>Ganz unten wartet der <b>Endlos-Trainer</b>: Er fragt dich so lange ab, wie du willst.</li>
+<b>So lernst du hier</b>
+<ol style="margin:.4em 0 .6em;padding-left:1.2em">
+<li>Geh die Kapitel 1 bis 10 <b>der Reihe nach</b> durch. Nicht springen!</li>
+<li>Nach jedem Kapitel kommt ein <b>Kurz-Check</b>. Kreuz an und klick auf „Prüfen“.</li>
+<li>Am Ende: <b>Spickzettel</b> lesen und im <b>Endlos-Trainer</b> üben, bis alles sitzt.</li>
 </ol>
+<div style="font-weight:800" id="heroPg"></div>
+<div class="bar"><i id="heroBar"></i></div>
 </div>
 </div>
 <div>
-<div class="map" id="map">
+<div class="map">
 <div class="head">OSI-Modell (7 Schichten)</div><div class="head">TCP/IP-Modell (4)</div>
 <div class="col" id="osiCol"></div>
 <div class="col" id="tcpCol"></div>
-<div class="info" id="info" aria-live="polite"></div>
 </div>
+<p style="font-size:15px;margin:10px 0 0">Tipp: Klick auf ein Stockwerk, dann springst du direkt zu seiner Erklärung.</p>
 </div>
 </div></header>
 
-<section id="warum"><div class="wrap">
-<h2>1. Warum gibt es überhaupt Schichten?</h2>
+<!-- 1 -->
+<section id="gold"><div class="wrap">
+<div class="kicker">Kapitel 1</div>
+<h2>Die Geschichte: „Gold gefunden!“</h2>
 <div class="two">
 <div>
-<p>Stell dir vor, ein einziges riesiges Programm müsste alles auf einmal können: das Kabel ansteuern, Fehler erkennen, den Weg durchs Internet finden, verlorene Daten neu schicken und am Ende die Webseite anzeigen. Das wäre ein unübersichtliches Chaos.</p>
-<p>Deshalb teilt man die Arbeit auf. Genau wie in einer Firma: Einer schreibt den Brief, einer packt ihn ein, einer fährt ihn aus. Niemand muss die Arbeit der anderen verstehen.</p>
-<p class="big">Ein Schichtenmodell teilt die Kommunikation in <span>Stockwerke</span> auf. Jedes Stockwerk erledigt <span>eine</span> Aufgabe.</p>
-</div>
-<div class="box">
-<h3>Die 4 wichtigsten Regeln</h3>
+<p>Stell dir acht kleine Orte in der Wüste vor. Sie sind mit Leitungen verbunden. In <b>New Town</b> hat jemand Gold gefunden! Die Nachricht <b>„Gold gefunden“</b> soll ganz schnell nach <b>Silver Lake</b>.</p>
+<p>Aber es gibt drei Probleme:</p>
 <ol class="steps">
-<li><b>Jede Schicht hat eine feste Aufgabe.</b> Zum Beispiel: „Finde den Weg“ oder „Schick Bits übers Kabel“.</li>
-<li><b>Eine Schicht redet nur mit ihren direkten Nachbarn</b> – also mit der Schicht direkt darüber und direkt darunter.</li>
-<li><b>Gleiche Schichten verstehen sich.</b> Schicht 4 beim Sender „spricht“ mit Schicht 4 beim Empfänger. Die Regeln dafür heißen <b>Protokolle</b>.</li>
-<li><b>Schichten sind austauschbar.</b> Ob WLAN oder Kabel – den oberen Schichten ist das egal.</li>
+<li><b>Kein direkter Draht.</b> Zwischen New Town und Silver Lake gibt es keine eigene Leitung. Die Nachricht muss von Ort zu Ort <b>weitergereicht</b> werden.</li>
+<li><b>Fehler unterwegs.</b> Manchmal wird ein Buchstabe auf dem Weg <b>verfälscht</b>. Aus „Gold“ wird plötzlich „Gols“.</li>
+<li><b>Durcheinander.</b> Lange Nachrichten werden in <b>Teilen</b> verschickt. Die kommen nicht immer in der richtigen Reihenfolge an.</li>
 </ol>
 </div>
+<div class="box">
+<h3>Reicht es, einfach „Gold gefunden“ in die Leitung zu tippen?</h3>
+<p><b>Nein!</b> Die Nachricht braucht noch viele Extras, damit sie sicher ankommt:</p>
+<ul>
+<li>eine <b>Adresse</b>: Wohin soll sie? Von wem kommt sie?</li>
+<li>einen <b>Weg</b>: Über welche Orte geht es?</li>
+<li>eine <b>Prüfsumme</b>: Ist unterwegs etwas kaputtgegangen?</li>
+<li><b>Nummern</b> für die Teile: Was gehört wohin? Fehlt etwas?</li>
+<li>eine <b>gemeinsame Sprache</b>: Welcher Code gilt für die Buchstaben?</li>
+<li>und ganz unten: <b>Wie</b> kommt ein Bit überhaupt durch die Leitung? (Strom? Licht? Funk?)</li>
+</ul>
+<p>Das sind ganz <b>verschiedene Aufgaben</b>. Damit das nicht chaotisch wird, ordnet man sie in <b>Schichten</b>. Das lernst du jetzt.</p>
 </div>
-<div class="tip"><b>Merke:</b> Ein <b>Protokoll</b> ist einfach eine Abmachung, wie zwei Seiten miteinander reden. So wie „Guten Tag“ sagen, bevor man spricht.</div>
-<div class="quiz" data-q="q1"></div>
-<div class="quiz" data-q="q2"></div>
+</div>
+<div class="quiz" data-q="g1"></div>
 </div></section>
 
-<section id="post" class="sea"><div class="wrap">
-<h2>2. Das Briefbeispiel: Schichten im echten Leben</h2>
-<p>Ein Firmenchef in Berlin schickt einem Chef in Paris einen Brief. Schau, wie jede Person nur ihren eigenen Job macht – und wie der Brief beim Empfänger wieder <b>von unten nach oben</b> ausgepackt wird.</p>
-<div class="post" id="postGrid"></div>
-<div class="tip"><b>Das Wichtigste daran:</b> Der Sender geht <b>von oben nach unten</b> (einpacken). Der Empfänger geht <b>von unten nach oben</b> (auspacken). Genau so funktioniert es im Netzwerk.</div>
-<div class="quiz" data-q="q3"></div>
-</div></section>
-
-<section id="osi"><div class="wrap">
-<h2>3. Das OSI-Modell: alle 7 Schichten Schritt für Schritt</h2>
-<p><b>OSI</b> heißt <i>Open Systems Interconnection</i>. Es ist ein Referenzmodell der ISO: eine Art Bauplan, an dem man erklärt, wie Netzwerke funktionieren. Gezählt wird <b>von unten (1) nach oben (7)</b>. Schicht 1 ist das Kabel, Schicht 7 ist das Programm, das du benutzt.</p>
-<div class="tip"><b>Grob gesagt:</b> Schichten 1–4 sind die <b>transportorientierten</b> Schichten (Daten hinbringen). Schichten 5–7 sind die <b>anwendungsorientierten</b> Schichten (Daten für das Programm aufbereiten).</div>
-<div class="layers" id="layers"></div>
-<div class="quiz" data-q="q4"></div>
-<div class="quiz" data-q="q5"></div>
-<div class="quiz" data-q="q6"></div>
-</div></section>
-
-<section id="merk"><div class="wrap">
-<h2>4. Der Merksatz: so vergisst du die Reihenfolge nie</h2>
+<!-- 2 -->
+<section id="warum" class="sea"><div class="wrap">
+<div class="kicker">Kapitel 2</div>
+<h2>Warum Schichten?</h2>
 <div class="two">
 <div>
-<p>Von <b>oben (7) nach unten (1)</b>:</p>
-<p class="big"><span>A</span>lle <span>D</span>eutschen <span>S</span>tudenten <span>T</span>rinken <span>V</span>erschiedene <span>S</span>orten <span>B</span>ier</p>
-<p>Anwendung · Darstellung · Sitzung · Transport · Vermittlung · Sicherung · Bitübertragung</p>
+<p>Denk an eine <b>Pizzeria</b>. Einer nimmt die Bestellung an, einer backt, einer packt ein, einer fährt aus. Der Fahrer muss nicht wissen, wie man Pizza backt. Der Bäcker muss nicht wissen, wo du wohnst. <b>Jeder macht nur seinen Job.</b></p>
+<p>Genau so macht man es im Netzwerk: Die große Aufgabe „Kommunikation“ wird in <b>kleine Teilaufgaben</b> zerlegt. Die liegen <b>übereinander</b> wie Stockwerke. Jede Teilaufgabe ist eine <b>Schicht</b>.</p>
+<p class="big">Eine Schicht = <span>eine Teilaufgabe</span>. Alle Schichten übereinander = ein <span>Schichtenmodell</span>.</p>
+</div>
+<div>
+<div class="cards">
+<div class="card good-c"><b>👍 Vorteil 1: Austauschbar</b>Man kann eine Schicht austauschen, ohne die anderen zu ändern. Kabel raus, WLAN rein – dein Browser merkt nichts.</div>
+<div class="card good-c"><b>👍 Vorteil 2: Übersichtlich</b>Jede Schicht ist für sich klein und verständlich. Geht etwas kaputt, findet man schneller, <b>in welcher Schicht</b> der Fehler steckt.</div>
+<div class="card good-c"><b>👍 Vorteil 3: Normen</b>Für jede Schicht gibt es feste Regeln (Normen). Darum passen Geräte von verschiedenen Herstellern zusammen.</div>
+<div class="card bad-c"><b>👎 Nachteil</b>Jede Schicht klebt eigene <b>Zusatzdaten</b> an die Nachricht und braucht <b>Rechenzeit</b>. Mehr dazu in Kapitel 7.</div>
+</div>
+</div>
+</div>
+<div class="quiz" data-q="w1"></div>
+<div class="quiz" data-q="w2"></div>
+</div></section>
+
+<!-- 3 -->
+<section id="dienst"><div class="wrap">
+<div class="kicker">Kapitel 3</div>
+<h2>Zwei wichtige Wörter: Dienst und Protokoll</h2>
+<div class="two">
+<div>
+<h3 style="margin-top:0">Dienst = was eine Schicht <span style="color:var(--brown)">nach oben</span> anbietet</h3>
+<p>Jede Schicht hilft der Schicht <b>direkt über ihr</b>. Diese Hilfe heißt <b>Dienst</b>.</p>
+<p><b>Beispiel:</b> Die unterste Schicht bietet den Dienst „Ich bringe ein Bit zum Nachbargerät“. Die Schicht darüber benutzt diesen Dienst einfach. Sie muss gar nicht wissen, ob das Bit als Strom, Licht oder Funk unterwegs ist.</p>
+<p>Wie beim Paketdienst: Du gibst das Paket ab. <b>Wie</b> es transportiert wird (LKW, Flugzeug, Fahrrad), ist dir egal.</p>
+<h3>Protokoll = Regeln zwischen <span style="color:var(--mag)">gleichen</span> Schichten</h3>
+<p>Ein <b>Protokoll</b> ist eine genaue Abmachung: Welche Regeln gelten und wie sehen die Daten aus? An diese Regeln hält sich die <b>gleiche Schicht auf beiden Seiten</b>, also z. B. Schicht 4 beim Sender und Schicht 4 beim Empfänger.</p>
+<p>Wie beim Funkgerät: „Over“ heißt, ich bin fertig, jetzt du. Beide müssen diese Regel kennen, sonst klappt es nicht.</p>
 </div>
 <div class="box">
-<p>Auf Englisch, von <b>unten (1) nach oben (7)</b>:</p>
-<p class="big"><span>P</span>lease <span>D</span>o <span>N</span>ot <span>T</span>hrow <span>S</span>ausage <span>P</span>izza <span>A</span>way</p>
-<p>Physical · Data Link · Network · Transport · Session · Presentation · Application</p>
+<h3>So sieht das aus</h3>
+<div class="dp" id="dpGrid"></div>
+<p style="font-size:15px;margin-top:12px"><b style="color:var(--brown)">↕ braun</b> = Dienst (nach oben, innerhalb eines Geräts)<br><b style="color:var(--mag)">↔ magenta</b> = Protokoll (zwischen gleichen Schichten zweier Geräte)</p>
 </div>
 </div>
-<div class="quiz" data-q="q7"></div>
+<div class="tip"><b>Merke:</b> <b>Dienst</b> geht <b>senkrecht</b> (nach oben im selben Gerät). <b>Protokoll</b> geht <b>waagerecht</b> (gleiche Schicht, anderes Gerät).</div>
+<div class="quiz" data-q="d1"></div>
+<div class="quiz" data-q="d2"></div>
 </div></section>
 
-<section id="kapsel" class="sea"><div class="wrap">
-<h2>5. Kapselung: wie die Daten „eingepackt“ werden</h2>
+<!-- 4 -->
+<section id="osi" class="sea"><div class="wrap">
+<div class="kicker">Kapitel 4</div>
+<h2>Das OSI-Modell: 7 Stockwerke, eins nach dem anderen</h2>
+<p><b>OSI</b> heißt <i>Open Systems Interconnection</i>, auf Deutsch ungefähr „Verbindung offener Systeme“. Die Normungsorganisation <b>ISO</b> hat es ab <b>1977</b> entwickelt. Es ist ein <b>Referenzmodell</b>: Man benutzt es, um Geräte, Protokolle und Fehler <b>einzuordnen</b>, wie eine Landkarte.</p>
+<p>Wir fangen <b>unten</b> an, beim Kabel (Schicht 1), und gehen bis <b>oben</b> zum Programm (Schicht 7). Klick dich durch mit „Weiter“.</p>
+<div class="osi" id="osiBox">
+<div class="tabs" id="osiTabs"></div>
+<div class="body"><div class="side" id="osiSide"></div><div class="txt" id="osiTxt" aria-live="polite"></div></div>
+<div class="nav"><button class="btn alt" id="osiPrev">Eine Schicht runter</button><button class="btn" id="osiNext">Eine Schicht hoch</button></div>
+</div>
+
+<h3>Alle 7 Schichten auf einen Blick</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Nr.</th><th>Schicht</th><th>Aufgabe in einfachen Worten</th><th>Dateneinheit</th><th>Leitfrage</th></tr></thead>
+<tbody id="osiTable"></tbody></table></div>
+
+<h3>Der Merksatz</h3>
+<p>Von <b>unten (1) nach oben (7)</b>:</p>
+<p class="big"><span>B</span>ei <span>S</span>turm <span>v</span>erlieren <span>T</span>iere <span>s</span>elten <span>d</span>en <span>A</span>nschluss.</p>
+<p>Bitübertragung · Sicherung · Vermittlung · Transport · Sitzung · Darstellung · Anwendung</p>
+
+<h3>Wer arbeitet unterwegs mit? Teilstrecke und Ende-zu-Ende</h3>
+<p>Die Nachricht läuft vom Laptop über Geräte <b>unterwegs</b> (z. B. einen Router) zum Server.</p>
+<ul>
+<li><b>Schichten 1 bis 3</b> arbeiten auf <b>jeder Teilstrecke</b>, also auch in den Geräten unterwegs. Die müssen ja wissen, wie die Bits rüberkommen und wohin es weitergeht.</li>
+<li><b>Schichten 4 bis 7</b> arbeiten <b>Ende-zu-Ende</b>: Nur <b>Sender und Empfänger</b> haben damit zu tun. Die Geräte unterwegs schauen da gar nicht rein.</li>
+</ul>
+<div class="e2e" id="e2e"></div>
+<div class="tip"><b>Vergleich:</b> Bei einem Brief schauen die Postämter unterwegs nur auf den Umschlag (Adresse). Den Brief drin lesen nur du und der Empfänger. Der Umschlag = Schichten 1–3, der Brief = Schichten 4–7.</div>
+<div class="quiz" data-q="o1"></div>
+<div class="quiz" data-q="o2"></div>
+<div class="quiz" data-q="o3"></div>
+<div class="quiz" data-q="o4"></div>
+</div></section>
+
+<!-- 5 -->
+<section id="zuordnen"><div class="wrap">
+<div class="kicker">Kapitel 5</div>
+<h2>Übung: Was gehört wohin?</h2>
+<p>Viele Begriffe kennst du schon. Wähle zu jedem Begriff die richtige OSI-Schicht. Benutze dafür die <b>Leitfragen</b> aus der Tabelle. Dann auf „Alles prüfen“ klicken.</p>
+<div class="tip"><b>Trick:</b> Frag dich bei jedem Begriff: Geht es um das <b>Signal</b> (1)? Um das <b>nächste Gerät</b> und die MAC-Adresse (2)? Um den <b>Weg durch mehrere Netze</b> und die IP-Adresse (3)? Um <b>Vollständigkeit und Reihenfolge</b> (4)? Um ein <b>Programm</b> (7)?</div>
+<div class="zu" id="zu"></div>
+<div class="qbtns"><button class="btn" id="zuCheck">Alles prüfen</button><button class="btn alt" id="zuShow">Alle Erklärungen zeigen</button><button class="btn alt" id="zuReset">Zurücksetzen</button></div>
+<p id="zuRes" style="font-weight:800;margin-top:12px" aria-live="polite"></p>
+</div></section>
+
+<!-- 6 -->
+<section id="tcpip" class="sea"><div class="wrap">
+<div class="kicker">Kapitel 6</div>
+<h2>Das TCP/IP-Modell: das, was das Internet wirklich benutzt</h2>
 <div class="two">
 <div>
-<p>Beim Senden wandern die Daten von Schicht 7 nach unten. Jede Schicht klebt einen eigenen Zettel davor: den <b>Header</b> (Kopf). Darauf stehen Infos, die nur dieselbe Schicht beim Empfänger braucht. Das nennt man <b>Kapselung</b> (Englisch: <i>Encapsulation</i>).</p>
-<p>Beim Empfänger passiert das Gegenteil: Jede Schicht liest ihren Zettel, reißt ihn ab und gibt den Rest nach oben. Das heißt <b>Entkapselung</b>.</p>
-<p>Wie ein Paket in einem Paket in einem Paket – wie bei einer russischen Matroschka-Puppe.</p>
+<p>Das OSI-Modell ist super zum <b>Einordnen und Lernen</b>. Im Internet und in fast allen Netzen zu Hause und in der Schule wird aber das <b>TCP/IP-Modell</b> benutzt. Es heißt so nach seinen zwei wichtigsten Protokollen: <b>TCP</b> und <b>IP</b>.</p>
+<p>Es hat nur <b>4 Schichten</b>, weil es einige OSI-Schichten <b>zusammenfasst</b>:</p>
+<ol class="steps">
+<li><b>Netzzugang</b> = OSI 1 und 2. Kabel, WLAN, MAC-Adressen.</li>
+<li><b>Internet</b> = OSI 3. IP-Adressen, Weg finden.</li>
+<li><b>Transport</b> = OSI 4. TCP und UDP.</li>
+<li><b>Anwendung</b> = OSI 5, 6 und 7. Alles für die Programme.</li>
+</ol>
+<p class="big">OSI = Modell zum <span>Einordnen</span>. TCP/IP = was im Internet <span>wirklich passiert</span>.</p>
+</div>
+<div class="box">
+<h3>Vergleich mit wichtigen Protokollen</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>TCP/IP-Schicht</th><th>entspricht OSI</th><th>wichtige Protokolle</th></tr></thead>
+<tbody>
+<tr><td><b>Anwendung</b></td><td>5 bis 7</td><td>HTTP und HTTPS (Webseiten), SMTP (E-Mail versenden), DNS (Namen auflösen)</td></tr>
+<tr><td><b>Transport</b></td><td>4</td><td>TCP, UDP</td></tr>
+<tr><td><b>Internet</b></td><td>3</td><td>IPv4, IPv6</td></tr>
+<tr><td><b>Netzzugang</b></td><td>1 und 2</td><td>Ethernet (IEEE 802.3), WLAN (IEEE 802.11)</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<div class="quiz" data-q="t1"></div>
+<div class="quiz" data-q="t2"></div>
+</div></section>
+
+<!-- 7 -->
+<section id="kapsel"><div class="wrap">
+<div class="kicker">Kapitel 7</div>
+<h2>Kapselung: Umschlag um Umschlag</h2>
+<div class="two">
+<div>
+<p>Beim <b>Senden</b> geht die Nachricht von oben nach unten durch die Schichten. Jede Schicht steckt die Daten in ihren <b>eigenen Umschlag</b>: Sie setzt <b>Kopfdaten</b> davor (englisch <b>Header</b>). Darauf steht, was die <b>gleiche Schicht beim Empfänger</b> wissen muss.</p>
+<p>Die Sicherungsschicht hängt zusätzlich <b>hinten eine Prüfsumme</b> dran.</p>
+<p>Das heißt <b>Kapselung</b>, weil die Daten wie in mehrere Umschläge (Kapseln) gesteckt werden.</p>
+<p>Beim <b>Empfänger</b> läuft alles <b>umgekehrt</b>: Jede Schicht liest ihre Kopfdaten, nimmt sie ab und gibt den Rest nach oben. Geräte unterwegs packen nur so weit aus, wie sie es für ihren Job brauchen.</p>
 </div>
 <div class="enc">
 <div class="enctxt" id="encTxt" aria-live="polite"></div>
 <div class="pkt" id="encPkt"></div>
-<div class="encnav">
-<button class="btn alt" id="encBack">Zurück</button>
-<button class="btn" id="encNext">Weiter</button>
-<span id="encStep" style="font-weight:800"></span>
-</div>
+<div class="rownav"><button class="btn alt" id="encBack">Zurück</button><button class="btn" id="encNext">Weiter</button><span id="encStep" style="font-weight:800"></span></div>
 <div class="prog" id="encProg"></div>
 </div>
 </div>
-<h3 style="margin-top:28px">Die Namen der Datenpakete (PDU)</h3>
-<p>Je nach Schicht heißt das Datenpaket anders. Der Fachbegriff dafür ist <b>PDU</b> (<i>Protocol Data Unit</i>).</p>
-<div class="scroll"><table class="stack">
-<thead><tr><th>Schicht</th><th>Name der Dateneinheit</th><th>Was kommt dazu?</th></tr></thead>
+
+<h3>Wie groß sind die Umschläge?</h3>
+<p>Zur Erinnerung: <b>1 Byte = 8 Bit</b>, das ist ungefähr ein Buchstabe. Die Kopfdaten sind <b>mindestens</b> so groß:</p>
+<div class="two">
+<div class="scroll"><table>
+<thead><tr><th>Kopfdaten</th><th>Größe</th></tr></thead>
 <tbody>
-<tr><td>5–7</td><td><b>Daten</b></td><td>die eigentlichen Nutzdaten, z. B. die Webseite</td></tr>
-<tr><td>4 Transport</td><td><b>Segment</b> (bei UDP: Datagramm)</td><td>TCP-/UDP-Header mit <b>Portnummern</b></td></tr>
-<tr><td>3 Vermittlung</td><td><b>Paket</b></td><td>IP-Header mit <b>IP-Adressen</b></td></tr>
-<tr><td>2 Sicherung</td><td><b>Frame</b> (Rahmen)</td><td>Header mit <b>MAC-Adressen</b> + Prüfsumme (Trailer)</td></tr>
-<tr><td>1 Bitübertragung</td><td><b>Bits</b></td><td>nichts – nur noch Nullen und Einsen als Signal</td></tr>
+<tr><td>TCP (Schicht 4)</td><td><b>20 Byte</b></td></tr>
+<tr><td>IPv4 (Schicht 3)</td><td><b>20 Byte</b></td></tr>
+<tr><td>Ethernet (Kopf 14 Byte + Prüfsumme 4 Byte)</td><td><b>18 Byte</b></td></tr>
+<tr><td><b>zusammen</b></td><td><b>58 Byte</b></td></tr>
 </tbody></table></div>
-<div class="tip"><b>Eselsbrücke von unten:</b> „<b>B</b>itte <b>F</b>rag <b>P</b>apa <b>S</b>einen <b>D</b>ackel“ – Bits, Frame, Paket, Segment, Daten.</div>
-<div class="quiz" data-q="q8"></div>
-<div class="quiz" data-q="q9"></div>
+<div class="box">
+<p style="margin:0"><b>So rechnest du:</b></p>
+<ol style="margin:.4em 0 0">
+<li><b>Rahmengröße</b> = Daten + 58 Byte</li>
+<li><b>Anteil Zusatzdaten</b> = 58 : Rahmengröße</li>
+<li>Mal 100 nehmen, dann hast du Prozent.</li>
+</ol>
+<p style="margin:.6em 0 0"><b>Beispiel:</b> 1 000 Byte Daten → 1 000 + 58 = <b>1 058 Byte</b>. Anteil: 58 : 1 058 ≈ 0,055 → <b>etwa 5,5 %</b>.</p>
+</div>
+</div>
+
+<h3>Probier es selbst: der Zusatzdaten-Rechner</h3>
+<div class="calc">
+<label for="ovIn">Wie viele Byte Daten willst du schicken?</label>
+<div class="rownav" style="margin-top:8px"><input type="number" id="ovIn" min="1" max="100000" value="1000">
+<button class="btn alt" data-ov="10">10 Byte (Tastendruck)</button><button class="btn alt" data-ov="1000">1 000 Byte</button><button class="btn alt" data-ov="1460">1 460 Byte (volles Segment)</button></div>
+<div class="stack-bar" id="ovBar"></div>
+<div class="res" id="ovRes"></div>
+<p id="ovTxt" style="margin:12px 0 0"></p>
+</div>
+<div class="tip"><b>Merke:</b> Bei <b>kleinen</b> Nachrichten besteht der Rahmen zum <b>großen Teil aus Zusatzdaten</b>. Bei großen Nachrichten fallen die 58 Byte kaum auf.</div>
+<div class="quiz" data-q="k1"></div>
+<div class="quiz" data-q="k2"></div>
+<div class="quiz" data-q="k3"></div>
 </div></section>
 
-<section id="tcpip"><div class="wrap">
-<h2>6. Das TCP/IP-Modell: das Modell, das wirklich benutzt wird</h2>
+<!-- 8 -->
+<section id="weg" class="sea"><div class="wrap">
+<div class="kicker">Kapitel 8</div>
+<h2>Der Weg durch Switch und Router</h2>
+<p>Dein Laptop ruft eine Webseite ab. Die Nachricht läuft so: <b>Laptop → Switch → Router → Server</b>. Wir benutzen hier die 4 Schichten des TCP/IP-Modells. Schau, wie weit jedes Gerät die Nachricht <b>auspackt</b>:</p>
+<div class="enc">
+<div class="route" id="route"></div>
+<div class="enctxt" id="rtTxt" aria-live="polite"></div>
+<div class="rownav"><button class="btn alt" id="rtBack">Zurück</button><button class="btn" id="rtNext">Weiter</button><span id="rtStep" style="font-weight:800"></span></div>
+<div class="prog" id="rtProg"></div>
+</div>
+<div class="cards" style="margin-top:20px">
+<div class="card"><b>Laptop und Server</b>Das sind die <b>Endgeräte</b>. Bei ihnen läuft die Nachricht durch <b>alle</b> Schichten.</div>
+<div class="card"><b>Switch: nur bis Netzzugang</b>Er braucht nur die <b>MAC-Adresse</b>. Die steht im Ethernet-Kopf (Netzzugang). Weiter muss er nicht auspacken.</div>
+<div class="card"><b>Router: bis Internet</b>Er braucht die <b>IP-Adresse</b>, um den Weg zu wählen. Die steht im IP-Kopf (Internet). Also packt er eine Schicht weiter aus.</div>
+<div class="card"><b>Was macht der Router neu?</b>Er baut einen <b>neuen Ethernet-Rahmen</b> mit neuen MAC-Adressen für die nächste Teilstrecke. Den <b>IP-Kopf und TCP-Kopf</b> gibt er weiter (TCP schaut er gar nicht an).</div>
+</div>
+<div class="quiz" data-q="r1"></div>
+<div class="quiz" data-q="r2"></div>
+</div></section>
+
+<!-- 9 -->
+<section id="tcpudp"><div class="wrap">
+<div class="kicker">Kapitel 9</div>
+<h2>TCP und UDP: die zwei Transport-Helfer</h2>
+<p>In der Transportschicht gibt es zwei wichtige Protokolle. Stell sie dir so vor:</p>
+<div class="two">
+<div class="card good-c"><b>TCP – das Einschreiben mit Rückschein</b>
+<ul style="margin:.4em 0 0;padding-left:1.2em">
+<li>Vor dem Senden wird eine <b>Verbindung aufgebaut</b>.</li>
+<li>Der Empfänger <b>bestätigt</b>, was angekommen ist.</li>
+<li>Was verloren geht, wird <b>neu gesendet</b>.</li>
+<li>Die <b>Reihenfolge</b> wird wiederhergestellt.</li>
+<li>Kopfdaten: mindestens <b>20 Byte</b>.</li>
+<li>Etwas <b>langsamer</b> durch die Bestätigungen.</li>
+<li>Beispiel: <b>eine Webseite laden</b>.</li>
+</ul></div>
+<div class="card bad-c" style="border-color:var(--brown)"><b>UDP – die Postkarte, einfach eingeworfen</b>
+<ul style="margin:.4em 0 0;padding-left:1.2em">
+<li><b>Keine</b> Verbindung, es wird einfach gesendet.</li>
+<li><b>Keine Garantie</b>: Verlorenes bleibt verloren.</li>
+<li>Kopfdaten: nur <b>8 Byte</b>.</li>
+<li><b>Schneller</b>, weniger Aufwand.</li>
+<li>Beispiel: <b>Videokonferenz</b>.</li>
+</ul></div>
+</div>
+<div class="tip"><b>Die Entscheidungsfrage:</b> Was ist <b>schlimmer</b> – ein <b>fehlender</b> Teil oder ein <b>verspäteter</b> Teil?<br>
+Bei einer <b>Webseite</b> darf nichts fehlen, sonst ist sie kaputt → <b>TCP</b>.<br>
+Bei einer <b>Videokonferenz</b> merkt man ein fehlendes Bild kaum. Ein Bild, das eine Sekunde zu spät kommt, nützt aber nichts mehr → <b>UDP</b>.</div>
+<h3>Ports: die Wohnungsnummer im Hochhaus</h3>
+<p>Auf einem Rechner laufen viele Programme gleichzeitig. Die IP-Adresse ist wie die <b>Hausadresse</b>. Die <b>Portnummer</b> ist wie die <b>Wohnungsnummer</b>: Sie sagt, <b>für welches Programm</b> die Daten sind. Sie steht in den Kopfdaten von TCP und UDP.</p>
+<p>Beispiel: Ein Webserver wartet auf <b>Port 443</b> (HTTPS) oder <b>Port 80</b> (HTTP).</p>
+<div class="quiz" data-q="u1"></div>
+<div class="quiz" data-q="u2"></div>
+<div class="quiz" data-q="u3"></div>
+</div></section>
+
+<!-- 10 -->
+<section id="tcpgenau" class="sea"><div class="wrap">
+<div class="kicker">Kapitel 10 · Ergänzung für Profis</div>
+<h2>So arbeitet TCP genauer</h2>
 <div class="two">
 <div>
-<p>Das OSI-Modell ist super zum Lernen. Im echten Internet wird aber das <b>TCP/IP-Modell</b> benutzt. Es ist älter, praktischer und hat nur <b>4 Schichten</b>. Es fasst einfach einige OSI-Schichten zusammen:</p>
-<ol class="steps">
-<li><b>Netzzugangsschicht</b> (Link Layer) = OSI 1 + 2. Kabel, WLAN, Ethernet, MAC-Adressen.</li>
-<li><b>Internetschicht</b> (Internet Layer) = OSI 3. IP-Adressen und Routing.</li>
-<li><b>Transportschicht</b> (Transport Layer) = OSI 4. TCP und UDP, Ports.</li>
-<li><b>Anwendungsschicht</b> (Application Layer) = OSI 5 + 6 + 7. HTTP, DNS, E-Mail usw.</li>
-</ol>
+<h3 style="margin-top:0">Was steht im TCP-Kopf?</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Feld</th><th>Bedeutung</th></tr></thead>
+<tbody>
+<tr><td><b>Quellport, Zielport</b></td><td>von welchem und für welches Programm</td></tr>
+<tr><td><b>Sequenznummer</b></td><td>Nummer des <b>ersten Bytes</b> in diesem Segment</td></tr>
+<tr><td><b>Bestätigungsnummer</b></td><td>Nummer des <b>nächsten Bytes</b>, das der Empfänger erwartet</td></tr>
+<tr><td><b>Steuerbits</b></td><td>z. B. SYN (Verbindung aufbauen), ACK (Bestätigung gültig), FIN (Verbindung beenden)</td></tr>
+<tr><td><b>Fenstergröße</b></td><td>wie viele Bytes der Empfänger gerade aufnehmen kann</td></tr>
+<tr><td><b>Prüfsumme</b></td><td>um Fehler im Segment zu erkennen</td></tr>
+</tbody></table></div>
 </div>
 <div class="box">
-<h3>OSI und TCP/IP im Vergleich</h3>
-<div class="scroll"><table>
-<thead><tr><th>OSI</th><th>TCP/IP</th></tr></thead>
-<tbody>
-<tr><td>7 Anwendung</td><td rowspan="3" style="vertical-align:middle"><b>4 Anwendung</b></td></tr>
-<tr><td>6 Darstellung</td></tr>
-<tr><td>5 Sitzung</td></tr>
-<tr><td>4 Transport</td><td><b>3 Transport</b></td></tr>
-<tr><td>3 Vermittlung</td><td><b>2 Internet</b></td></tr>
-<tr><td>2 Sicherung</td><td rowspan="2" style="vertical-align:middle"><b>1 Netzzugang</b></td></tr>
-<tr><td>1 Bitübertragung</td></tr>
-</tbody></table></div>
-<p style="margin-top:1em;font-size:15px">Manche Bücher nutzen ein <b>Hybridmodell mit 5 Schichten</b>: wie TCP/IP, nur dass die Netzzugangsschicht wieder in Bitübertragung (1) und Sicherung (2) geteilt ist.</p>
+<h3>Der Drei-Wege-Handschlag</h3>
+<p>Bevor TCP Daten schickt, „geben sich die beiden die Hand“, wie bei einem Telefonat: „Hallo?“ – „Hallo, ich höre dich!“ – „Gut, ich dich auch!“</p>
+<div class="hs" id="hs"></div>
+<div class="rownav"><button class="btn alt" id="hsBack">Zurück</button><button class="btn" id="hsNext">Weiter</button></div>
+<p id="hsTxt" style="margin:10px 0 0;min-height:3em" aria-live="polite"></p>
 </div>
 </div>
-<div class="tip"><b>Unterschied in einem Satz:</b> OSI ist das Lehrbuch-Modell mit 7 Schichten, TCP/IP ist das Praxis-Modell des Internets mit 4 Schichten.</div>
-<div class="quiz" data-q="q10"></div>
-<div class="quiz" data-q="q11"></div>
+
+<h3>Die Nummerierung: TCP zählt Bytes, nicht Segmente!</h3>
+<p>Die <b>Sequenznummer</b> eines Segments ist die Nummer seines <b>ersten Bytes</b>. Mit der <b>Bestätigungsnummer</b> sagt der Empfänger: „Alles bis hierher ist lückenlos angekommen. Als Nächstes erwarte ich Byte Nummer …“. Kommt keine Bestätigung, schickt der Sender das Segment nach einer Wartezeit <b>noch einmal</b>.</p>
+<div class="calc">
+<div class="rownav">
+<label>Erstes Byte hat Nummer <input type="number" id="sqStart" value="1000" min="0"></label>
+<label>Bytes pro Segment <input type="number" id="sqSize" value="500" min="1"></label>
+</div>
+<div class="rownav" style="margin-top:10px">
+<label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="sqLost" style="width:22px;height:22px;accent-color:var(--mag)"> Segment 2 geht verloren</label>
+</div>
+<div class="hs" id="sq"></div>
+<p id="sqTxt" style="margin:8px 0 0"></p>
+</div>
+<div class="tip"><b>Am Ende</b> bauen beide Seiten die Verbindung mit <b>FIN</b> und <b>ACK</b> wieder ab, wie „Tschüss!“ – „Tschüss!“.</div>
+<div class="quiz" data-q="s1"></div>
+<div class="quiz" data-q="s2"></div>
 </div></section>
 
-<section id="geraete" class="sea"><div class="wrap">
-<h2>7. Welche Geräte arbeiten auf welcher Schicht?</h2>
-<p>Ein Gerät „arbeitet auf Schicht X“ heißt: Es schaut sich die Daten bis zu dieser Schicht an. Je höher die Schicht, desto „schlauer“ ist das Gerät.</p>
+<!-- Spick -->
+<section id="spick"><div class="wrap">
+<h2>Spickzettel: das ganze Thema auf einer Seite</h2>
+<div class="cards">
+<div class="card"><b>Schichten</b>Kommunikation wird in übereinanderliegende Teilaufgaben zerlegt. Jede Schicht bietet der darüber einen <b>Dienst</b> an.</div>
+<div class="card"><b>Protokoll</b>Regeln und Datenformate, an die sich die <b>gleiche Schicht auf beiden Seiten</b> hält.</div>
+<div class="card"><b>OSI: 7 Schichten</b>1 Bitübertragung, 2 Sicherung, 3 Vermittlung, 4 Transport, 5 Sitzung, 6 Darstellung, 7 Anwendung. „Bei Sturm verlieren Tiere selten den Anschluss.“</div>
+<div class="card"><b>Teilstrecke / Ende-zu-Ende</b>Schichten 1–3 auf jeder Teilstrecke (auch Geräte unterwegs). Schichten 4–7 nur Sender und Empfänger.</div>
+<div class="card"><b>TCP/IP: 4 Schichten</b>Netzzugang (OSI 1+2), Internet (3), Transport (4), Anwendung (5–7). Das benutzt das Internet wirklich.</div>
+<div class="card"><b>Dateneinheiten</b>Bit (1), Rahmen (2), Paket (3), Segment (4), Daten (5–7).</div>
+<div class="card"><b>Kapselung</b>Jede Schicht setzt Kopfdaten davor, Schicht 2 hängt eine Prüfsumme an. TCP 20 + IPv4 20 + Ethernet 18 = <b>58 Byte</b>.</div>
+<div class="card"><b>Geräte</b>Hub: Schicht 1. Switch und Access Point: bis Schicht 2 (MAC). Router: bis Schicht 3 (IP), baut neuen Rahmen.</div>
+<div class="card"><b>TCP vs. UDP</b>TCP: Verbindung, Bestätigung, Wiederholung, Reihenfolge, 20 Byte. UDP: einfach senden, keine Garantie, 8 Byte, schneller.</div>
+<div class="card"><b>Ports</b>Sagen, für welches Programm die Daten sind. HTTP: 80, HTTPS: 443.</div>
+<div class="card"><b>TCP genauer</b>Handschlag: SYN → SYN-ACK → ACK. Sequenznr. = erstes Byte. Bestätigungsnr. = nächstes erwartetes Byte. Ende mit FIN/ACK.</div>
+</div>
+<h3>Wortspeicher</h3>
 <div class="scroll"><table class="stack">
-<thead><tr><th>Gerät</th><th>Schicht</th><th>Was es macht – ganz einfach</th></tr></thead>
+<thead><tr><th>Begriff</th><th>Bedeutung in einfachen Worten</th></tr></thead>
 <tbody>
-<tr><td><b>Kabel, Stecker, Repeater, Hub</b></td><td>1 Bitübertragung</td><td>Leiten nur Signale weiter. Ein Hub schickt alles an alle – er ist „dumm“.</td></tr>
-<tr><td><b>Switch, Bridge, Netzwerkkarte</b></td><td>2 Sicherung</td><td>Ein Switch liest die <b>MAC-Adresse</b> und schickt den Frame nur an den richtigen Anschluss.</td></tr>
-<tr><td><b>Router</b></td><td>3 Vermittlung</td><td>Liest die <b>IP-Adresse</b> und sucht den Weg in ein anderes Netz (z. B. ins Internet).</td></tr>
-<tr><td><b>Firewall</b> (einfache Paketfilter)</td><td>3–4</td><td>Prüft IP-Adressen und <b>Ports</b> und lässt nur Erlaubtes durch.</td></tr>
-<tr><td><b>Gateway, Proxy</b></td><td>bis 7</td><td>Versteht sogar die Anwendung, z. B. HTTP-Anfragen.</td></tr>
+<tr><td>Schichtenmodell</td><td>Aufteilung der Kommunikation in übereinanderliegende Teilaufgaben</td></tr>
+<tr><td>Dienst</td><td>was eine Schicht der Schicht darüber anbietet</td></tr>
+<tr><td>Protokoll</td><td>Regeln und Datenformate, an die sich die gleiche Schicht auf beiden Seiten hält</td></tr>
+<tr><td>OSI-Modell</td><td>Referenzmodell mit sieben Schichten zum Einordnen</td></tr>
+<tr><td>TCP/IP-Modell</td><td>Modell mit vier Schichten, nach dem das Internet arbeitet</td></tr>
+<tr><td>Ende-zu-Ende</td><td>betrifft nur Sender und Empfänger, nicht die Geräte unterwegs</td></tr>
+<tr><td>Kopfdaten (Header)</td><td>Angaben, die eine Schicht vor die Daten setzt</td></tr>
+<tr><td>Kapselung</td><td>jede Schicht packt die Daten in ihre eigenen Kopfdaten ein</td></tr>
+<tr><td>Rahmen, Paket, Segment</td><td>Dateneinheiten der Schichten 2, 3 und 4</td></tr>
+<tr><td>TCP</td><td>zuverlässiges Transportprotokoll mit Verbindung und Bestätigung</td></tr>
+<tr><td>UDP</td><td>schnelles Transportprotokoll ohne Garantie</td></tr>
+<tr><td>Port</td><td>Nummer, die angibt, für welches Programm die Daten bestimmt sind</td></tr>
+<tr><td>Drei-Wege-Handschlag</td><td>Verbindungsaufbau bei TCP mit SYN, SYN-ACK, ACK</td></tr>
+<tr><td>Sequenznummer</td><td>Nummer des ersten Bytes in einem TCP-Segment</td></tr>
 </tbody></table></div>
-<div class="tip"><b>Merke die Adressen:</b> <b>MAC</b>-Adresse → Schicht <b>2</b> · <b>IP</b>-Adresse → Schicht <b>3</b> · <b>Port</b> → Schicht <b>4</b>.</div>
-<div class="quiz" data-q="q12"></div>
-<div class="quiz" data-q="q13"></div>
 </div></section>
 
-<section id="trainer"><div class="wrap">
+<!-- Trainer -->
+<section id="trainer" class="sea"><div class="wrap">
 <h2>Endlos-Trainer: Frag mich ab!</h2>
-<p>Hier kommen zufällige Fragen – so viele du willst. Antwort anklicken (oder Taste <b>1–4</b>), Erklärung lesen, dann <b>Weiter</b> (oder <b>Enter</b>). Falsch beantwortete Themen kommen öfter wieder.</p>
+<p>Zufällige Fragen zum ganzen Kapitel, so viele du willst – auch Rechenaufgaben. Antwort anklicken (oder Taste <b>1–4</b>), Erklärung lesen, dann <b>Weiter</b> (oder <b>Enter</b>). Themen, bei denen du danebenliegst, kommen öfter.</p>
 <div class="trainer">
-<div class="tq" id="tq">
-<div class="qh" id="tTopic" style="font-weight:800;color:var(--brown);font-size:14px"></div>
+<div class="tq">
+<div id="tTopic" style="font-weight:800;color:var(--brown);font-size:14px"></div>
 <div class="qq" id="tQ"></div>
 <div class="opts" id="tOpts"></div>
 <div class="fb" id="tFb"></div>
@@ -342,217 +613,320 @@ footer p{margin:0}
 </div>
 </div></section>
 
-<footer><div class="wrap"><p>Lernseite zu Schichtenmodellen (OSI und TCP/IP) – zum Thema 12.4 Netzwerke.</p></div></footer>
+<footer><div class="wrap"><p>Lernseite zu IT 12.4 Netzwerke, Einheit 6 „Schichtenmodelle“ – nach den Inhalten von maternet.net, kindgerecht aufbereitet.</p></div></footer>
 
 <script>
 {
+const $=id=>document.getElementById(id);
 const C={7:'#f4b6d2',6:'#f7cfa6',5:'#f3e39a',4:'#c9e6a8',3:'#a9dcd6',2:'#bfe3ee',1:'#c9cdf0'};
 const L=[
-{n:7,de:'Anwendungsschicht',en:'Application Layer',kurz:'Anwendung',merk:'Alle',
- job:'Die Schnittstelle zum Programm, das du benutzt. Hier „sagt“ dein Browser: Ich hätte gern diese Webseite.',
- bsp:'Du tippst eine Adresse in den Browser oder schickst eine E-Mail ab.',
- prot:['HTTP','HTTPS','FTP','SMTP','POP3','IMAP','DNS','DHCP'],dev:'Gateway, Proxy',pdu:'Daten',tcp:'Anwendungsschicht',
- aufg:'Netzwerkdienste für Programme bereitstellen (z. B. Webseiten, E-Mail)'},
-{n:6,de:'Darstellungsschicht',en:'Presentation Layer',kurz:'Darstellung',merk:'Deutschen',
- job:'Der Übersetzer. Bringt die Daten in ein Format, das beide Seiten verstehen. Kann sie auch verschlüsseln und komprimieren.',
- bsp:'Ein Bild wird als JPEG kodiert, Text als UTF-8, die Verbindung wird verschlüsselt.',
- prot:['ASCII','UTF-8','JPEG','MPEG','Verschlüsselung (z. B. TLS)'],dev:'–',pdu:'Daten',tcp:'Anwendungsschicht',
- aufg:'Daten übersetzen, kodieren, verschlüsseln und komprimieren'},
-{n:5,de:'Sitzungsschicht',en:'Session Layer',kurz:'Sitzung',merk:'Studenten',
- job:'Der Gesprächsleiter. Baut eine „Sitzung“ zwischen zwei Programmen auf, hält sie offen und beendet sie wieder.',
- bsp:'Du bleibst in einem Online-Shop eingeloggt. Bricht ein Download ab, kann er an der richtigen Stelle weitermachen.',
- prot:['NetBIOS','RPC'],dev:'–',pdu:'Daten',tcp:'Anwendungsschicht',
- aufg:'Sitzungen (Dialoge) aufbauen, steuern und beenden'},
-{n:4,de:'Transportschicht',en:'Transport Layer',kurz:'Transport',merk:'Trinken',
- job:'Der Paketdienst mit Lieferschein. Zerlegt die Daten in Segmente, nummeriert sie und sorgt dafür, dass alles vollständig und in der richtigen Reihenfolge ankommt. Über Portnummern weiß er, welches Programm die Daten bekommt.',
- bsp:'TCP fragt nach: „Ist Segment 5 angekommen?“ – wenn nicht, wird es nochmal geschickt. Port 443 bedeutet: Das ist für HTTPS.',
- prot:['TCP (zuverlässig)','UDP (schnell, ohne Kontrolle)'],dev:'Firewall',pdu:'Segment',tcp:'Transportschicht',
- aufg:'Daten zerlegen, vollständig und in richtiger Reihenfolge zustellen (Ports)'},
-{n:3,de:'Vermittlungsschicht',en:'Network Layer',kurz:'Vermittlung',merk:'Verschiedene',
- job:'Das Navi. Gibt jedem Gerät eine logische Adresse (IP-Adresse) und sucht den besten Weg durch viele Netze. Das nennt man Routing.',
- bsp:'Dein Paket an google.de wird von Router zu Router quer durchs Internet weitergereicht.',
- prot:['IP (IPv4, IPv6)','ICMP (ping)'],dev:'Router',pdu:'Paket',tcp:'Internetschicht',
- aufg:'Logische Adressierung (IP) und Wegfindung (Routing) zwischen Netzen'},
-{n:2,de:'Sicherungsschicht',en:'Data Link Layer',kurz:'Sicherung',merk:'Sorten',
- job:'Der Hausmeister im eigenen Netz. Packt die Daten in Rahmen (Frames), adressiert sie mit der MAC-Adresse an ein Gerät im selben Netz und prüft mit einer Prüfsumme, ob Fehler passiert sind.',
- bsp:'Der Switch zu Hause schickt den Frame nur an den Laptop mit der passenden MAC-Adresse.',
- prot:['Ethernet','WLAN (IEEE 802.11)','MAC-Adressen'],dev:'Switch, Bridge, Netzwerkkarte',pdu:'Frame (Rahmen)',tcp:'Netzzugangsschicht',
- aufg:'Physische Adressierung (MAC) und Fehlererkennung im lokalen Netz'},
-{n:1,de:'Bitübertragungsschicht',en:'Physical Layer',kurz:'Bitübertragung',merk:'Bier',
- job:'Das Kabel selbst. Hier gibt es nur noch Nullen und Einsen – als Strom, Licht oder Funkwellen. Diese Schicht legt Stecker, Kabel und Spannungen fest.',
- bsp:'Strompulse im Netzwerkkabel, Lichtblitze im Glasfaserkabel, Funkwellen beim WLAN.',
- prot:['Kabel (Kupfer, Glasfaser)','Funk','Stecker (RJ45)'],dev:'Hub, Repeater, Kabel',pdu:'Bits',tcp:'Netzzugangsschicht',
- aufg:'Bits als elektrische, optische oder Funksignale übertragen'}
+{n:1,de:'Bitübertragungsschicht',k:'Bitübertragung',en:'Physical Layer',merk:'Bei',pdu:'Bit',tcp:'Netzzugang',
+ auf:'überträgt einzelne Bits als Signale über das Medium',lf:'Wie kommt ein Bit über die Leitung?',
+ kid:'Das ist die <b>Straße</b>. Hier gibt es keine Buchstaben und keine Adressen, nur Nullen und Einsen. Die werden zu <b>Strom</b> (Kupferkabel), <b>Licht</b> (Glasfaser) oder <b>Funkwellen</b> (WLAN).',
+ bsp:'Kabel, Glasfaser, RJ45-Stecker, Spannungsstufen, Takt, Bitrate, Bandbreite, Vollduplex, Hub'},
+{n:2,de:'Sicherungsschicht',k:'Sicherung',en:'Data Link Layer',merk:'Sturm',pdu:'Rahmen',tcp:'Netzzugang',
+ auf:'überträgt Rahmen zwischen zwei direkt verbundenen Geräten und erkennt Übertragungsfehler',lf:'Kommt der Rahmen beim nächsten Gerät fehlerfrei an?',
+ kid:'Das ist der <b>Bote zum Nachbarhaus</b>. Er packt die Bits in einen <b>Rahmen</b>, schreibt die <b>MAC-Adresse</b> des nächsten Geräts drauf und hängt eine <b>Prüfsumme</b> an. So merkt der Nachbar, ob unterwegs etwas kaputtgegangen ist.',
+ bsp:'MAC-Adresse, Prüfsumme am Ende des Rahmens, Switch, WLAN-Zugangspunkt (Access Point), Ethernet'},
+{n:3,de:'Vermittlungsschicht',k:'Vermittlung',en:'Network Layer',merk:'verlieren',pdu:'Paket',tcp:'Internet',
+ auf:'adressiert das Zielgerät über Netzgrenzen hinweg und wählt den Weg durch mehrere Netze',lf:'Über welchen Weg geht es zum Ziel?',
+ kid:'Das ist das <b>Navi</b>. Es kennt die <b>IP-Adresse</b> des Ziels – auch wenn das Ziel in einem ganz anderen Netz ist, z. B. am anderen Ende der Welt – und sucht den <b>Weg</b> dorthin.',
+ bsp:'IP-Adresse, IPv4, IPv6, Router'},
+{n:4,de:'Transportschicht',k:'Transport',en:'Transport Layer',merk:'Tiere',pdu:'Segment',tcp:'Transport',
+ auf:'zerlegt Nachrichten in Segmente, nummeriert sie, sorgt für Vollständigkeit und Reihenfolge',lf:'Kommt alles vollständig und geordnet an?',
+ kid:'Das ist der <b>Puzzle-Meister</b>. Lange Nachrichten zerlegt er in Teile (<b>Segmente</b>) und gibt jedem Teil eine <b>Nummer</b> – wie Seitenzahlen in einem Buch. Beim Empfänger setzt er alles richtig zusammen und fragt nach, wenn ein Teil fehlt.',
+ bsp:'TCP, UDP, Ports, Segmente nummerieren, Verbindungsaufbau mit SYN, SYN-ACK, ACK'},
+{n:5,de:'Sitzungsschicht',k:'Sitzung',en:'Session Layer',merk:'selten',pdu:'Daten',tcp:'Anwendung',
+ auf:'baut Sitzungen auf und ab und setzt sie nach Unterbrechungen wieder fort',lf:'Wer spricht gerade mit wem?',
+ kid:'Das ist der <b>Gesprächsleiter</b> (darum heißt sie auch <b>Kommunikationssteuerung</b>). Er beginnt ein Gespräch, beendet es und macht nach einer Unterbrechung an der richtigen Stelle weiter – wie ein <b>Lesezeichen</b>.',
+ bsp:'eine Sitzung aufbauen, beenden und nach einem Abbruch fortsetzen'},
+{n:6,de:'Darstellungsschicht',k:'Darstellung',en:'Presentation Layer',merk:'den',pdu:'Daten',tcp:'Anwendung',
+ auf:'bringt die Daten in eine einheitliche Form, damit verschiedene Systeme sie gleich verstehen',lf:'Wie sind die Daten dargestellt?',
+ kid:'Das ist der <b>Übersetzer</b>. Er sorgt dafür, dass beide Seiten die Daten <b>gleich verstehen</b>. Zum Beispiel: Welche Bitfolge steht für den Buchstaben „ä“? Wenn das nicht passt, siehst du komische Zeichen statt Umlauten.',
+ bsp:'Zeichencodierung (Buchstabe → Bitfolge), z. B. ASCII oder UTF-8'},
+{n:7,de:'Anwendungsschicht',k:'Anwendung',en:'Application Layer',merk:'Anschluss',pdu:'Daten',tcp:'Anwendung',
+ auf:'stellt Programmen Netzdienste zur Verfügung',lf:'Was will das Programm?',
+ kid:'Das ist der <b>Kunde</b> ganz oben. Hier sagt dein Programm, was es will: Der Browser möchte eine <b>Webseite</b>, das Mail-Programm möchte eine <b>E-Mail</b> verschicken.',
+ bsp:'HTTP und HTTPS (Webseite abrufen), SMTP (E-Mail verschicken), DNS (Namen auflösen)'}
 ];
 const byN=n=>L.find(l=>l.n===n);
-const $=id=>document.getElementById(id);
 
-/* Hero map */
-$('osiCol').innerHTML=L.map(l=>`<button class="lay" data-n="${l.n}" style="background:${C[l.n]}"><span class="num">${l.n}</span><span>${l.de}<small>${l.en}</small></span></button>`).join('');
-const T=[['Anwendung','7,6,5',3],['Transport','4',1],['Internet','3',1],['Netzzugang','2,1',2]];
-$('tcpCol').innerHTML=T.map(t=>`<div class="tcp" style="grid-row:span ${t[2]};background:${C[t[1].split(',')[0]]}">${t[0]}</div>`).join('');
-function show(n){
-  const l=byN(n);
-  document.querySelectorAll('.lay').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
-  $('info').innerHTML=`<h3>Schicht ${l.n}: ${l.de}</h3><p style="margin:0 0 .4em">${l.job}</p><div class="tags">${l.prot.map(p=>`<span class="tag">${p}</span>`).join('')}</div><div style="font-size:15px"><b>Dateneinheit:</b> ${l.pdu} · <b>Gerät:</b> ${l.dev} · <b>TCP/IP:</b> ${l.tcp}</div>`;
+/* progress */
+const PK='sm5-done';let done={};
+try{done=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}
+let totalQ=0;
+function prog(){
+  const n=Object.keys(done).filter(k=>document.querySelector(`.quiz[data-q="${k}"]`)).length;
+  const t=`${n} von ${totalQ} Kurz-Checks geschafft`;
+  $('heroPg').textContent=t;$('navPg').textContent=`✓ ${n}/${totalQ}`;$('heroBar').style.width=(totalQ?n/totalQ*100:0)+'%';
 }
-$('osiCol').addEventListener('click',e=>{const b=e.target.closest('.lay');if(b)show(+b.dataset.n)});
-show(7);
 
-/* Layer details */
-$('layers').innerHTML=L.map(l=>`<article class="ld" id="s${l.n}"><div class="side" style="background:${C[l.n]}"><span class="n">${l.n}</span><span>${l.kurz}</span></div><div class="body">
-<h3>${l.de} <span style="font-weight:400;color:var(--soft)">· ${l.en}</span></h3>
-<p><b>Aufgabe:</b> ${l.job}</p><p><b>Beispiel:</b> ${l.bsp}</p>
-<dl><dt>Protokolle</dt><dd>${l.prot.join(', ')}</dd><dt>Geräte</dt><dd>${l.dev}</dd><dt>Dateneinheit</dt><dd>${l.pdu}</dd><dt>TCP/IP</dt><dd>${l.tcp}</dd></dl></div></article>`).join('');
+/* hero */
+$('osiCol').innerHTML=L.slice().reverse().map(l=>`<button class="lay" data-n="${l.n}" style="background:${C[l.n]}"><span class="num">${l.n}</span><span>${l.de}<small>${l.en}</small></span></button>`).join('');
+const T=[['Anwendung',7,3],['Transport',4,1],['Internet',3,1],['Netzzugang',2,2]];
+$('tcpCol').innerHTML=T.map(t=>`<div class="tcp" style="grid-row:span ${t[2]};background:${C[t[1]]}">${t[0]}</div>`).join('');
+$('osiCol').addEventListener('click',e=>{const b=e.target.closest('.lay');if(!b)return;osiShow(+b.dataset.n);$('osi').scrollIntoView();});
 
-/* Post analogy */
-const P=[['Chef','schreibt den Inhalt','liest den Inhalt'],['Übersetzer','übersetzt ins Französische','übersetzt zurück'],['Sekretärin','tütet ein, schreibt Adresse drauf','öffnet den Umschlag'],['Poststelle','packt Briefe in einen Postsack','holt den Brief aus dem Sack'],['Postbote / LKW','transportiert den Sack','liefert den Sack an']];
-$('postGrid').innerHTML=`<div class="side"><div class="cell" style="background:var(--ink);color:var(--land)"><b>Sender (Berlin) ↓</b>packt ein</div>${P.map(p=>`<div class="cell"><b>${p[0]}</b>${p[1]}</div>`).join('')}</div>
-<div class="mid"><div></div>${P.map((p,i)=>`<div title="spricht mit">${i<P.length-1?'↔':'⇄'}</div>`).join('')}</div>
-<div class="side"><div class="cell" style="background:var(--ink);color:var(--land)"><b>Empfänger (Paris) ↑</b>packt aus</div>${P.map(p=>`<div class="cell"><b>${p[0]}</b>${p[2]}</div>`).join('')}</div>`;
+/* Dienst/Protokoll diagram */
+const dpRows=[[7,'Anwendung'],[4,'Transport'],[3,'Vermittlung'],[1,'Bitübertragung']];
+$('dpGrid').innerHTML='<div class="t">Sender</div><div></div><div class="t">Empfänger</div>'+dpRows.map((r,i)=>
+ (i?`<div class="v">↑ Dienst</div><div></div><div class="v">↑ Dienst</div>`:'')+
+ `<div class="s" style="background:${C[r[0]]}">${r[0]} ${r[1]}</div><div class="h">${r[0]===1?'Signal ⇄':'Protokoll ⇄'}</div><div class="s" style="background:${C[r[0]]}">${r[0]} ${r[1]}</div>`
+).join('')+'<div></div><div style="text-align:center;font-size:13px;color:var(--soft)">(Schichten 2, 5, 6 hier weggelassen)</div><div></div>';
+
+/* OSI stepper */
+let on=1;
+$('osiTabs').innerHTML=L.map(l=>`<button data-n="${l.n}" style="background:${C[l.n]}" aria-label="Schicht ${l.n}">${l.n}</button>`).join('');
+function osiShow(n){
+  on=n;const l=byN(n);
+  [...$('osiTabs').children].forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
+  $('osiSide').style.background=C[n];
+  $('osiSide').innerHTML=`<span class="n">${n}</span><span>${l.k}</span>`;
+  $('osiTxt').innerHTML=`<h3>Schicht ${n}: ${l.de}</h3><p>${l.kid}</p>
+  <dl><dt>Aufgabe</dt><dd>${l.auf}</dd><dt>Leitfrage</dt><dd><b>${l.lf}</b></dd><dt>Dateneinheit</dt><dd>${l.pdu}</dd><dt>Dazu gehört</dt><dd>${l.bsp}</dd><dt>Englisch</dt><dd>${l.en}</dd><dt>Merkwort</dt><dd>„${l.merk}“</dd></dl>`;
+  $('osiPrev').disabled=n===1;$('osiNext').disabled=n===7;
+}
+$('osiTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)osiShow(+b.dataset.n)});
+$('osiPrev').onclick=()=>osiShow(Math.max(1,on-1));$('osiNext').onclick=()=>osiShow(Math.min(7,on+1));
+osiShow(1);
+$('osiTable').innerHTML=L.slice().reverse().map(l=>`<tr><td><b>${l.n}</b></td><td><b>${l.k}</b>${l.n===5?' (auch Kommunikationssteuerung)':''}</td><td>${l.auf}</td><td>${l.pdu}</td><td>${l.lf}</td></tr>`).join('');
+
+/* Teilstrecke grid */
+const devs=['Laptop','Router','Router','Server'];
+let e2=devs.map(d=>`<div class="dev">${d}</div>`).join('');
+for(const l of L.slice().reverse()){devs.forEach((d,i)=>{const mid=i===1||i===2;e2+=(mid&&l.n>3)?`<div class="c off">–</div>`:`<div class="c" style="background:${C[l.n]}">${l.n} ${l.k}</div>`})}
+$('e2e').innerHTML=e2;
 
 /* Encapsulation */
-const D={c:'#f4b6d2',t:'Daten'},TH={c:'#c9e6a8',t:'TCP-Header'},IH={c:'#a9dcd6',t:'IP-Header'},MH={c:'#bfe3ee',t:'MAC-Header'},FT={c:'#bfe3ee',t:'Prüfsumme'};
+const D={c:'#f4b6d2',t:'Daten',s:'„Gold gefunden“'},TH={c:'#c9e6a8',t:'TCP-Kopf',s:'20 Byte'},IH={c:'#a9dcd6',t:'IP-Kopf',s:'20 Byte'},MH={c:'#bfe3ee',t:'Ethernet-Kopf',s:'14 Byte'},FT={c:'#bfe3ee',t:'Prüfsumme',s:'4 Byte'};
 const ES=[
- {s:'Schicht 7–5',t:'Dein Browser erzeugt die <b>Daten</b>: „GET /index.html“ – also „Gib mir die Startseite“.',b:[D]},
- {s:'Schicht 4',t:'Die Transportschicht klebt einen <b>TCP-Header</b> davor (mit Portnummer 443 und Segmentnummer). Jetzt heißt es <b>Segment</b>.',b:[TH,D]},
- {s:'Schicht 3',t:'Die Vermittlungsschicht klebt einen <b>IP-Header</b> davor (Absender- und Ziel-IP-Adresse). Jetzt heißt es <b>Paket</b>.',b:[IH,TH,D]},
- {s:'Schicht 2',t:'Die Sicherungsschicht setzt einen <b>MAC-Header</b> davor und hängt hinten eine <b>Prüfsumme</b> an. Jetzt heißt es <b>Frame</b>.',b:[MH,IH,TH,D,FT]},
- {s:'Schicht 1',t:'Die Bitübertragungsschicht macht aus allem nur noch <b>Bits</b> – Nullen und Einsen – und schickt sie als Signal übers Kabel.',bits:true},
- {s:'Empfänger',t:'Beim Empfänger läuft alles <b>rückwärts</b>: Jede Schicht liest ihren Header, entfernt ihn und gibt den Rest nach oben. Am Ende bekommt der Webserver nur die Daten. Das ist die <b>Entkapselung</b>.',b:[D]}
+ {s:'Anwendung',t:'Das Programm hat die <b>Daten</b>: die Nachricht selbst. Noch ohne Umschlag.',b:[D]},
+ {s:'Transport',t:'Die Transportschicht setzt den <b>TCP-Kopf</b> davor: Portnummern und die Nummer des Teils. Jetzt heißt es <b>Segment</b>.',b:[TH,D]},
+ {s:'Internet',t:'Die Internetschicht setzt den <b>IP-Kopf</b> davor: Absender- und Ziel-IP-Adresse. Jetzt heißt es <b>Paket</b>.',b:[IH,TH,D]},
+ {s:'Netzzugang',t:'Die Sicherungsschicht setzt den <b>Ethernet-Kopf</b> davor (MAC-Adressen) und hängt hinten die <b>Prüfsumme</b> an. Jetzt heißt es <b>Rahmen</b>.',b:[MH,IH,TH,D,FT]},
+ {s:'Leitung',t:'Ganz unten wird alles nur noch zu <b>Bits</b>, also Nullen und Einsen, und als Signal durch die Leitung geschickt.',bits:true},
+ {s:'Empfänger',t:'Beim Empfänger läuft alles <b>rückwärts</b>: Jede Schicht liest ihren Kopf, nimmt ihn ab und gibt den Rest nach oben. Oben kommen wieder nur die <b>Daten</b> an.',b:[D]}
 ];
-let es=0;
-$('encProg').innerHTML=ES.map(()=>'<i></i>').join('');
+let es=0;$('encProg').innerHTML=ES.map(()=>'<i></i>').join('');
 function enc(){
-  const s=ES[es];
-  $('encTxt').innerHTML=s.t;
-  $('encStep').textContent=s.s;
-  $('encPkt').innerHTML=s.bits?'<div class="bits">0100011101000101 0101010000100000 0010111101101001 01101110…</div>':s.b.map(x=>`<div style="background:${x.c};${x===D?'flex:1':''}">${x.t}</div>`).join('');
+  const s=ES[es];$('encTxt').innerHTML=s.t;$('encStep').textContent=`Schritt ${es+1}/${ES.length}: ${s.s}`;
+  $('encPkt').innerHTML=s.bits?'<div class="bits">01000111 01101111 01101100 01100100 00100000 01100111 01100101 01100110 …</div>':s.b.map(x=>`<div style="background:${x.c};${x===D?'flex:1':''}">${x.t}<small>${x.s}</small></div>`).join('');
   $('encBack').disabled=es===0;$('encNext').disabled=es===ES.length-1;
   [...$('encProg').children].forEach((x,i)=>x.classList.toggle('on',i<=es));
 }
-$('encBack').onclick=()=>{if(es>0){es--;enc()}};
-$('encNext').onclick=()=>{if(es<ES.length-1){es++;enc()}};
-enc();
+$('encBack').onclick=()=>{if(es>0){es--;enc()}};$('encNext').onclick=()=>{if(es<ES.length-1){es++;enc()}};enc();
 
-/* Embedded quizzes */
+/* Overhead calc */
+const pct=x=>(x*100).toFixed(1).replace('.',',')+' %';
+const fmt=n=>n.toLocaleString('de-DE');
+function ov(){
+  let d=Math.max(1,Math.min(100000,Math.round(+$('ov'+'In').value||1)));
+  const r=d+58,a=58/r;
+  $('ovBar').innerHTML=[[18,'#bfe3ee','Ethernet'],[20,'#a9dcd6','IP'],[20,'#c9e6a8','TCP'],[d,'#f4b6d2','Daten']].map(x=>`<div style="flex:${x[0]} 1 0;background:${x[1]}" title="${x[2]}: ${x[0]} Byte">${x[0]/r>.06?x[2]:''}</div>`).join('');
+  $('ovRes').innerHTML=`<div><b>${fmt(d)} B</b><span>Daten</span></div><div><b>58 B</b><span>Zusatzdaten</span></div><div><b>${fmt(r)} B</b><span>Rahmengröße</span></div><div><b>${pct(a)}</b><span>Anteil Zusatzdaten</span></div>`;
+  $('ovTxt').textContent=`Rechnung: ${fmt(d)} + 58 = ${fmt(r)} Byte. Anteil: 58 : ${fmt(r)} ≈ ${(a).toFixed(3).replace('.',',')} → ${pct(a)}. `+(a>.5?'Mehr als die Hälfte ist nur Verpackung!':a>.1?'Ein spürbarer Teil ist Verpackung.':'Die Verpackung fällt kaum ins Gewicht.');
+}
+$('ovIn').addEventListener('input',ov);
+document.querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{$('ovIn').value=b.dataset.ov;ov()});ov();
+
+/* Route */
+const RL=['Anwendung','Transport','Internet','Netzzugang'],RC=['#f4b6d2','#c9e6a8','#a9dcd6','#bfe3ee'],RD=['Laptop','Switch','Router','Server'];
+const RMAX=[3,0,1,3]; // deepest TCP/IP index reached from bottom: 0=Netzzugang only
+let rg=RD.map(d=>`<div class="dev">${d}</div>`).join('');
+RL.forEach((l,li)=>RD.forEach((d,di)=>{const lvl=3-li;rg+=`<div class="c${lvl>RMAX[di]?' na':''}" id="rc-${di}-${lvl}" style="background:${RC[li]}">${l}</div>`}));
+$('route').innerHTML=rg;
+const RS=[
+ [0,3,'<b>Laptop, Anwendung:</b> Der Browser will die Webseite haben.'],
+ [0,2,'<b>Laptop, Transport:</b> TCP-Kopf davor (Ports, Nummern) → Segment.'],
+ [0,1,'<b>Laptop, Internet:</b> IP-Kopf davor (IP-Adresse des Servers) → Paket.'],
+ [0,0,'<b>Laptop, Netzzugang:</b> Ethernet-Kopf (MAC-Adresse des nächsten Geräts) + Prüfsumme → Rahmen. Ab ins Kabel!'],
+ [1,0,'<b>Switch:</b> Er packt nur den <b>Ethernet-Kopf</b> aus, liest die <b>MAC-Adresse</b> und schickt den Rahmen an den richtigen Anschluss. Mehr muss er nicht wissen.'],
+ [2,0,'<b>Router, Netzzugang:</b> Er prüft die Prüfsumme und nimmt den alten Ethernet-Kopf ab.'],
+ [2,1,'<b>Router, Internet:</b> Er liest die <b>IP-Adresse</b> und wählt den Weg zum Server. TCP und Daten schaut er nicht an.'],
+ [2,0,'<b>Router, Netzzugang:</b> Er baut einen <b>neuen Rahmen</b> mit neuen MAC-Adressen für die nächste Teilstrecke. IP-Kopf und TCP-Kopf gibt er weiter.'],
+ [3,0,'<b>Server, Netzzugang:</b> Rahmen kommt an, Prüfsumme okay, Ethernet-Kopf ab.'],
+ [3,1,'<b>Server, Internet:</b> IP-Adresse passt – das ist für mich! IP-Kopf ab.'],
+ [3,2,'<b>Server, Transport:</b> TCP prüft Nummern und Vollständigkeit, schaut auf den Port: Das ist für den Webserver. TCP-Kopf ab.'],
+ [3,3,'<b>Server, Anwendung:</b> Der Webserver bekommt die Anfrage und schickt die Webseite zurück. Geschafft!']
+];
+let rs=0;$('rtProg').innerHTML=RS.map(()=>'<i></i>').join('');
+function rt(){
+  document.querySelectorAll('.route .c').forEach(c=>c.classList.remove('seen','now'));
+  RS.slice(0,rs+1).forEach(s=>$(`rc-${s[0]}-${s[1]}`).classList.add('seen'));
+  $(`rc-${RS[rs][0]}-${RS[rs][1]}`).classList.add('now');
+  $('rtTxt').innerHTML=RS[rs][2];$('rtStep').textContent=`Schritt ${rs+1}/${RS.length}`;
+  $('rtBack').disabled=rs===0;$('rtNext').disabled=rs===RS.length-1;
+  [...$('rtProg').children].forEach((x,i)=>x.classList.toggle('on',i<=rs));
+}
+$('rtBack').onclick=()=>{if(rs>0){rs--;rt()}};$('rtNext').onclick=()=>{if(rs<RS.length-1){rs++;rt()}};rt();
+
+/* Handshake */
+const HS=[
+ ['r','SYN (Startnummer des Clients)','<b>1. SYN:</b> Der Client sagt: „Ich möchte eine Verbindung. Meine Startnummer ist …“'],
+ ['l','SYN-ACK (eigene Startnummer + Bestätigung)','<b>2. SYN-ACK:</b> Der Server antwortet: „Okay! Meine Startnummer ist …, und deine habe ich bekommen.“'],
+ ['r','ACK (Bestätigung)','<b>3. ACK:</b> Der Client bestätigt: „Alles klar!“ Jetzt können Daten fließen.'],
+ ['r','Daten …','Jetzt werden die eigentlichen Daten geschickt und bestätigt.'],
+ ['r','FIN / ACK – Tschüss!','<b>Ende:</b> Mit FIN und ACK bauen beide die Verbindung wieder ab.']
+];
+let hs=0;
+function hsR(){
+  $('hs').innerHTML='<div class="who">Client</div><div></div><div class="who">Server</div>'+HS.slice(0,hs+1).map(h=>`<div></div><div class="arrow ${h[0]==='l'?'l':''}">${h[1]}</div><div></div>`).join('');
+  $('hsTxt').innerHTML=HS[hs][2];$('hsBack').disabled=hs===0;$('hsNext').disabled=hs===HS.length-1;
+}
+$('hsBack').onclick=()=>{if(hs>0){hs--;hsR()}};$('hsNext').onclick=()=>{if(hs<HS.length-1){hs++;hsR()}};hsR();
+
+/* Seq */
+function sq(){
+  const S=Math.max(0,Math.round(+$('sqStart').value||0)),n=Math.max(1,Math.round(+$('sqSize').value||1)),lost=$('sqLost').checked;
+  const segs=[0,1,2].map(i=>({i,seq:S+i*n}));
+  const ack=lost?S+n:S+3*n;
+  $('sq').innerHTML='<div class="who">Sender</div><div></div><div class="who">Empfänger</div>'+segs.map(s=>`<div></div><div class="arrow${lost&&s.i===1?' lost':''}">Segment ${s.i+1}: Seq ${fmt(s.seq)} (Bytes ${fmt(s.seq)}–${fmt(s.seq+n-1)})</div><div></div>`).join('')+
+   `<div></div><div class="arrow l">ACK ${fmt(ack)}</div><div></div>`;
+  $('sqTxt').innerHTML=lost?`Segment 2 fehlt. Der Empfänger hat lückenlos nur bis Byte ${fmt(S+n-1)}. Also sagt er: <b>„Als Nächstes erwarte ich Byte ${fmt(S+n)}.“</b> Segment 3 ist zwar da, aber dahinter ist eine Lücke. Der Sender bekommt keine Bestätigung für Segment 2 und schickt es nach einer Wartezeit <b>noch einmal</b>.`:
+   `Alles angekommen: Bytes ${fmt(S)} bis ${fmt(S+3*n-1)}. Der Empfänger erwartet als Nächstes Byte <b>${fmt(S+3*n)}</b>. Rechnung: ${fmt(S)} + 3 · ${fmt(n)} = ${fmt(S+3*n)}.`;
+}
+['sqStart','sqSize','sqLost'].forEach(id=>$(id).addEventListener('input',sq));sq();
+
+/* Zuordnung */
+const ZU=[
+ ['Router',3,'Ein Router verbindet verschiedene Netze und wählt anhand der IP-Adresse den Weg. Das ist die Aufgabe der Vermittlungsschicht.'],
+ ['Spannungsstufen auf der Leitung',1,'Hier geht es darum, wie ein Bit als Signal auf die Leitung kommt. Das regelt die Bitübertragungsschicht.'],
+ ['HTTP: eine Webseite abrufen',7,'HTTP benutzt ein Programm (der Browser) direkt. Solche Protokolle gehören zur Anwendungsschicht.'],
+ ['MAC-Adresse',2,'Mit der MAC-Adresse werden Rahmen innerhalb eines Netzes zugestellt. Sie gehört zur Sicherungsschicht.'],
+ ['Takt',1,'Der Takt legt fest, wann ein Bit auf der Leitung gilt. Das gehört zur Übertragung einzelner Bits.'],
+ ['Nachricht in nummerierte Segmente zerlegen',4,'Die Transportschicht zerlegt lange Nachrichten, nummeriert die Teile und setzt sie beim Empfänger richtig zusammen.'],
+ ['Glasfaser',1,'Die Glasfaser ist ein Übertragungsmedium. Medien, Kabel und Stecker gehören zur untersten Schicht.'],
+ ['Switch',2,'Ein Switch liest die MAC-Adressen in den Rahmen und leitet innerhalb eines Netzes gezielt weiter.'],
+ ['Zeichencodierung: Buchstabe → Bitfolge',6,'Wie Zeichen als Bitfolgen dargestellt werden (z. B. ASCII, UTF-8), regelt die Darstellungsschicht. Wie die Bits dann als Signal auf die Leitung kommen, ist Sache von Schicht 1.'],
+ ['Bitrate und Bandbreite',1,'Beides beschreibt, wie schnell bzw. in welchem Frequenzbereich eine Leitung Bits überträgt. Das gehört zur Bitübertragungsschicht.'],
+ ['IP-Adresse',3,'Die IP-Adresse kennzeichnet ein Gerät über Netzgrenzen hinweg. Mit ihr arbeitet die Vermittlungsschicht.'],
+ ['WLAN-Zugangspunkt (Access Point)',2,'Ein Zugangspunkt verbindet Funkgeräte mit dem Kabelnetz und leitet Rahmen anhand der MAC-Adressen weiter, wie ein Switch.'],
+ ['Hub',1,'Ein Hub wertet keine Adressen aus. Er gibt nur die Signale an alle Anschlüsse weiter.'],
+ ['Verbindungsaufbau mit SYN, SYN-ACK, ACK',4,'TCP baut vor dem Senden eine Verbindung auf. TCP ist ein Protokoll der Transportschicht.'],
+ ['RJ45-Stecker',1,'Der Stecker ist die mechanische Verbindung zwischen Gerät und Kabel. Auch die ist in Schicht 1 festgelegt.'],
+ ['Prüfsumme am Ende eines Rahmens',2,'Mit der Prüfsumme erkennt die Sicherungsschicht, ob ein Rahmen auf einer Teilstrecke verfälscht wurde.'],
+ ['SMTP: eine E-Mail verschicken',7,'SMTP benutzt das E-Mail-Programm direkt. Es ist ein Protokoll der Anwendungsschicht.'],
+ ['Vollduplex',1,'Vollduplex heißt: Eine Verbindung kann gleichzeitig in beide Richtungen Bits übertragen. Das ist eine Eigenschaft der Bitübertragung.']
+];
+const opt='<option value="">– Schicht wählen –</option>'+L.map(l=>`<option value="${l.n}">${l.n} ${l.k}</option>`).join('');
+$('zu').innerHTML=ZU.map((z,i)=>`<div class="it" id="zi${i}"><div class="top"><span class="term">${z[0]}</span><select aria-label="Schicht für ${z[0]}">${opt}</select></div><div class="ex"><b>Schicht ${z[1]} (${byN(z[1]).k}):</b> ${z[2]}</div></div>`).join('');
+$('zuCheck').onclick=()=>{let r=0,f=0;ZU.forEach((z,i)=>{const it=$('zi'+i),v=+it.querySelector('select').value;it.classList.remove('right','wrong');if(!v)return;const ok=v===z[1];it.classList.add(ok?'right':'wrong');it.querySelector('.ex').classList.toggle('show',!ok);ok?r++:f++});
+ $('zuRes').textContent=`${r} von ${ZU.length} richtig`+(f?`, ${f} falsch (Erklärung steht dabei)`:'')+(r+f<ZU.length?`, ${ZU.length-r-f} noch offen.`:'.')+(r===ZU.length?' Super, alles richtig!':'');};
+$('zuShow').onclick=()=>document.querySelectorAll('.zu .ex').forEach(e=>e.classList.add('show'));
+$('zuReset').onclick=()=>{ZU.forEach((z,i)=>{const it=$('zi'+i);it.classList.remove('right','wrong');it.querySelector('select').value='';it.querySelector('.ex').classList.remove('show')});$('zuRes').textContent=''};
+
+/* Quizzes */
 const Q={
-q1:{q:'Was ist die Grundidee eines Schichtenmodells?',o:['Alles wird von einem einzigen großen Programm erledigt','Die Kommunikation wird in Schichten mit je einer festen Aufgabe aufgeteilt','Jede Schicht darf mit jeder anderen Schicht direkt reden','Schichten gibt es nur bei WLAN'],a:[1],e:'Genau: Arbeit aufteilen – jede Schicht macht ihren eigenen Job.'},
-q2:{q:'Welche Aussagen stimmen? (mehrere richtig)',o:['Eine Schicht redet nur mit der Schicht direkt über und unter ihr','Schicht 4 beim Sender „spricht“ logisch mit Schicht 4 beim Empfänger','Ein Protokoll ist eine Abmachung, wie zwei Seiten kommunizieren','Wenn man von Kabel auf WLAN wechselt, muss man den Browser neu programmieren'],a:[0,1,2],e:'Der letzte Punkt ist falsch: Schichten sind austauschbar. Den oberen Schichten ist egal, ob Kabel oder WLAN.'},
-q3:{q:'In welche Richtung werden die Daten beim EMPFÄNGER verarbeitet?',o:['Von oben nach unten','Von unten nach oben','Zufällig','Nur auf Schicht 7'],a:[1],e:'Der Empfänger packt aus: von unten (Kabel) nach oben (Programm).'},
-q4:{q:'Wie viele Schichten hat das OSI-Modell?',o:['4','5','7','10'],a:[2],e:'Das OSI-Modell hat 7 Schichten.'},
-q5:{q:'Welche Schicht kümmert sich um IP-Adressen und das Routing?',o:['Schicht 2 – Sicherung','Schicht 3 – Vermittlung','Schicht 4 – Transport','Schicht 7 – Anwendung'],a:[1],e:'Schicht 3 (Vermittlung) ist das „Navi“: IP-Adressen und Wegfindung.'},
-q6:{q:'Welche Protokolle gehören zur Anwendungsschicht (7)? (mehrere richtig)',o:['HTTP','TCP','SMTP','DNS','Ethernet'],a:[0,2,3],e:'HTTP, SMTP und DNS sind Schicht 7. TCP ist Schicht 4, Ethernet ist Schicht 2.'},
-q7:{q:'Im Merksatz „Alle Deutschen Studenten Trinken Verschiedene Sorten Bier“ – wofür steht „Verschiedene“?',o:['Verbindungsschicht','Vermittlungsschicht','Verschlüsselungsschicht','Verteilungsschicht'],a:[1],e:'V = Vermittlungsschicht, Schicht 3.'},
-q8:{q:'Wie heißt die Dateneinheit auf Schicht 3?',o:['Frame','Segment','Paket','Bits'],a:[2],e:'Schicht 3 → Paket. (Schicht 2 → Frame, Schicht 4 → Segment, Schicht 1 → Bits.)'},
-q9:{q:'Was passiert bei der Kapselung beim Sender?',o:['Jede Schicht entfernt einen Header','Jede Schicht fügt einen eigenen Header hinzu','Die Daten werden gelöscht','Nur Schicht 1 arbeitet'],a:[1],e:'Kapselung = einpacken. Jede Schicht klebt ihren Header davor. Entfernen passiert beim Empfänger (Entkapselung).'},
-q10:{q:'Welche OSI-Schichten fasst die Anwendungsschicht des TCP/IP-Modells zusammen?',o:['1 und 2','3 und 4','5, 6 und 7','nur 7'],a:[2],e:'TCP/IP-Anwendung = OSI 5 + 6 + 7.'},
-q11:{q:'Welche Aussagen stimmen? (mehrere richtig)',o:['Das TCP/IP-Modell hat 4 Schichten','Die Netzzugangsschicht entspricht OSI 1 und 2','Die Internetschicht entspricht OSI 4','Im echten Internet wird vor allem TCP/IP benutzt'],a:[0,1,3],e:'Die Internetschicht entspricht OSI 3, nicht 4.'},
-q12:{q:'Auf welcher Schicht arbeitet ein Switch?',o:['Schicht 1','Schicht 2','Schicht 3','Schicht 7'],a:[1],e:'Ein Switch liest MAC-Adressen → Schicht 2.'},
-q13:{q:'Ordne richtig zu: Welche Aussagen stimmen? (mehrere richtig)',o:['Router → Schicht 3','Hub → Schicht 1','Port → Schicht 2','MAC-Adresse → Schicht 2'],a:[0,1,3],e:'Ports gehören zur Transportschicht (4), nicht zu Schicht 2.'}
+g1:{q:'Warum reicht es nicht, „Gold gefunden“ einfach in die Leitung zu tippen? (mehrere richtig)',o:['Die Nachricht muss über mehrere Orte weitergereicht werden und braucht eine Adresse','Unterwegs können Zeichen verfälscht werden','Teile können in falscher Reihenfolge ankommen','Das Wort „Gold“ ist zu lang für eine Leitung'],a:[0,1,2],e:'Adresse/Weg, Fehler erkennen und Reihenfolge – das sind genau die Probleme, die Schichten lösen. Die Länge des Wortes ist kein Problem.'},
+w1:{q:'Was ist eine Schicht?',o:['Ein besonders dickes Kabel','Eine Teilaufgabe der Kommunikation','Ein Programm wie der Browser','Ein anderes Wort für Router'],a:[1],e:'Die große Aufgabe Kommunikation wird in Teilaufgaben zerlegt. Jede Teilaufgabe ist eine Schicht.'},
+w2:{q:'Welche Aussagen über Schichten stimmen? (mehrere richtig)',o:['Eine Schicht kann ausgetauscht werden, ohne die anderen zu ändern','Fehler lassen sich leichter einer Schicht zuordnen','Durch Normen passen Geräte verschiedener Hersteller zusammen','Schichten haben gar keine Nachteile'],a:[0,1,2],e:'Der Nachteil: Jede Schicht fügt Zusatzdaten hinzu und braucht Rechenzeit.'},
+d1:{q:'Was ist ein Dienst?',o:['Was eine Schicht der Schicht direkt darüber anbietet','Eine Abmachung zwischen gleichen Schichten auf zwei Geräten','Ein anderer Name für Router','Die Nummer eines Programms'],a:[0],e:'Dienst = Hilfe nach oben, im selben Gerät. Beispiel: Schicht 1 bietet „ein Bit zum Nachbargerät bringen“.'},
+d2:{q:'Was ist ein Protokoll?',o:['Ein Kabel zwischen zwei Rechnern','Regeln und Datenformate, an die sich die gleiche Schicht auf beiden Seiten hält','Was eine Schicht der Schicht darüber anbietet','Ein Gerät, das Daten weiterleitet'],a:[1],e:'Protokoll = Abmachung zwischen gleichen Schichten auf beiden Seiten, z. B. TCP beim Sender und TCP beim Empfänger.'},
+o1:{q:'In welcher Reihenfolge stehen die Schichten von unten (1) nach oben (7)?',o:['Bitübertragung, Sicherung, Vermittlung, Transport, Sitzung, Darstellung, Anwendung','Anwendung, Darstellung, Sitzung, Transport, Vermittlung, Sicherung, Bitübertragung','Bitübertragung, Vermittlung, Sicherung, Transport, Darstellung, Sitzung, Anwendung','Sicherung, Bitübertragung, Transport, Vermittlung, Sitzung, Anwendung, Darstellung'],a:[0],e:'„Bei Sturm verlieren Tiere selten den Anschluss.“ Antwort 2 ist die richtige Reihenfolge, aber von oben nach unten.'},
+o2:{q:'Wie heißen die Dateneinheiten von Schicht 2, 3 und 4?',o:['Paket, Rahmen, Segment','Rahmen, Paket, Segment','Segment, Paket, Rahmen','Bit, Rahmen, Paket'],a:[1],e:'Schicht 2 → Rahmen, Schicht 3 → Paket, Schicht 4 → Segment.'},
+o3:{q:'Welche Leitfrage gehört zur Transportschicht?',o:['Wie kommt ein Bit über die Leitung?','Über welchen Weg geht es zum Ziel?','Kommt alles vollständig und geordnet an?','Was will das Programm?'],a:[2],e:'Transport = vollständig und in der richtigen Reihenfolge. Weg = Schicht 3, Bit = Schicht 1, Programm = Schicht 7.'},
+o4:{q:'Welche Schichten arbeiten Ende-zu-Ende, also nur bei Sender und Empfänger?',o:['1 bis 3','4 bis 7','nur 7','alle sieben'],a:[1],e:'Schichten 1–3 arbeiten auf jeder Teilstrecke (auch in Routern unterwegs). 4–7 nur bei Sender und Empfänger.'},
+t1:{q:'Welche OSI-Schichten fasst die Netzzugangsschicht des TCP/IP-Modells zusammen?',o:['1 und 2','3 und 4','5 bis 7','nur 3'],a:[0],e:'Netzzugang = OSI 1 + 2 (z. B. Ethernet, WLAN).'},
+t2:{q:'Welche Aussagen stimmen? (mehrere richtig)',o:['Das TCP/IP-Modell hat 4 Schichten','Im Internet wird tatsächlich das TCP/IP-Modell benutzt','IPv4 und IPv6 gehören zur Internetschicht','HTTP gehört zur Transportschicht'],a:[0,1,2],e:'HTTP gehört zur Anwendungsschicht. Transport sind TCP und UDP.'},
+k1:{q:'Was passiert bei der Kapselung beim Sender?',o:['Jede Schicht setzt ihre Kopfdaten vor die Daten','Jede Schicht nimmt Kopfdaten ab','Die Daten werden verschlüsselt','Nur die oberste Schicht arbeitet'],a:[0],e:'Einpacken = Kopfdaten davor. Abnehmen passiert beim Empfänger.'},
+k2:{q:'Wie viele Byte Kopfdaten kommen mindestens dazu (TCP + IPv4 + Ethernet)?',o:['20 Byte','40 Byte','58 Byte','100 Byte'],a:[2],e:'20 (TCP) + 20 (IPv4) + 18 (Ethernet: 14 Kopf + 4 Prüfsumme) = 58 Byte.'},
+k3:{q:'Ein Tastendruck schickt 10 Byte Daten. Wie groß ist der Rahmen, und wie viel davon ist Zusatz?',o:['68 Byte, etwa 85 % Zusatz','68 Byte, etwa 15 % Zusatz','58 Byte, 100 % Zusatz','1 068 Byte, etwa 5 % Zusatz'],a:[0],e:'10 + 58 = 68 Byte. 58 : 68 ≈ 0,853 → etwa 85,3 %. Der Rahmen ist fast nur Verpackung!'},
+r1:{q:'Bis zu welcher TCP/IP-Schicht packt ein Switch die Daten aus?',o:['Netzzugang','Internet','Transport','Anwendung'],a:[0],e:'Der Switch braucht nur die MAC-Adresse aus dem Ethernet-Kopf → Netzzugang.'},
+r2:{q:'Was macht der Router mit den Kopfdaten? (mehrere richtig)',o:['Er liest die IP-Adresse im IP-Kopf','Er baut einen neuen Ethernet-Rahmen für die nächste Teilstrecke','Er gibt den TCP-Kopf weiter, ohne ihn anzuschauen','Er liest die Webseite und ändert sie'],a:[0,1,2],e:'Der Router arbeitet bis zur Internetschicht. Die Anwendungsdaten interessieren ihn nicht.'},
+u1:{q:'Welche Eigenschaften hat TCP? (mehrere richtig)',o:['Verbindung wird vor dem Senden aufgebaut','Empfang wird bestätigt','Verlorenes wird neu gesendet','Kopfdaten nur 8 Byte'],a:[0,1,2],e:'8 Byte Kopfdaten hat UDP. TCP hat mindestens 20 Byte.'},
+u2:{q:'Welches Protokoll passt besser zu einer Videokonferenz?',o:['TCP, weil nichts fehlen darf','UDP, weil ein verspätetes Bild nichts nützt','Ethernet','HTTP'],a:[1],e:'Ein fehlendes Bild merkt man kaum, ein verspätetes ist wertlos → UDP.'},
+u3:{q:'Wozu ist die Portnummer da?',o:['Sie sagt, für welches Programm auf dem Rechner die Daten sind','Sie ist die Adresse des Rechners im Internet','Sie ist die MAC-Adresse','Sie zählt die Bytes'],a:[0],e:'IP-Adresse = Haus, Port = Wohnung (Programm). Webserver: 443 (HTTPS) oder 80 (HTTP).'},
+s1:{q:'In welcher Reihenfolge läuft der Drei-Wege-Handschlag?',o:['ACK, SYN, SYN-ACK','SYN, SYN-ACK, ACK','SYN, ACK, FIN','FIN, ACK, SYN'],a:[1],e:'SYN → SYN-ACK → ACK. Mit FIN wird die Verbindung am Ende abgebaut.'},
+s2:{q:'Drei Segmente mit je 500 Byte, erstes Byte hat Nummer 1 000. Alle kommen an. Welche Bestätigungsnummer schickt der Empfänger?',o:['1 500','2 499','2 500','3'],a:[2],e:'Segmente starten bei 1 000, 1 500, 2 000. Letztes Byte: 2 499. Nächstes erwartetes Byte: 2 500.'}
 };
-document.querySelectorAll('.quiz').forEach((el,qi)=>{
-  const id=el.dataset.q,d=Q[id],multi=d.a.length>1,type=multi?'checkbox':'radio';
-  el.innerHTML=`<div class="qh">Kurze Aufgabe${multi?' · mehrere Antworten möglich':''}</div><div class="qq">${d.q}</div>
+document.querySelectorAll('.quiz').forEach(el=>{
+  const id=el.dataset.q,d=Q[id];if(!d)return;totalQ++;
+  const multi=d.a.length>1,type=multi?'checkbox':'radio';
+  el.innerHTML=`<div class="qh">Kurz-Check${multi?' · mehrere Antworten möglich':''}${done[id]?' · ✓ schon geschafft':''}</div><div class="qq">${d.q}</div>
 <div class="opts">${d.o.map((o,i)=>`<label><input type="${type}" name="${id}" value="${i}"><span>${o}</span></label>`).join('')}</div>
 <div class="qbtns"><button class="btn" data-act="check">Prüfen</button><button class="btn alt" data-act="reset">Nochmal</button></div><div class="fb"></div>`;
+  if(done[id])el.classList.add('done');
   el.addEventListener('click',e=>{
     const act=e.target.dataset&&e.target.dataset.act;if(!act)return;
     const labels=[...el.querySelectorAll('label')],fb=el.querySelector('.fb');
     labels.forEach(l=>l.classList.remove('right','wrong','miss'));
     if(act==='reset'){labels.forEach(l=>l.querySelector('input').checked=false);fb.className='fb';return}
-    const chosen=labels.map((l,i)=>l.querySelector('input').checked?i:-1).filter(i=>i>=0);
-    if(!chosen.length){fb.className='fb show nope';fb.innerHTML='<b>Kreuz erst etwas an.</b>';return}
-    labels.forEach((l,i)=>{const c=d.a.includes(i),s=chosen.includes(i);if(s&&c)l.classList.add('right');else if(s)l.classList.add('wrong');else if(c)l.classList.add('miss')});
-    const ok=chosen.length===d.a.length&&chosen.every(i=>d.a.includes(i));
+    const ch=labels.map((l,i)=>l.querySelector('input').checked?i:-1).filter(i=>i>=0);
+    if(!ch.length){fb.className='fb show nope';fb.innerHTML='<b>Kreuz erst etwas an.</b>';return}
+    labels.forEach((l,i)=>{const c=d.a.includes(i),s=ch.includes(i);if(s&&c)l.classList.add('right');else if(s)l.classList.add('wrong');else if(c)l.classList.add('miss')});
+    const ok=ch.length===d.a.length&&ch.every(i=>d.a.includes(i));
     fb.className='fb show '+(ok?'good':'nope');
-    fb.innerHTML=`<b>${ok?'Richtig!':'Noch nicht ganz.'}</b>${ok?'':' Grün gestrichelt = hättest du ankreuzen müssen.'}<p>${d.e}</p>`;
+    fb.innerHTML=`<b>${ok?'Richtig!':'Noch nicht ganz.'}</b>${ok?'':' Grün gestrichelt = hättest du auch ankreuzen müssen. Lies die Erklärung und versuch es nochmal.'}<p>${d.e}</p>`;
+    if(ok&&!done[id]){done[id]=1;el.classList.add('done');try{localStorage.setItem(PK,JSON.stringify(done))}catch(x){}prog()}
   });
 });
+prog();
 
-/* Endless trainer */
+/* Trainer */
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const nm=l=>`${l.n} – ${l.de}`;
-const PROT=[['HTTP',7],['HTTPS',7],['FTP',7],['SMTP',7],['POP3',7],['IMAP',7],['DNS',7],['DHCP',7],['TCP',4],['UDP',4],['IP',3],['IPv6',3],['ICMP',3],['Ethernet',2],['WLAN (IEEE 802.11)',2],['JPEG / MPEG (Datenformate)',6],['ASCII / UTF-8 (Zeichenkodierung)',6]];
-const DEV=[['Hub',1],['Repeater',1],['Netzwerkkabel',1],['Switch',2],['Bridge',2],['Router',3]];
-const ADR=[['MAC-Adresse',2],['IP-Adresse',3],['Portnummer',4]];
-const PDU=[[1,'Bits'],[2,'Frame (Rahmen)'],[3,'Paket'],[4,'Segment'],[7,'Daten']];
+const nm=l=>`${l.n} – ${l.k}`;const others=(l,f)=>L.filter(x=>x!==l).map(f);
+const TCPL=['Anwendung','Transport','Internet','Netzzugang'];
+const APPS=[['eine Webseite laden','TCP','Bei einer Webseite darf kein Teil fehlen.'],['eine Überweisung beim Online-Banking','TCP','Hier darf auf keinen Fall etwas fehlen oder falsch sein.'],['ein Software-Update herunterladen','TCP','Ein Update mit fehlendem Teil wäre kaputt.'],['eine E-Mail verschicken','TCP','Die E-Mail muss vollständig ankommen.'],['eine Videokonferenz','UDP','Ein verspätetes Bild nützt nichts; ein fehlendes merkt man kaum.'],['Positionen der Spielfiguren in einem Online-Spiel, 30-mal pro Sekunde','UDP','Gleich kommt sowieso die nächste Position; eine alte, verspätete nützt nichts.'],['ein Sensor, der alle 10 Sekunden die Temperatur meldet','UDP','Geht ein Wert verloren, kommt bald der nächste. Wenig Aufwand ist wichtiger.'],['Internet-Telefonie','UDP','Beim Telefonieren ist Verspätung schlimmer als ein kurzer Aussetzer.']];
 const TF=[
- ['Das OSI-Modell hat 7 Schichten.',1],['Das TCP/IP-Modell hat 7 Schichten.',0],['Das TCP/IP-Modell hat 4 Schichten.',1],
- ['Beim Sender werden die Daten von oben nach unten weitergegeben.',1],['Beim Empfänger werden die Daten von oben nach unten weitergegeben.',0],
- ['Bei der Kapselung fügt jede Schicht einen Header hinzu.',1],['Bei der Kapselung entfernt jede Schicht einen Header.',0],
- ['Eine Schicht kommuniziert nur mit ihren direkten Nachbarschichten.',1],['TCP ist zuverlässig, UDP ist schneller, aber ohne Kontrolle.',1],
- ['UDP stellt sicher, dass alle Daten ankommen.',0],['Ein Router arbeitet auf Schicht 2.',0],['Ein Hub schickt Daten an alle angeschlossenen Geräte.',1],
- ['Ein Switch liest IP-Adressen.',0],['Schicht 1 überträgt nur Nullen und Einsen als Signale.',1],['OSI steht für Open Systems Interconnection.',1],
- ['Die Schichten werden im OSI-Modell von oben nach unten gezählt (Schicht 1 = Anwendung).',0],['Die Darstellungsschicht kann Daten verschlüsseln und komprimieren.',1],
- ['Ein Protokoll ist eine Regel/Abmachung für die Kommunikation.',1],['Die Internetschicht im TCP/IP-Modell entspricht OSI-Schicht 3.',1],['Ein Segment gehört zu Schicht 2.',0]
+ ['Das OSI-Modell hat 7 Schichten.',1],['Das TCP/IP-Modell hat 7 Schichten.',0],['Das OSI-Modell wurde von der ISO entwickelt.',1],
+ ['Ein Dienst ist das, was eine Schicht der Schicht darüber anbietet.',1],['Ein Protokoll gilt zwischen zwei verschiedenen Schichten im selben Gerät.',0],
+ ['Schichten 1 bis 3 arbeiten auf jeder Teilstrecke, auch in Routern.',1],['Ein Router schaut sich die Daten der Anwendungsschicht an.',0],
+ ['Bei der Kapselung setzt jede Schicht Kopfdaten davor.',1],['Die Prüfsumme hängt die Vermittlungsschicht an.',0],['Die Prüfsumme hängt die Sicherungsschicht hinten an.',1],
+ ['UDP bestätigt den Empfang.',0],['TCP sendet Verlorenes erneut.',1],['UDP-Kopfdaten sind 8 Byte groß.',1],['TCP zählt Segmente, nicht Bytes.',0],
+ ['Die Sequenznummer ist die Nummer des ersten Bytes im Segment.',1],['Die Bestätigungsnummer ist die Nummer des letzten empfangenen Bytes.',0],
+ ['Ein Hub wertet MAC-Adressen aus.',0],['Ein Switch arbeitet bis zur Sicherungsschicht.',1],['Bei kleinen Nachrichten ist der Anteil der Zusatzdaten groß.',1],
+ ['Ein Nachteil von Schichten ist, dass jede Schicht Zusatzdaten hinzufügt.',1],['Das OSI-Modell wird im Internet direkt umgesetzt.',0],['Die Sitzungsschicht heißt auch Kommunikationssteuerung.',1]
 ];
 const GEN={
- nr2name:{t:'Nummer → Name',f:()=>{const l=rnd(L);return{q:`Wie heißt OSI-Schicht ${l.n}?`,a:l.de,w:L.filter(x=>x!==l).map(x=>x.de),e:`Schicht ${l.n} ist die ${l.de} (${l.en}).`}}},
- name2nr:{t:'Name → Nummer',f:()=>{const l=rnd(L);return{q:`Welche Nummer hat die ${l.de} im OSI-Modell?`,a:'Schicht '+l.n,w:L.filter(x=>x!==l).map(x=>'Schicht '+x.n),e:`Die ${l.de} ist Schicht ${l.n}. Merksatz: „${l.merk}“.`}}},
- en:{t:'Englische Namen',f:()=>{const l=rnd(L);return Math.random()<.5?{q:`Wie heißt die ${l.de} auf Englisch?`,a:l.en,w:L.filter(x=>x!==l).map(x=>x.en),e:`${l.de} = ${l.en}.`}:{q:`Was ist der deutsche Name für „${l.en}“?`,a:l.de,w:L.filter(x=>x!==l).map(x=>x.de),e:`${l.en} = ${l.de} (Schicht ${l.n}).`}}},
- job:{t:'Aufgaben',f:()=>{const l=rnd(L);return{q:`Welche Schicht ist zuständig für: „${l.aufg}“?`,a:nm(l),w:L.filter(x=>x!==l).map(nm),e:`Das macht Schicht ${l.n}, die ${l.de}. ${l.job}`}}},
- prot:{t:'Protokolle',f:()=>{const p=rnd(PROT),l=byN(p[1]);return{q:`Auf welcher OSI-Schicht ist ${p[0]} einzuordnen?`,a:nm(l),w:L.filter(x=>x!==l).map(nm),e:`${p[0]} gehört zur ${l.de} (Schicht ${l.n}).`}}},
- dev:{t:'Geräte & Adressen',f:()=>{const p=rnd(Math.random()<.6?DEV:ADR),l=byN(p[1]);return{q:`Zu welcher OSI-Schicht gehört: ${p[0]}?`,a:nm(l),w:L.filter(x=>x!==l).map(nm),e:`${p[0]} → Schicht ${l.n} (${l.de}).`}}},
- pdu:{t:'Dateneinheiten (PDU)',f:()=>{const p=rnd(PDU),l=byN(p[0]),lab=p[0]===7?'den Schichten 5–7':'Schicht '+p[0]+' ('+l.kurz+')';return Math.random()<.5?{q:`Wie heißt die Dateneinheit auf ${lab}?`,a:p[1],w:PDU.filter(x=>x!==p).map(x=>x[1]),e:`Auf ${lab} heißt sie „${p[1]}“. Eselsbrücke: Bitte Frag Papa Seinen Dackel.`}:{q:`Auf welcher Schicht heißt die Dateneinheit „${p[1]}“?`,a:p[0]===7?'Schicht 5–7':'Schicht '+p[0],w:PDU.filter(x=>x!==p).map(x=>x[0]===7?'Schicht 5–7':'Schicht '+x[0]),e:`„${p[1]}“ gehört zu ${lab}.`}}},
- tcp:{t:'OSI ↔ TCP/IP',f:()=>{const tl=['Anwendungsschicht','Transportschicht','Internetschicht','Netzzugangsschicht'];const l=rnd(L);if(Math.random()<.6)return{q:`Zu welcher TCP/IP-Schicht gehört OSI-Schicht ${l.n} (${l.kurz})?`,a:l.tcp,w:tl.filter(x=>x!==l.tcp),e:`OSI ${l.n} (${l.de}) liegt in der ${l.tcp} des TCP/IP-Modells.`};const m={Anwendungsschicht:'OSI 5, 6 und 7',Transportschicht:'OSI 4',Internetschicht:'OSI 3',Netzzugangsschicht:'OSI 1 und 2'};const t=rnd(tl);return{q:`Welchen OSI-Schichten entspricht die ${t} des TCP/IP-Modells?`,a:m[t],w:Object.values(m).filter(x=>x!==m[t]),e:`${t} = ${m[t]}.`}}},
- merk:{t:'Merksatz',f:()=>{const l=rnd(L);return{q:`Im Merksatz „Alle Deutschen Studenten Trinken Verschiedene Sorten Bier“: Für welche Schicht steht „${l.merk}“?`,a:l.de,w:L.filter(x=>x!==l).map(x=>x.de),e:`„${l.merk}“ = ${l.de} (Schicht ${l.n}).`}}},
- tf:{t:'Richtig oder falsch?',f:()=>{const s=rnd(TF);return{q:`Richtig oder falsch? „${s[0]}“`,a:s[1]?'Richtig':'Falsch',w:[s[1]?'Falsch':'Richtig'],e:s[1]?'Die Aussage stimmt.':'Die Aussage ist falsch.'}}}
+ nr:{t:'Nummer ↔ Name',f:()=>{const l=rnd(L);return Math.random()<.5?{q:`Wie heißt OSI-Schicht ${l.n}?`,a:l.de,w:others(l,x=>x.de),e:`Schicht ${l.n} ist die ${l.de}.`}:{q:`Welche Nummer hat die ${l.de}?`,a:'Schicht '+l.n,w:others(l,x=>'Schicht '+x.n),e:`${l.de} = Schicht ${l.n}. Merkwort: „${l.merk}“.`}}},
+ auf:{t:'Aufgaben & Leitfragen',f:()=>{const l=rnd(L);return Math.random()<.5?{q:`Welche Schicht ${l.auf}?`,a:nm(l),w:others(l,nm),e:`Das macht Schicht ${l.n} (${l.k}).`}:{q:`Zu welcher Schicht gehört die Leitfrage „${l.lf}“?`,a:nm(l),w:others(l,nm),e:`„${l.lf}“ ist die Leitfrage der ${l.de}.`}}},
+ pdu:{t:'Dateneinheiten',f:()=>{const P=[[1,'Bit'],[2,'Rahmen'],[3,'Paket'],[4,'Segment'],[7,'Daten']];const p=rnd(P),lab=p[0]===7?'den Schichten 5 bis 7':'Schicht '+p[0]+' ('+byN(p[0]).k+')';return Math.random()<.5?{q:`Wie heißt die Dateneinheit auf ${lab}?`,a:p[1],w:P.filter(x=>x!==p).map(x=>x[1]),e:`Auf ${lab} heißt sie „${p[1]}“.`}:{q:`Auf welcher Schicht heißt die Dateneinheit „${p[1]}“?`,a:p[0]===7?'Schicht 5–7':'Schicht '+p[0],w:P.filter(x=>x!==p).map(x=>x[0]===7?'Schicht 5–7':'Schicht '+x[0]),e:`„${p[1]}“ gehört zu ${lab}.`}}},
+ zu:{t:'Begriffe zuordnen',f:()=>{const z=rnd(ZU),l=byN(z[1]);return{q:`Zu welcher OSI-Schicht gehört: ${z[0]}?`,a:nm(l),w:others(l,nm),e:z[2]}}},
+ merk:{t:'Merksatz',f:()=>{const l=rnd(L);return{q:`„Bei Sturm verlieren Tiere selten den Anschluss“ – für welche Schicht steht „${l.merk}“?`,a:l.de,w:others(l,x=>x.de),e:`„${l.merk}“ ist das ${l.n}. Wort von unten → ${l.de}.`}}},
+ tcpip:{t:'OSI ↔ TCP/IP',f:()=>{const m={Anwendung:'OSI 5, 6 und 7',Transport:'OSI 4',Internet:'OSI 3',Netzzugang:'OSI 1 und 2'};if(Math.random()<.5){const l=rnd(L);return{q:`Zu welcher TCP/IP-Schicht gehört OSI-Schicht ${l.n} (${l.k})?`,a:l.tcp,w:TCPL.filter(x=>x!==l.tcp),e:`OSI ${l.n} liegt in der TCP/IP-Schicht ${l.tcp}.`}}const t=rnd(TCPL);return{q:`Welchen OSI-Schichten entspricht die TCP/IP-Schicht „${t}“?`,a:m[t],w:Object.values(m).filter(x=>x!==m[t]),e:`${t} = ${m[t]}.`}}},
+ kap:{t:'Kapselung rechnen',f:()=>{const d=rnd([10,20,40,100,200,500,1000,1460]),r=d+58;if(Math.random()<.5)return{q:`Wie groß ist der Rahmen bei ${fmt(d)} Byte Daten (TCP + IPv4 + Ethernet)?`,a:fmt(r)+' Byte',w:[fmt(d+40)+' Byte',fmt(d+38)+' Byte',fmt(d+18)+' Byte',fmt(d+20)+' Byte'],e:`${fmt(d)} + 20 + 20 + 18 = ${fmt(r)} Byte.`};return{q:`Bei ${fmt(d)} Byte Daten: Wie groß ist ungefähr der Anteil der Zusatzdaten am Rahmen?`,a:pct(58/r),w:[pct(58/d>1?.99:58/d),pct(40/(d+40)),pct(d/r),pct(18/(d+18))],e:`Rahmen: ${fmt(d)} + 58 = ${fmt(r)} Byte. Anteil: 58 : ${fmt(r)} ≈ ${pct(58/r)}.`}}},
+ tu:{t:'TCP oder UDP?',f:()=>{const a=rnd(APPS);return{q:`TCP oder UDP – was passt besser für: ${a[0]}?`,a:a[1],w:[a[1]==='TCP'?'UDP':'TCP'],e:a[2],two:1}}},
+ seq:{t:'Sequenznummern',f:()=>{const S=rnd([0,100,1000,2000,5000]),n=rnd([100,200,500,1000]),k=ri(1,3),c=ri(0,2);
+   if(c===0)return{q:`Erstes Byte hat Nummer ${fmt(S)}, jedes Segment hat ${fmt(n)} Byte. Welche Sequenznummer hat Segment ${k}?`,a:fmt(S+(k-1)*n),w:[fmt(S+k*n),fmt(S+(k-1)*n+1),fmt(S+k*n-1),fmt(S+(k-2)*n)].filter(x=>x!==fmt(S+(k-1)*n)&&!x.startsWith('-')),e:`Sequenznummer = erstes Byte des Segments: ${fmt(S)} + ${k-1} · ${fmt(n)} = ${fmt(S+(k-1)*n)}.`};
+   if(c===1)return{q:`Drei Segmente mit je ${fmt(n)} Byte, erstes Byte ${fmt(S)}. Alle kommen an. Welche Bestätigungsnummer schickt der Empfänger?`,a:fmt(S+3*n),w:[fmt(S+3*n-1),fmt(S+2*n),fmt(S+3*n+1),'3'],e:`Letztes Byte: ${fmt(S+3*n-1)}. Erwartet wird das nächste: ${fmt(S+3*n)}.`};
+   return{q:`Drei Segmente mit je ${fmt(n)} Byte, erstes Byte ${fmt(S)}. Segment 2 geht verloren. Welche Bestätigungsnummer schickt der Empfänger?`,a:fmt(S+n),w:[fmt(S+3*n),fmt(S+2*n),fmt(S+n-1),fmt(S)],e:`Lückenlos angekommen ist nur Segment 1 (bis Byte ${fmt(S+n-1)}). Er erwartet Byte ${fmt(S+n)}; der Sender schickt Segment 2 nach einer Wartezeit erneut.`}}},
+ tf:{t:'Richtig oder falsch?',f:()=>{const s=rnd(TF);return{q:`Richtig oder falsch? „${s[0]}“`,a:s[1]?'Richtig':'Falsch',w:[s[1]?'Falsch':'Richtig'],e:s[1]?'Die Aussage stimmt.':'Die Aussage ist falsch.',tf:1}}}
 };
-const KEY='schichten-trainer-v1';
-let st={ok:0,bad:0,streak:0,best:0,off:[],miss:{}};
+const KEY='sm5-trainer';let st={ok:0,bad:0,streak:0,best:0,off:[],miss:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)st=Object.assign(st,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 $('tCats').innerHTML=Object.entries(GEN).map(([k,g])=>`<label><input type="checkbox" value="${k}" ${st.off.includes(k)?'':'checked'}>${g.t}</label>`).join('');
-$('tCats').addEventListener('change',()=>{
-  const off=[...$('tCats').querySelectorAll('input')].filter(i=>!i.checked).map(i=>i.value);
-  if(off.length===Object.keys(GEN).length){$('tCats').querySelector('input').checked=true;off.shift()}
-  st.off=off;save();next();
-});
+$('tCats').addEventListener('change',()=>{let off=[...$('tCats').querySelectorAll('input')].filter(i=>!i.checked).map(i=>i.value);
+ if(off.length===Object.keys(GEN).length){$('tCats').querySelector('input').checked=true;off.shift()}st.off=off;save();next()});
 let cur=null,answered=false,lastQ='';
-function pickCat(){
-  const ks=Object.keys(GEN).filter(k=>!st.off.includes(k));
-  const w=ks.map(k=>1+(st.miss[k]||0)*1.5);let r=Math.random()*w.reduce((a,b)=>a+b,0);
-  for(let i=0;i<ks.length;i++){r-=w[i];if(r<=0)return ks[i]}return ks[ks.length-1];
-}
+function pickCat(){const ks=Object.keys(GEN).filter(k=>!st.off.includes(k));const w=ks.map(k=>1+(st.miss[k]||0)*1.5);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<ks.length;i++){r-=w[i];if(r<=0)return ks[i]}return ks[ks.length-1]}
 function next(){
-  let k,g,tries=0;
-  do{k=pickCat();g=GEN[k].f();tries++}while(g.q===lastQ&&tries<10);
-  lastQ=g.q;
+  let k,g,t=0;do{k=pickCat();g=GEN[k].f();t++}while(g.q===lastQ&&t<10);lastQ=g.q;
   const w=shuf([...new Set(g.w)].filter(x=>x!==g.a)).slice(0,3);
-  cur={k,a:g.a,e:g.e,o:k==='tf'?['Richtig','Falsch']:shuf([g.a,...w])};
-  answered=false;
-  $('tTopic').textContent=GEN[k].t;
-  $('tQ').textContent=g.q;
+  cur={k,a:g.a,e:g.e,o:g.tf?['Richtig','Falsch']:g.two?['TCP','UDP']:shuf([g.a,...w])};answered=false;
+  $('tTopic').textContent=GEN[k].t;$('tQ').textContent=g.q;
   $('tOpts').innerHTML=cur.o.map((o,i)=>`<button data-i="${i}"><kbd>${i+1}</kbd><span></span></button>`).join('');
   [...$('tOpts').children].forEach((b,i)=>b.querySelector('span').textContent=cur.o[i]);
-  $('tFb').className='fb';
-  $('tNext').textContent='Überspringen';
+  $('tFb').className='fb';$('tNext').textContent='Überspringen';
 }
 function answer(i){
   if(answered||!cur.o[i])return;answered=true;
-  const ok=cur.o[i]===cur.a,bs=[...$('tOpts').children];
-  bs.forEach((b,j)=>{b.disabled=true;if(cur.o[j]===cur.a)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
-  if(ok){st.ok++;st.streak++;st.best=Math.max(st.best,st.streak);st.miss[cur.k]=Math.max(0,(st.miss[cur.k]||0)-1)}
-  else{st.bad++;st.streak=0;st.miss[cur.k]=(st.miss[cur.k]||0)+1}
+  const ok=cur.o[i]===cur.a;
+  [...$('tOpts').children].forEach((b,j)=>{b.disabled=true;if(cur.o[j]===cur.a)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
+  if(ok){st.ok++;st.streak++;st.best=Math.max(st.best,st.streak);st.miss[cur.k]=Math.max(0,(st.miss[cur.k]||0)-1)}else{st.bad++;st.streak=0;st.miss[cur.k]=(st.miss[cur.k]||0)+1}
   save();stats();
   const fb=$('tFb');fb.className='fb show '+(ok?'good':'nope');
   fb.innerHTML=`<b>${ok?'Richtig!':'Falsch.'}</b>${ok?'':' Richtig wäre: <b class="ans"></b>'}<p></p>`;
-  if(!ok)fb.querySelector('.ans').textContent=cur.a;
-  fb.querySelector('p').textContent=cur.e;
+  if(!ok)fb.querySelector('.ans').textContent=cur.a;fb.querySelector('p').textContent=cur.e;
   $('tNext').textContent='Weiter';$('tNext').focus();
 }
 function stats(){$('sOk').textContent=st.ok;$('sBad').textContent=st.bad;$('sStreak').textContent=st.streak;$('sBest').textContent=st.best}
 $('tOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.i)});
-$('tNext').onclick=next;
-$('tReset').onclick=()=>{st.ok=st.bad=st.streak=st.best=0;st.miss={};save();stats()};
-document.addEventListener('keydown',e=>{
-  const r=$('trainer').getBoundingClientRect();if(r.top>innerHeight||r.bottom<0)return;
-  if(e.target.matches('input,textarea'))return;
-  if(/^[1-4]$/.test(e.key))answer(+e.key-1);
-  else if(e.key==='Enter'&&answered&&e.target!==$('tNext')){e.preventDefault();next()}
-});
+$('tNext').onclick=next;$('tReset').onclick=()=>{st.ok=st.bad=st.streak=st.best=0;st.miss={};save();stats()};
+document.addEventListener('keydown',e=>{const r=$('trainer').getBoundingClientRect();if(r.top>innerHeight||r.bottom<0)return;if(e.target.matches('input,textarea,select'))return;
+ if(/^[1-4]$/.test(e.key))answer(+e.key-1);else if(e.key==='Enter'&&answered&&e.target!==$('tNext')){e.preventDefault();next()}});
 stats();next();
 }
 </script>
