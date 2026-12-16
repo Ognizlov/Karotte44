@@ -69,6 +69,9 @@ internal sealed class SettingsForm : Form
     };
 
     private readonly WidgetManager? _widgets;
+    private readonly Panel _scroll;
+    private readonly Panel _footer;
+    private readonly TableLayoutPanel _root;
     private readonly Action? _showLock;
 
     public SettingsForm(Settings s, Action onChanged, WidgetManager? widgets = null, Action? showLock = null, Func<string>? lockStatus = null)
@@ -90,22 +93,26 @@ internal sealed class SettingsForm : Form
         BackColor = Bg;
         ForeColor = Fg;
         Font = new Font("Segoe UI", 10f);
-        Padding = new Padding(18);
-        AutoSize = true;
-        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        Padding = new Padding(18, 18, 6, 10);
 
-        var root = new TableLayoutPanel
+        // Inhalt scrollbar, damit das Fenster nicht so hoch ist; "Fertig" bleibt unten fest stehen
+        _scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(0, 0, 10, 0) };
+        _root = new TableLayoutPanel
         {
             ColumnCount = 1,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Dock = DockStyle.Fill,
+            Location = new Point(0, 0),
         };
-        Controls.Add(root);
+        var root = _root;
+        _scroll.Controls.Add(root);
+        _footer = new Panel { Dock = DockStyle.Bottom, Height = 52 };
+        Controls.Add(_scroll);
+        Controls.Add(_footer);
 
         var title = new Label
         {
-            Text = "GlasDesign",
+            Text = $"GlasDesign V{Program.ReleaseNumber}",
             Font = new Font("Segoe UI Semibold", 18f),
             AutoSize = true,
             Margin = new Padding(0, 0, 0, 2),
@@ -337,17 +344,68 @@ internal sealed class SettingsForm : Form
             BackColor = Accent,
             ForeColor = Color.Black,
             Size = new Size(120, 34),
-            Anchor = AnchorStyles.Right,
-            Margin = new Padding(0, 12, 0, 0),
+            Anchor = AnchorStyles.Right | AnchorStyles.Bottom,
         };
         done.FlatAppearance.BorderSize = 0;
         done.Click += (_, _) => Close();
-        root.Controls.Add(done);
+        _footer.Controls.Add(done);
+        _footer.Resize += (_, _) => done.Location = new Point(_footer.ClientSize.Width - done.Width - 10, _footer.ClientSize.Height - done.Height - 4);
         AcceptButton = done;
 
         LoadValues();
         Wire();
         _loading = false;
+    }
+
+    [System.Runtime.InteropServices.DllImport("uxtheme.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SetWindowTheme(IntPtr hwnd, string? app, string? idList);
+
+    /// Fenstergroesse nach der DPI-Skalierung festlegen: volle Breite, aber begrenzte Hoehe (Rest scrollt).
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        try
+        {
+            _root.PerformLayout();
+            var pref = _root.GetPreferredSize(Size.Empty);
+            double scale = DeviceDpi / 96.0;
+            var area = Screen.FromControl(this).WorkingArea;
+            int width = pref.Width + _scroll.Padding.Horizontal + SystemInformation.VerticalScrollBarWidth + Padding.Horizontal;
+            int maxH = Math.Min((int)(620 * scale), (int)(area.Height * 0.85));
+            int height = Math.Min(pref.Height + _footer.Height + Padding.Vertical, maxH);
+            ClientSize = new Size(Math.Min(width, area.Width - 40), height);
+            CenterToScreen();
+            try { SetWindowTheme(_scroll.Handle, "DarkMode_Explorer", null); } catch { }
+            HookWheel(_scroll);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Einstellungen.Layout", ex);
+        }
+    }
+
+    /// Mausrad scrollt immer das Fenster – Regler und Auswahllisten aendern sich dabei nicht aus Versehen.
+    private void HookWheel(Control parent)
+    {
+        foreach (Control c in parent.Controls)
+        {
+            if (c is TrackBar or ComboBox or NumericUpDown)
+            {
+                c.MouseWheel += (_, e) =>
+                {
+                    if (c is ComboBox { DroppedDown: true }) return;
+                    if (e is HandledMouseEventArgs h) h.Handled = true;
+                    ScrollBy(-e.Delta);
+                };
+            }
+            HookWheel(c);
+        }
+    }
+
+    private void ScrollBy(int dy)
+    {
+        var p = _scroll.AutoScrollPosition;
+        _scroll.AutoScrollPosition = new Point(-p.X, Math.Max(0, -p.Y + dy));
     }
 
     protected override void OnHandleCreated(EventArgs e)

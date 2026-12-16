@@ -10,6 +10,9 @@ internal static class Program
     /// Testlauf (GitHub): keine Rueckfragen anzeigen.
     public static bool DemoMode;
 
+    /// Versionsnummer, wie sie der Nutzer sieht (V11, V12 …) = Hauptversion der Assembly.
+    public static int ReleaseNumber => typeof(Program).Assembly.GetName().Version?.Major ?? 0;
+
     [STAThread]
     private static void Main(string[] args)
     {

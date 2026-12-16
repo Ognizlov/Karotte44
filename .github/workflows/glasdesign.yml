@@ -102,8 +102,12 @@ jobs:
           # Glas-Startmenue erscheint im Testlauf 42 s nach dem Start
           Start-Sleep 15
           Shot "start"
+          # zweiter Start oeffnet die Einstellungen der laufenden Instanz
+          Start-Process out\GlasDesign.exe
+          Start-Sleep 4
+          Shot "settings"
           # Sperrbildschirm muss ~60 s nach dem letzten Tastendruck (ESC oben) von selbst erscheinen
-          Start-Sleep 40
+          Start-Sleep 34
           Shot "lock"
           "Aufloesung: $($b.Width)x$($b.Height)" | Out-File shots\info.txt
           Get-Process GlasDesign -ErrorAction SilentlyContinue | Out-File -Append shots\info.txt
@@ -127,9 +131,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Dateiname mit Versionsnummer, z. B. GlasDesignV11.exe (Nummer = Hauptversion im csproj)
+          N=$(sed -n 's:.*<Version>\([0-9]*\)\..*</Version>.*:\1:p' GlasDesign/GlasDesign.csproj | head -1)
+          cp out/GlasDesign.exe "out/GlasDesignV${N}.exe"
           gh release delete glasdesign-latest --yes --cleanup-tag || true
-          gh release create glasdesign-latest out/GlasDesign.exe \
+          gh release create glasdesign-latest "out/GlasDesignV${N}.exe" \
             --target "${{ github.sha }}" \
-            --title "GlasDesign – neueste Version" \
-            --notes "Automatisch gebaut aus ${{ github.ref_name }} (${{ github.sha }}). Einfach GlasDesign.exe herunterladen und starten." \
+            --title "GlasDesign V${N} – neueste Version" \
+            --notes "Automatisch gebaut aus ${{ github.ref_name }} (${{ github.sha }}). Einfach GlasDesignV${N}.exe herunterladen und starten." \
             --prerelease
