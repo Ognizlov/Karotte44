@@ -55,6 +55,8 @@ public sealed class Settings
     public int DockBottomMargin { get; set; } = 10;
     public bool ColorShimmer { get; set; } = true;
     public bool ShowAppInDock { get; set; } = true;
+    public bool CustomStartMenu { get; set; } = true;
+    public List<string> LauncherRecent { get; set; } = new();
     public string? PromotedTrayPath { get; set; }
 
     // ---- Sperrbildschirm ----

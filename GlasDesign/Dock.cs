@@ -155,6 +155,7 @@ internal sealed class DockWindow : GlassWindow
 
     public event Action? ControlCenterRequested;
     public event Action? SettingsRequested;
+    public event Action? StartRequested;
 
     public DockWindow(Settings s) : base(s)
     {
@@ -243,7 +244,12 @@ internal sealed class DockWindow : GlassWindow
             Margin = new Thickness(0, 8, 0, 0),
         };
         var g = new Grid { Width = Slot, Height = DockHeight, Children = { tile }, ToolTip = "Start" };
-        return Glass.Clickable(g, SystemActions.OpenStartMenu);
+        g.ContextMenu = Glass.Menu(("Originales Windows-Startmenü", SystemActions.OpenStartMenu));
+        return Glass.Clickable(g, () =>
+        {
+            if (S.CustomStartMenu && StartRequested != null) StartRequested();
+            else SystemActions.OpenStartMenu();
+        });
     }
 
     /// GlasDesign selbst (immer die gerade laufende Version): Klick oeffnet die Einstellungen.

@@ -20,6 +20,9 @@ internal sealed class ShellUi : IDisposable
     private DockWindow? _dock;
     private ControlCenterWindow? _cc;
     private LockScreenWindow? _lock;
+    private StartMenuWindow? _start;
+    private readonly DispatcherTimer _startTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _lockBlockedLogged;
     private bool _lockArmed; // erst nach einer neuen Eingabe (auch nach dem Programmstart) automatisch zeigen
@@ -40,6 +43,12 @@ internal sealed class ShellUi : IDisposable
         _media = new MediaService(Dispatcher.CurrentDispatcher);
         _timer.Tick += (_, _) => Tick();
         _idleTimer.Tick += (_, _) => CheckIdle();
+        // Windows-Taste: im Spiel/Vollbild das normale Startmenue lassen
+        _startTimer.Tick += (_, _) =>
+        {
+            try { InputTracker.PassWin = SystemActions.IsTrueFullscreenForeground(out _); } catch { }
+        };
+        InputTracker.WinTapped += () => _ui.BeginInvoke(ToggleStartMenu);
         if (Backdrop.StaticMode) Backdrop.TakeSnapshot();
         // sofort reagieren, wenn ein anderes Fenster in den Vordergrund kommt
         _fgProc = (_, _, _, _, _, _, _) => CheckFullscreen();
@@ -68,6 +77,7 @@ internal sealed class ShellUi : IDisposable
                 _dock = new DockWindow(_s);
                 _dock.ControlCenterRequested += ToggleControlCenter;
                 _dock.SettingsRequested += () => SettingsRequested?.Invoke();
+                _dock.StartRequested += ToggleStartMenu;
                 _dock.Show();
             }
             else if (!wantDock && _dock != null)
@@ -99,6 +109,20 @@ internal sealed class ShellUi : IDisposable
 
             if (_dock != null) _timer.Start();
             else _timer.Stop();
+
+            bool startMenu = _s.Enabled && _s.CustomStartMenu;
+            InputTracker.InterceptWin = startMenu;
+            if (startMenu)
+            {
+                InputTracker.Start();
+                _startTimer.Start();
+                if (AppCatalog.Apps.Count == 0) AppCatalog.Refresh();
+            }
+            else
+            {
+                _startTimer.Stop();
+                _start?.Hide();
+            }
 
             if (_s.Enabled && _s.LockScreen)
             {
@@ -233,6 +257,7 @@ internal sealed class ShellUi : IDisposable
             }
             if (_lock.IsShowing) return;
             _cc?.Hide();
+            _start?.Hide();
             _dock?.Hide();
             if (_dock != null) _hiddenForFullscreen = true;
             LockScreenChanged?.Invoke(true);
@@ -241,6 +266,33 @@ internal sealed class ShellUi : IDisposable
         catch (Exception ex)
         {
             Log.Error("Sperrbildschirm", ex);
+        }
+    }
+
+    /// Glas-Startmenue oeffnen/schliessen (Windows-Taste oder Start-Knopf im Dock).
+    public void ToggleStartMenu()
+    {
+        try
+        {
+            if (_lock?.IsVisible == true) return;
+            _start ??= new StartMenuWindow(_s);
+            if (_start.IsVisible)
+            {
+                _start.Close2();
+                return;
+            }
+            if ((DateTime.Now - _start.LastHidden).TotalMilliseconds < 300) return;
+            _cc?.Hide();
+            double w = _start.SurfaceWidth, h = _start.SurfaceHeight;
+            double left = (SystemParameters.PrimaryScreenWidth - w) / 2;
+            double top = _dock != null && _dock.IsVisible
+                ? _dock.SurfaceTop - h - 14
+                : (SystemParameters.PrimaryScreenHeight - h) / 2;
+            _start.ShowAt(left, Math.Max(8, top));
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Startmenü", ex);
         }
     }
 
@@ -283,12 +335,16 @@ internal sealed class ShellUi : IDisposable
         _dock = null;
         _cc?.Close();
         _cc = null;
+        _start?.Close();
+        _start = null;
     }
 
     public void Dispose()
     {
         _timer.Stop();
         _idleTimer.Stop();
+        _startTimer.Stop();
+        InputTracker.InterceptWin = false;
         _lock?.Close();
         _lock = null;
         if (_fgHook != IntPtr.Zero) Native.UnhookWinEvent(_fgHook);

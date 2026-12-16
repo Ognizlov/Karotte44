@@ -99,8 +99,11 @@ jobs:
           # Raster erscheint im Testlauf 24-36 s nach dem Start (plus Startzeit des Programms)
           Start-Sleep 12
           Shot "grid"
+          # Glas-Startmenue erscheint im Testlauf 42 s nach dem Start
+          Start-Sleep 15
+          Shot "start"
           # Sperrbildschirm muss ~60 s nach dem letzten Tastendruck (ESC oben) von selbst erscheinen
-          Start-Sleep 55
+          Start-Sleep 40
           Shot "lock"
           "Aufloesung: $($b.Width)x$($b.Height)" | Out-File shots\info.txt
           Get-Process GlasDesign -ErrorAction SilentlyContinue | Out-File -Append shots\info.txt

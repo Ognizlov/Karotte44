@@ -29,6 +29,7 @@ Tipp: Die `.exe` vorher an einen festen Ort legen, z. B. `C:\Programme\GlasDesig
 | Windows-Taskleiste | Wird ausgeblendet (abschaltbar); beim Beenden kommt sie zurück |
 | Fenster | Mica/Acryl-Titelleisten, dunkle Titelleisten, farbiger Rahmen |
 | Desktop-Widgets | Ordner-Widgets im iOS-Stil für Desktop-Verknüpfungen, „Desktop aufräumen“ sortiert automatisch, normale Symbole ausblendbar, Raster zum Ausrichten (ein/aus, Größe einstellbar, weiße Linien beim Ziehen), Symbole bewegen sich beim Drüberfahren |
+| Startmenü | Windows-Taste öffnet ein eigenes Glas-Startmenü: Suche, Vorschläge, alle Apps (inkl. Store-Apps), Energie; originales Startmenü per Knopf oder Strg+Esc |
 | Sperrbildschirm | Nach einstellbarer Inaktivität: große Uhr in der Mitte, darunter die laufende Musik mit Steuerung; Maus/Taste blendet aus |
 | System | „Mit Windows starten“, Vollbild-Erkennung (Dock verschwindet bei Spielen und Videos) |
 

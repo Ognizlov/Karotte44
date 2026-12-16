@@ -15,7 +15,17 @@ internal static class InputTracker
     private const int WH_KEYBOARD_LL = 13, WH_MOUSE_LL = 14;
     private const int WM_MOUSEMOVE = 0x0200, WM_MOUSEWHEEL = 0x020A, WM_MOUSEHWHEEL = 0x020E;
     private const int WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204, WM_MBUTTONDOWN = 0x0207, WM_XBUTTONDOWN = 0x020B;
-    private const int WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104;
+    private const int WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104, WM_KEYUP = 0x0101, WM_SYSKEYUP = 0x0105;
+    private const uint VK_LWIN = 0x5B, VK_RWIN = 0x5C;
+    private const byte VK_MASK = 0xE8; // unbelegte Taste: macht aus "Win allein" eine Kombination
+
+    /// Windows-Taste allein abfangen und stattdessen das Glas-Startmenue oeffnen.
+    public static volatile bool InterceptWin;
+    /// Gerade nicht abfangen (z. B. Spiel im Vollbild) – dann oeffnet Windows sein eigenes Startmenue.
+    public static volatile bool PassWin;
+    /// Wird auf dem Hook-Thread ausgeloest, wenn die Windows-Taste allein gedrueckt wurde.
+    public static event Action? WinTapped;
+    private static bool _winDown, _winCombo;
     private const uint LLMHF_INJECTED = 0x01, LLKHF_INJECTED = 0x10;
     private const int MoveThreshold = 4; // Pixel – kleineres Zittern zaehlt nicht
 
@@ -131,8 +141,8 @@ internal static class InputTracker
                             if (!first) Mark(Kind.Move);
                         }
                     }
-                    else if (msg is WM_MOUSEWHEEL or WM_MOUSEHWHEEL) Mark(Kind.Wheel);
-                    else if (msg is WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN or WM_XBUTTONDOWN) Mark(Kind.Click);
+                    else if (msg is WM_MOUSEWHEEL or WM_MOUSEHWHEEL) { Mark(Kind.Wheel); if (_winDown) _winCombo = true; }
+                    else if (msg is WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN or WM_XBUTTONDOWN) { Mark(Kind.Click); if (_winDown) _winCombo = true; }
                 }
             }
             catch { }
@@ -147,10 +157,32 @@ internal static class InputTracker
             try
             {
                 int msg = (int)wParam;
-                if (msg is WM_KEYDOWN or WM_SYSKEYDOWN)
+                var d = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+                if ((d.flags & LLKHF_INJECTED) == 0)
                 {
-                    var d = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
-                    if ((d.flags & LLKHF_INJECTED) == 0) Mark(Kind.Key);
+                    bool isWin = d.vkCode is VK_LWIN or VK_RWIN;
+                    if (msg is WM_KEYDOWN or WM_SYSKEYDOWN)
+                    {
+                        Mark(Kind.Key);
+                        if (isWin)
+                        {
+                            if (!_winDown) { _winDown = true; _winCombo = false; }
+                        }
+                        else if (_winDown) _winCombo = true; // Win+E, Win+D usw. bleiben unangetastet
+                    }
+                    else if ((msg is WM_KEYUP or WM_SYSKEYUP) && isWin && _winDown)
+                    {
+                        bool tap = !_winCombo;
+                        _winDown = false;
+                        if (tap && InterceptWin && !PassWin && WinTapped != null)
+                        {
+                            // Windows oeffnet sein Startmenue beim Loslassen von "Win allein".
+                            // Eine unbelegte Taste dazwischen macht daraus eine Kombination -> kein Startmenue.
+                            Native.keybd_event(VK_MASK, 0, 0, UIntPtr.Zero);
+                            Native.keybd_event(VK_MASK, 0, Native.KEYEVENTF_KEYUP, UIntPtr.Zero);
+                            ThreadPool.QueueUserWorkItem(_ => WinTapped?.Invoke());
+                        }
+                    }
                 }
             }
             catch { }

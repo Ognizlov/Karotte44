@@ -70,6 +70,13 @@ internal static class Program
                 tray.Widgets.DemoGrid();
             };
             g.Start();
+            var sm = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(42) };
+            sm.Tick += (_, _) =>
+            {
+                sm.Stop();
+                tray.Shell.ToggleStartMenu();
+            };
+            sm.Start();
         }
 
         var listener = new Thread(() =>
