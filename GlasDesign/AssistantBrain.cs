@@ -216,7 +216,7 @@ internal sealed class AssistantBrain
                 return "Dein Anthropic-Konto hat kein Guthaben mehr (console.anthropic.com → Billing).";
             return "Claude hat einen Fehler gemeldet: " + Short(m);
         }
-        if (ex is HttpRequestException or TaskCanceledException)
+        if (ex is System.Net.Http.HttpRequestException or TaskCanceledException)
             return "Keine Verbindung zu Claude. Bist du online?";
         if (!AssistantKey.Available)
             return "Es ist noch kein API-Schlüssel eingetragen. Klick auf „Schlüssel eintragen“.";
