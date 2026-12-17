@@ -53,6 +53,14 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _assistantSpeak = new();
     private readonly ComboBox _aiProvider = new();
     private readonly Label _keyStatus = new();
+    private readonly ComboBox _voiceEngine = new();
+    private readonly ComboBox _gemVoice = new();
+    private readonly ComboBox _azVoice = new();
+    private readonly TextBox _azRegion = new();
+    private readonly Label _azKeyStatus = new();
+    private readonly Label _voiceTest = new();
+    private AssistantVoice? _testVoice;
+    private static readonly string[] VoiceEngines = { "auto", "gemini", "azure", "windows" };
     private readonly CheckBox _snap = new();
     private readonly TrackBar _gridSize = new();
     private readonly Label _gridSizeValue = new();
@@ -351,6 +359,64 @@ internal sealed class SettingsForm : Form
         ai.Controls.Add(_assistant);
         Check(_assistantSpeak, "Antworten laut vorlesen");
         ai.Controls.Add(_assistantSpeak);
+        Combo(_voiceEngine, new[] { "Automatisch (beste verfügbare)", "Gemini – natürlich", "Microsoft Neural (Azure)", "Windows (offline, Roboter)" });
+        ai.Controls.Add(Row("Stimme", _voiceEngine));
+        Combo(_gemVoice, NaturalVoice.GeminiVoices.Select(v => v.label));
+        ai.Controls.Add(Row("Gemini-Stimme", _gemVoice));
+        var voiceTestBtn = SmallButton("Stimme testen");
+        voiceTestBtn.Click += async (_, _) =>
+        {
+            voiceTestBtn.Enabled = false;
+            _voiceTest.ForeColor = Fg;
+            _voiceTest.Text = "lädt …";
+            _testVoice ??= new AssistantVoice();
+            var name = string.IsNullOrWhiteSpace(_s.AssistantName) ? "Aura" : _s.AssistantName;
+            await _testVoice.SpeakAsync($"Hi, ich bin {name}. So klinge ich jetzt. Gefällt dir meine Stimme?");
+            voiceTestBtn.Enabled = true;
+            var info = NaturalVoice.LastInfo;
+            _voiceTest.Text = "spricht: " + info;
+            _voiceTest.ForeColor = info.StartsWith("Windows") ? Color.FromArgb(255, 170, 90) : Color.FromArgb(90, 220, 150);
+        };
+        _voiceTest.AutoSize = true;
+        _voiceTest.MaximumSize = new Size(300, 0);
+        _voiceTest.Margin = new Padding(3, 11, 3, 0);
+        var vtRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        vtRow.Controls.Add(voiceTestBtn);
+        vtRow.Controls.Add(_voiceTest);
+        ai.Controls.Add(vtRow);
+        Combo(_azVoice, NaturalVoice.AzureVoices.Select(v => v.label));
+        ai.Controls.Add(Row("Azure-Stimme", _azVoice));
+        _azRegion.Width = 120;
+        _azRegion.BackColor = Color.FromArgb(45, 45, 52);
+        _azRegion.ForeColor = Fg;
+        _azRegion.BorderStyle = BorderStyle.FixedSingle;
+        ai.Controls.Add(Row("Azure-Region", _azRegion));
+        var azKeyBtn = SmallButton("Azure-Schlüssel …");
+        azKeyBtn.Click += (_, _) =>
+        {
+            var key = Dialogs.Input("Microsoft-Stimme", "Azure-Speech-Schlüssel (KEY 1 aus dem Azure-Portal):", "", password: true);
+            if (string.IsNullOrWhiteSpace(key)) return;
+            try { AssistantKey.SaveAzure(key); }
+            catch (Exception ex) { MessageBox.Show(this, "Speichern fehlgeschlagen:\n" + ex.Message, "GlasDesign"); }
+            UpdateAzureStatus();
+        };
+        var azDel = SmallButton("Entfernen");
+        azDel.Click += (_, _) => { AssistantKey.ClearAzure(); UpdateAzureStatus(); };
+        _azKeyStatus.AutoSize = true;
+        _azKeyStatus.Margin = new Padding(3, 11, 3, 0);
+        var azGet = new LinkLabel { Text = "Schlüssel holen", AutoSize = true, Margin = new Padding(6, 11, 3, 0), LinkColor = Accent };
+        azGet.LinkClicked += (_, _) => SystemActions.Launch(NaturalVoice.AzureKeyUrl);
+        var azRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        azRow.Controls.Add(azKeyBtn);
+        azRow.Controls.Add(azDel);
+        azRow.Controls.Add(_azKeyStatus);
+        azRow.Controls.Add(azGet);
+        ai.Controls.Add(azRow);
+        UpdateAzureStatus();
+        ai.Controls.Add(Hint("Gemini-Stimme: klingt sehr echt, nutzt deinen Gemini-Schlüssel – kostenlos aber nur einige Antworten pro Tag. " +
+                             "Microsoft Neural: genauso natürlich, 500.000 Zeichen pro Monat kostenlos (Azure-Konto, Ressource „Speech“). " +
+                             "Ist nichts verfügbar, spricht die Windows-Stimme."));
+        FormClosed += (_, _) => { try { _testVoice?.Dispose(); } catch { } };
         var keyBtn = new Button
         {
             Text = "API-Schlüssel eintragen …",
@@ -600,6 +666,29 @@ internal sealed class SettingsForm : Form
         return inner;
     }
 
+    private static Button SmallButton(string text)
+    {
+        var b = new Button
+        {
+            Text = text,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(60, 60, 68),
+            ForeColor = Fg,
+            AutoSize = true,
+            Padding = new Padding(8, 2, 8, 2),
+            Margin = new Padding(2, 6, 8, 2),
+        };
+        b.FlatAppearance.BorderSize = 0;
+        return b;
+    }
+
+    private void UpdateAzureStatus()
+    {
+        bool has = AssistantKey.LoadAzure() != null;
+        _azKeyStatus.Text = has ? "✓ gespeichert" : "optional";
+        _azKeyStatus.ForeColor = has ? Color.FromArgb(90, 220, 150) : Dim;
+    }
+
     private static Control Row(string label, Control c)
     {
         var p = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Margin = new Padding(0, 2, 0, 2) };
@@ -676,6 +765,10 @@ internal sealed class SettingsForm : Form
         _closeAnim.Checked = _s.CloseAnimation;
         _assistant.Checked = _s.ShowAssistant;
         _assistantSpeak.Checked = _s.AssistantSpeak;
+        _voiceEngine.SelectedIndex = Math.Max(0, Array.IndexOf(VoiceEngines, _s.VoiceEngine));
+        _gemVoice.SelectedIndex = Math.Max(0, Array.FindIndex(NaturalVoice.GeminiVoices, v => v.id == _s.GeminiVoice));
+        _azVoice.SelectedIndex = Math.Max(0, Array.FindIndex(NaturalVoice.AzureVoices, v => v.id == _s.AzureVoice));
+        _azRegion.Text = _s.AzureRegion ?? "westeurope";
         _aiProvider.SelectedIndex = AiProvider.IsGemini ? 0 : 1;
         _aiName.Text = _s.AssistantName;
         int mi = _mics.FindIndex(m => m.id == _s.MicDeviceId);
@@ -714,6 +807,34 @@ internal sealed class SettingsForm : Form
         _closeAnim.CheckedChanged += (_, _) => { _s.CloseAnimation = _closeAnim.Checked; Changed(); };
         _assistant.CheckedChanged += (_, _) => { _s.ShowAssistant = _assistant.Checked; Changed(); };
         _assistantSpeak.CheckedChanged += (_, _) => { _s.AssistantSpeak = _assistantSpeak.Checked; Changed(); };
+        _voiceEngine.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading) return;
+            _s.VoiceEngine = VoiceEngines[Math.Max(0, _voiceEngine.SelectedIndex)];
+            _voiceTest.Text = "";
+            Changed();
+        };
+        _gemVoice.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _gemVoice.SelectedIndex < 0) return;
+            _s.GeminiVoice = NaturalVoice.GeminiVoices[_gemVoice.SelectedIndex].id;
+            _voiceTest.Text = "";
+            Changed();
+        };
+        _azVoice.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _azVoice.SelectedIndex < 0) return;
+            _s.AzureVoice = NaturalVoice.AzureVoices[_azVoice.SelectedIndex].id;
+            Changed();
+        };
+        _azRegion.Leave += (_, _) =>
+        {
+            var r = _azRegion.Text.Trim().ToLowerInvariant().Replace(" ", "");
+            if (r.Length == 0) r = "westeurope";
+            if (r == _s.AzureRegion) return;
+            _s.AzureRegion = r;
+            Changed();
+        };
         _aiProvider.SelectedIndexChanged += (_, _) =>
         {
             _s.AssistantProvider = _aiProvider.SelectedIndex == 0 ? "gemini" : "claude";

@@ -78,6 +78,11 @@ public sealed class Settings
     public bool BassBoost { get; set; } = false;
     public double BassGain { get; set; } = 8;
     public bool AssistantSpeak { get; set; } = true;
+    /// Stimme: "auto" (beste verfuegbare), "gemini", "azure" oder "windows"
+    public string VoiceEngine { get; set; } = "auto";
+    public string? GeminiVoice { get; set; } = "Kore";
+    public string? AzureVoice { get; set; } = "de-DE-SeraphinaMultilingualNeural";
+    public string? AzureRegion { get; set; } = "westeurope";
     public List<string> LauncherRecent { get; set; } = new();
     public string? PromotedTrayPath { get; set; }
 

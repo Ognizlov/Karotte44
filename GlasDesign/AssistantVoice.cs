@@ -2,6 +2,7 @@ using Windows.Media.Core;
 using Windows.Media.Playback;
 using Windows.Media.SpeechRecognition;
 using Windows.Media.SpeechSynthesis;
+using Windows.Storage.Streams;
 
 namespace GlasDesign;
 
@@ -115,16 +116,47 @@ internal sealed class AssistantVoice : IDisposable
         _rec = null;
     }
 
-    /// Liest einen Text mit einer deutschen Windows-Stimme vor.
+    private int _speakGen;
+    private CancellationTokenSource? _speakCts;
+
+    /// Liest einen Text vor: zuerst mit einer natuerlichen Stimme (Gemini / Microsoft Neural),
+    /// sonst mit einer deutschen Windows-Stimme.
     public async Task SpeakAsync(string text)
     {
         try
         {
             StopSpeaking();
-            if (string.IsNullOrWhiteSpace(text)) return;
-            _synth ??= CreateSynth();
-            var stream = await _synth.SynthesizeTextToStreamAsync(text);
-            _player.Source = MediaSource.CreateFromStream(stream, stream.ContentType);
+            if (string.IsNullOrWhiteSpace(text)) { SpeakingEnded?.Invoke(); return; }
+            int gen = ++_speakGen;
+            var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            _speakCts = cts;
+            byte[]? wav = null;
+            try { wav = await NaturalVoice.SynthesizeAsync(text, cts.Token); }
+            catch (OperationCanceledException) { if (gen != _speakGen) return; }
+            catch (Exception ex) { Log.Error("Natürliche Stimme", ex); }
+            if (gen != _speakGen) return; // inzwischen gestoppt oder neu gestartet
+
+            if (wav != null)
+            {
+                var ms = new InMemoryRandomAccessStream();
+                using (var w = new DataWriter(ms))
+                {
+                    w.WriteBytes(wav);
+                    await w.StoreAsync();
+                    await w.FlushAsync();
+                    w.DetachStream();
+                }
+                ms.Seek(0);
+                if (gen != _speakGen) return;
+                _player.Source = MediaSource.CreateFromStream(ms, "audio/wav");
+            }
+            else
+            {
+                _synth ??= CreateSynth();
+                var stream = await _synth.SynthesizeTextToStreamAsync(NaturalVoice.Clean(text));
+                if (gen != _speakGen) return;
+                _player.Source = MediaSource.CreateFromStream(stream, stream.ContentType);
+            }
             _player.Play();
         }
         catch (Exception ex)
@@ -138,9 +170,11 @@ internal sealed class AssistantVoice : IDisposable
     {
         var s = new SpeechSynthesizer();
         var voices = SpeechSynthesizer.AllVoices.Where(v => v.Language.StartsWith("de", StringComparison.OrdinalIgnoreCase)).ToList();
-        var v = voices.FirstOrDefault(x => x.Gender == VoiceGender.Female) ?? voices.FirstOrDefault();
+        var v = voices.FirstOrDefault(x => x.DisplayName.Contains("Katja", StringComparison.OrdinalIgnoreCase))
+                ?? voices.FirstOrDefault(x => x.Gender == VoiceGender.Female) ?? voices.FirstOrDefault();
         if (v != null) s.Voice = v;
-        s.Options.SpeakingRate = 1.08;
+        s.Options.SpeakingRate = 1.02;
+        s.Options.AudioPitch = 1.04;
         return s;
     }
 
@@ -155,6 +189,8 @@ internal sealed class AssistantVoice : IDisposable
 
     public void StopSpeaking()
     {
+        _speakGen++;
+        try { _speakCts?.Cancel(); } catch { }
         try
         {
             if (_player.Source == null) return;

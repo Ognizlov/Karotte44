@@ -56,6 +56,23 @@ internal static class AssistantKey
         try { File.Delete(FilePath); } catch { }
     }
 
+    // Schluessel fuer die Microsoft-Neural-Stimme (Azure Speech), ebenfalls verschluesselt
+    private static string AzurePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GlasDesign", "azure-speech.key");
+
+    public static void SaveAzure(string key)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(AzurePath)!);
+        File.WriteAllBytes(AzurePath, ProtectedData.Protect(Encoding.UTF8.GetBytes(key.Trim()), Entropy, DataProtectionScope.CurrentUser));
+    }
+
+    public static string? LoadAzure() => LoadFrom(AzurePath);
+
+    public static void ClearAzure()
+    {
+        try { File.Delete(AzurePath); } catch { }
+    }
+
     /// Gibt es irgendeine Anmeldung? (gespeicherter Schluessel oder Umgebungsvariable)
     public static bool Available => AiProvider.IsGemini
         ? LoadGemini() != null
