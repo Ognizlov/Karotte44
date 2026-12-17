@@ -63,10 +63,12 @@ public sealed class Settings
     /// "gemini" (kostenloser Zugang moeglich) oder "claude"
     public string AssistantProvider { get; set; } = "gemini";
     /// Name des Assistenten (Anzeige, Ansprache)
-    public string AssistantName { get; set; } = "Aura";
+    public string AssistantName { get; set; } = "Lumira";
+    /// 1 = alter Standardname "Aura" wurde schon auf den neuen umgestellt
+    public int AssistantNameVersion { get; set; }
     /// Mikrofon fuer die Spracheingabe (null = Windows-Standardgeraet)
     public string? MicDeviceId { get; set; }
-    /// Auf den Namen hoeren ("Hey Aura") – lokal/offline, Mikrofon bleibt dafuer an
+    /// Auf den Namen hoeren ("Hey Lumira") – lokal/offline, Mikrofon bleibt dafuer an
     public bool WakeWordEnabled { get; set; } = true;
     /// KI als Desktop-Widget (Partikel-Kugel)
     public bool ShowAuraWidget { get; set; } = true;

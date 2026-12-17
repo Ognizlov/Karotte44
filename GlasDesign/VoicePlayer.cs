@@ -162,10 +162,10 @@ internal static class Chime
     private static byte[]? _start, _done;
 
     /// Aufsteigend, hell – "ich hoere zu". Wartet, bis der Ton vorbei ist (damit das Mikrofon ihn nicht aufnimmt).
-    public static Task PlayStartAsync() => PlayAsync(_start ??= Build(new[] { (659.25, 0.0), (987.77, 0.085) }, 0.30));
+    public static Task PlayStartAsync() => PlayAsync(_start ??= Build(new[] { (523.25, 0.0), (783.99, 0.11) }, 0.42, 0.13));
 
     /// Absteigend, weich – "verstanden, ich denke nach".
-    public static Task PlayDoneAsync() => PlayAsync(_done ??= Build(new[] { (880.0, 0.0), (587.33, 0.075) }, 0.26));
+    public static Task PlayDoneAsync() => PlayAsync(_done ??= Build(new[] { (698.46, 0.0), (523.25, 0.10) }, 0.36, 0.09));
 
     private static async Task PlayAsync(byte[] pcm)
     {
@@ -184,8 +184,8 @@ internal static class Chime
         catch (Exception ex) { Log.Write("Ton: " + ex.Message); }
     }
 
-    /// Mehrere Glockentoene (Frequenz, Startzeit in s), Gesamtlaenge in s.
-    private static byte[] Build((double freq, double at)[] notes, double length)
+    /// Mehrere Glockentoene (Frequenz, Startzeit in s), Gesamtlaenge in s, Lautstaerke (0..1).
+    private static byte[] Build((double freq, double at)[] notes, double length, double volume)
     {
         int n = (int)(Rate * length);
         var mix = new double[n];
@@ -195,19 +195,18 @@ internal static class Chime
             for (int i = start; i < n; i++)
             {
                 double t = (i - start) / (double)Rate;
-                double attack = Math.Min(1, t / 0.006);               // weicher Einsatz, kein Klicken
-                double env = attack * Math.Exp(-t * 14);              // glockenartiges Ausklingen
+                double attack = Math.Sin(Math.PI / 2 * Math.Min(1, t / 0.022)); // sehr weicher Einsatz
+                double env = attack * Math.Exp(-t * 9);                         // sanftes Ausklingen
                 double s = Math.Sin(2 * Math.PI * f * t)
-                           + 0.22 * Math.Sin(2 * Math.PI * f * 2 * t) * Math.Exp(-t * 20)  // Oberton fuer "Glas"
-                           + 0.08 * Math.Sin(2 * Math.PI * f * 3.01 * t) * Math.Exp(-t * 30);
+                           + 0.07 * Math.Sin(2 * Math.PI * f * 2 * t) * Math.Exp(-t * 18); // nur ein Hauch Glas
                 mix[i] += s * env;
             }
         }
         // kleiner Nachhall
         int d = (int)(0.045 * Rate);
-        for (int i = d; i < n; i++) mix[i] += mix[i - d] * 0.22;
+        for (int i = d; i < n; i++) mix[i] += mix[i - d] * 0.18;
         double peak = mix.Max(Math.Abs);
-        double gain = peak > 0 ? 0.32 / peak : 0;
+        double gain = peak > 0 ? volume / peak : 0;
         var bytes = new byte[n * 2];
         for (int i = 0; i < n; i++)
         {

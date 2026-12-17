@@ -44,15 +44,20 @@ internal sealed class WakeWord : IDisposable
             var engine = new SpeechRecognitionEngine(info);
             var lower = name.Trim();
             var words = new List<string> { lower };
-            // englische Erkennung hoert "Aura" oft als "Ora"
-            if (info.Culture.TwoLetterISOLanguageName == "en" && lower.Equals("Aura", StringComparison.OrdinalIgnoreCase)) words.Add("Ora");
             var phrases = new Choices(words.SelectMany(w => new[] { w, "Hey " + w, "Hallo " + w, "Okay " + w, "Hi " + w }).ToArray());
             var gb = new GrammarBuilder(phrases) { Culture = info.Culture };
-            engine.LoadGrammar(new Grammar(gb) { Name = "wake" });
+            engine.LoadGrammar(new Grammar(gb) { Name = "wake", Weight = 1f });
+            // "Auffang"-Grammatik: normale Sprache landet hier statt faelschlich beim Namen
+            try
+            {
+                engine.LoadGrammar(new DictationGrammar { Name = "garbage", Weight = 0.6f });
+                Log.Write("Namens-Erkennung: Auffang-Grammatik aktiv");
+            }
+            catch (Exception ex) { Log.Write("Namens-Erkennung: ohne Auffang-Grammatik (" + ex.Message + ")"); }
             engine.SpeechRecognized += OnRecognized;
             engine.SpeechRecognitionRejected += (_, e) =>
             {
-                if (e.Result != null && e.Result.Text.Length > 0) Log.Write($"Namens-Erkennung: verworfen „{e.Result.Text}“ ({e.Result.Confidence:0.00})");
+                if (e.Result != null && e.Result.Text.Length > 0 && e.Result.Grammar?.Name == "wake") Log.Write($"Namens-Erkennung: verworfen „{e.Result.Text}“ ({e.Result.Confidence:0.00})");
             };
 
             if (string.IsNullOrEmpty(AiProvider.S?.MicDeviceId))
@@ -127,6 +132,7 @@ internal sealed class WakeWord : IDisposable
                 if (r.Status != Windows.Media.SpeechRecognition.SpeechRecognitionResultStatus.Success) return;
                 if (r.Confidence == Windows.Media.SpeechRecognition.SpeechRecognitionConfidence.Rejected ||
                     r.Confidence == Windows.Media.SpeechRecognition.SpeechRecognitionConfidence.Low) return;
+                if (r.RawConfidence < 0.6) return; // sonst zu viele Fehlausloesungen
                 Fire();
             };
             rec.ContinuousRecognitionSession.Completed += async (_, e) =>
@@ -171,9 +177,14 @@ internal sealed class WakeWord : IDisposable
 
     private void OnRecognized(object? sender, SpeechRecognizedEventArgs e)
     {
-        Log.Write($"Namens-Erkennung: „{e.Result.Text}“ ({e.Result.Confidence:0.00})");
-        // nur halbwegs sichere Treffer (sonst springt sie bei jedem aehnlichen Wort an)
-        if (e.Result.Confidence < 0.5f) return;
+        var r = e.Result;
+        if (r.Grammar?.Name != "wake") return; // normale Sprache (Auffang-Grammatik)
+        Log.Write($"Namens-Erkennung: „{r.Text}“ ({r.Confidence:0.00})");
+        // nur sichere Treffer, sonst springt sie bei jedem aehnlichen Wort an
+        if (r.Confidence < 0.72f) return;
+        // der Name selbst muss sicher erkannt sein (nicht nur "Hey")
+        var nameWord = r.Words.LastOrDefault();
+        if (nameWord != null && nameWord.Confidence < 0.6f) return;
         Fire();
     }
 

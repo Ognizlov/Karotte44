@@ -341,7 +341,7 @@ internal sealed class SettingsForm : Form
         micRow.Controls.Add(testBtn);
         micRow.Controls.Add(_micTest);
         ai.Controls.Add(micRow);
-        Check(_wake, "Auf den Namen hören („Hey Aura“)");
+        Check(_wake, "Auf den Namen hören (z. B. „Hey " + AssistantHub.Name + "“)");
         ai.Controls.Add(_wake);
         var wakeStatus = new Label { AutoSize = true, ForeColor = Dim, Font = new Font("Segoe UI", 8.5f), Margin = new Padding(22, 0, 3, 4), MaximumSize = new Size(420, 0) };
         ai.Controls.Add(wakeStatus);
@@ -373,7 +373,7 @@ internal sealed class SettingsForm : Form
             _voiceTest.ForeColor = Fg;
             _voiceTest.Text = "lädt …";
             _testVoice ??= new AssistantVoice();
-            var name = string.IsNullOrWhiteSpace(_s.AssistantName) ? "Aura" : _s.AssistantName;
+            var name = AssistantHub.Name;
             await _testVoice.SpeakAsync($"Hi, ich bin {name}. So klinge ich jetzt. Gefällt dir meine Stimme?");
             voiceTestBtn.Enabled = true;
             var info = NaturalVoice.LastInfo;
@@ -953,7 +953,7 @@ internal sealed class SettingsForm : Form
     private void ApplyAiName()
     {
         var n = _aiName.Text.Trim();
-        if (n.Length == 0) n = "Aura";
+        if (n.Length == 0) n = "Lumira";
         if (n == _s.AssistantName) return;
         _s.AssistantName = n;
         Changed();
@@ -967,7 +967,8 @@ internal sealed class SettingsForm : Form
               "Im Gratis-Tarif gibt es ein Tageslimit, und Google darf die Eingaben zur Verbesserung nutzen. "
             : "Claude: Schlüssel auf console.anthropic.com (eigenes Konto, Abrechnung pro Anfrage – ein Claude-Abo zählt dafür nicht). ") +
             "Der Schlüssel wird verschlüsselt nur auf diesem PC gespeichert. " +
-            "Sprachfunktion: Mikrofon für Desktop-Apps erlauben (Windows → Datenschutz → Mikrofon). „Hey Aura“ wird offline auf dem PC erkannt.";
+            "Sprachfunktion: Mikrofon für Desktop-Apps erlauben (Windows → Datenschutz → Mikrofon). Der Name wird offline auf dem PC erkannt – " +
+            "am besten ein seltener Name mit drei Silben, sonst springt sie bei ähnlichen Wörtern an.";
     }
 
     private void UpdateKeyStatus()

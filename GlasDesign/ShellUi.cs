@@ -48,6 +48,14 @@ internal sealed class ShellUi : IDisposable
     {
         _s = s;
         AiProvider.S = s;
+        if (s.AssistantNameVersion < 1)
+        {
+            // alter Standardname "Aura" loeste zu oft aus Versehen aus -> neuer, seltener Name
+            if (string.IsNullOrWhiteSpace(s.AssistantName) || s.AssistantName.Trim().Equals("Aura", StringComparison.OrdinalIgnoreCase))
+                s.AssistantName = "Lumira";
+            s.AssistantNameVersion = 1;
+            try { s.Save(); } catch { }
+        }
         _media = new MediaService(Dispatcher.CurrentDispatcher);
         _timer.Tick += (_, _) => Tick();
         _idleTimer.Tick += (_, _) => CheckIdle();
@@ -311,7 +319,7 @@ internal sealed class ShellUi : IDisposable
         }
     }
 
-    /// Namens-Erkennung ("Hey Aura") an/aus.
+    /// Namens-Erkennung ("Hey Lumira") an/aus.
     private void ApplyWakeWord()
     {
         try
