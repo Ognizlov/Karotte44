@@ -631,6 +631,7 @@ internal sealed class AssistantWindow : GlassWindow
         }
         if (_busy) return;
         _voice.StopSpeaking();
+        if (AiProvider.IsGemini) NetHttp.Warmup(); // Verbindung schon aufbauen, waehrend du sprichst
         _listening = true;
         _listenCts = new CancellationTokenSource();
         _orb.Active = IsVisible;
@@ -689,6 +690,7 @@ internal sealed class AssistantWindow : GlassWindow
     public void ShowAt(double left, double top, bool listen = false)
     {
         SetSurfacePosition(left, top);
+        if (AiProvider.IsGemini && AssistantKey.Available) NetHttp.Warmup();
         Show();
         Activate();
         Native.SetForegroundWindow(Hwnd);

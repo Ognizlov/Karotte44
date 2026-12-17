@@ -48,12 +48,13 @@ internal sealed class ShellUi : IDisposable
     {
         _s = s;
         AiProvider.S = s;
-        if (s.AssistantNameVersion < 1)
+        if (s.AssistantNameVersion < 2)
         {
-            // alter Standardname "Aura" loeste zu oft aus Versehen aus -> neuer, seltener Name
-            if (string.IsNullOrWhiteSpace(s.AssistantName) || s.AssistantName.Trim().Equals("Aura", StringComparison.OrdinalIgnoreCase))
-                s.AssistantName = "Lumira";
-            s.AssistantNameVersion = 1;
+            // alte Standardnamen: "Aura" loeste zu oft aus, "Lumira" kannte die Spracherkennung nicht -> "Athena"
+            var old = (s.AssistantName ?? "").Trim();
+            if (old.Length == 0 || old.Equals("Aura", StringComparison.OrdinalIgnoreCase) || old.Equals("Lumira", StringComparison.OrdinalIgnoreCase))
+                s.AssistantName = "Athena";
+            s.AssistantNameVersion = 2;
             try { s.Save(); } catch { }
         }
         _media = new MediaService(Dispatcher.CurrentDispatcher);
@@ -319,7 +320,7 @@ internal sealed class ShellUi : IDisposable
         }
     }
 
-    /// Namens-Erkennung ("Hey Lumira") an/aus.
+    /// Namens-Erkennung ("Hey Athena") an/aus.
     private void ApplyWakeWord()
     {
         try

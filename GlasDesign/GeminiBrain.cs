@@ -29,7 +29,7 @@ internal sealed class GeminiBrain
         { "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash" };
     private static string? _model;
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private static HttpClient Http => NetHttp.Client;
     // 0 = thinkingLevel "low", 1 = thinkingBudget 0, 2 = gar keine Denk-Einstellung (je nach Modell)
 
     private readonly AssistantBrain.ToolRunner _runTool;
@@ -163,7 +163,6 @@ internal sealed class GeminiBrain
 
     /// Anfrage senden; probiert bei unbekanntem Modell automatisch das naechste.
     private static List<string>? _discovered;
-    private static DateTime _discoveredAt;
 
     // Modelle, die gerade ueberlastet waren, ein paar Minuten auslassen
     private static readonly Dictionary<string, DateTime> _cooldown = new();
@@ -200,14 +199,15 @@ internal sealed class GeminiBrain
             _discovered = new List<string>();
             _ = Task.Run(async () =>
             {
-                var found = await FindModelsAsync(key, CancellationToken.None);
+                using var t = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                var found = await FindModelsAsync(key, t.Token);
                 lock (_lock) _discovered = found;
             });
         }
 
         var models = Order();
         using var all = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        all.CancelAfter(TimeSpan.FromSeconds(25));
+        all.CancelAfter(TimeSpan.FromSeconds(35));
         var running = new List<(Task<JsonNode> task, string model)>();
         Exception? last = null;
         int next = 0;
@@ -223,8 +223,8 @@ internal sealed class GeminiBrain
         while (running.Count > 0)
         {
             var tasks = running.Select(r => (Task)r.task).ToList();
-            var stagger = Task.Delay(TimeSpan.FromSeconds(4), all.Token);
-            bool canStartMore = next < models.Count && running.Count < 3;
+            var stagger = Task.Delay(TimeSpan.FromSeconds(running.Count == 1 ? 3.5 : 5), all.Token);
+            bool canStartMore = next < models.Count && running.Count < 4;
             if (canStartMore) tasks.Add(stagger);
             Task done;
             try { done = await Task.WhenAny(tasks); }
@@ -266,9 +266,25 @@ internal sealed class GeminiBrain
             }
             catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
             {
-                last = new TaskCanceledException("Zeitüberschreitung", ex);
-                lock (_lock) _cooldown[entry.model] = DateTime.Now.AddMinutes(2);
+                if (last is not GeminiException) last = new TaskCanceledException("Zeitüberschreitung", ex);
                 if (!all.IsCancellationRequested) StartNext();
+            }
+            catch (GeminiException ex) when (ex.Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ||
+                                             ex.Body.Contains("API_KEY", StringComparison.Ordinal) ||
+                                             ex.Body.Contains("ACCESS_TOKEN_TYPE_UNSUPPORTED", StringComparison.Ordinal))
+            {
+                all.Cancel();
+                throw; // Schluesselproblem: andere Modelle helfen nicht
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                // z. B. Verbindungsfehler oder ein Modell, das die Anfrage nicht mag -> naechstes probieren
+                Log.Write($"Gemini: {entry.model} -> {ex.GetType().Name}: {ex.Message}");
+                if (ex is GeminiException) last = ex;
+                else last ??= ex;
+                if (ex is GeminiException { Status: HttpStatusCode.BadRequest })
+                    lock (_lock) { _cooldown[entry.model] = DateTime.Now.AddMinutes(10); if (_model == entry.model) _model = null; }
+                StartNext();
             }
         }
         ct.ThrowIfCancellationRequested();

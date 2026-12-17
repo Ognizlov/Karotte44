@@ -26,7 +26,7 @@ internal static class AssistantHub
     }
 
     /// Anzeigename des Assistenten (einstellbar).
-    public static string Name => string.IsNullOrWhiteSpace(AiProvider.S?.AssistantName) ? "Lumira" : AiProvider.S!.AssistantName.Trim();
+    public static string Name => string.IsNullOrWhiteSpace(AiProvider.S?.AssistantName) ? "Athena" : AiProvider.S!.AssistantName.Trim();
 }
 
 /// Einfache Befehle sofort lokal ausfuehren – ohne KI, ohne Internet, ohne Wartezeit

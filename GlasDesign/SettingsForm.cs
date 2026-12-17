@@ -61,6 +61,7 @@ internal sealed class SettingsForm : Form
     private readonly Label _voiceTest = new();
     private AssistantVoice? _testVoice;
     private readonly CheckBox _aiSounds = new();
+    private readonly ComboBox _wakeSens = new();
     private static readonly string[] VoiceEngines = { "auto", "gemini", "azure", "windows" };
     private readonly CheckBox _snap = new();
     private readonly TrackBar _gridSize = new();
@@ -349,13 +350,15 @@ internal sealed class SettingsForm : Form
         void UpdateWake()
         {
             var st = WakeWord.Status;
-            wakeStatus.Text = "Status: " + st;
+            wakeStatus.Text = "Status: " + st + (WakeWord.LastHeard.Length > 0 ? "\nZuletzt: " + WakeWord.LastHeard : "");
             wakeStatus.ForeColor = st.StartsWith("aktiv") ? Color.FromArgb(90, 220, 150) : st == "aus" ? Dim : Color.FromArgb(255, 170, 90);
         }
         wakeTimer.Tick += (_, _) => UpdateWake();
         wakeTimer.Start();
         UpdateWake();
         FormClosed += (_, _) => wakeTimer.Dispose();
+        Combo(_wakeSens, new[] { "Streng (springt kaum versehentlich an)", "Normal", "Empfindlich (reagiert sofort)" });
+        ai.Controls.Add(Row("Empfindlichkeit", _wakeSens));
         Check(_assistant, "Leuchtende Kugel im Dock (Klick öffnet den Chat)");
         ai.Controls.Add(_assistant);
         Check(_assistantSpeak, "Antworten laut vorlesen");
@@ -778,6 +781,7 @@ internal sealed class SettingsForm : Form
         int mi = _mics.FindIndex(m => m.id == _s.MicDeviceId);
         _mic.SelectedIndex = mi >= 0 ? mi + 1 : 0;
         _wake.Checked = _s.WakeWordEnabled;
+        _wakeSens.SelectedIndex = Math.Clamp(_s.WakeSensitivity, 0, 2);
         _eco.Checked = _s.EcoMode;
         _gridSize.Value = Math.Clamp((int)Math.Round(_s.GridSize / 10.0), 2, 16);
         UpdateGridLabel();
@@ -804,6 +808,12 @@ internal sealed class SettingsForm : Form
             Changed();
         };
         _wake.CheckedChanged += (_, _) => { _s.WakeWordEnabled = _wake.Checked; Changed(); };
+        _wakeSens.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _wakeSens.SelectedIndex < 0) return;
+            _s.WakeSensitivity = _wakeSens.SelectedIndex;
+            Changed();
+        };
         _aiName.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { ApplyAiName(); e.SuppressKeyPress = true; } };
         _hideIcons.CheckedChanged += (_, _) => { if (_loading) return; _s.HideDesktopIcons = _hideIcons.Checked; Changed(); };
         _lockWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.LockWidgets = _lockWidgets.Checked; Changed(); };
@@ -953,7 +963,7 @@ internal sealed class SettingsForm : Form
     private void ApplyAiName()
     {
         var n = _aiName.Text.Trim();
-        if (n.Length == 0) n = "Lumira";
+        if (n.Length == 0) n = "Athena";
         if (n == _s.AssistantName) return;
         _s.AssistantName = n;
         Changed();

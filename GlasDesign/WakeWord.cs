@@ -24,11 +24,30 @@ internal sealed class WakeWord : IDisposable
     /// Fuer die Einstellungen: laeuft die Erkennung, und womit?
     public static string Status { get; private set; } = "aus";
 
+    /// Was zuletzt gehoert wurde (fuer die Einstellungen, zum Einstellen der Empfindlichkeit).
+    public static string LastHeard { get; private set; } = "";
+
+    /// 0 = streng, 1 = normal, 2 = empfindlich
+    private static int Sensitivity => Math.Clamp(AiProvider.S?.WakeSensitivity ?? 1, 0, 2);
+
+    /// Schreibweisen, die ungefaehr gleich klingen – die Erkennung bildet daraus verschiedene Aussprachen.
+    private static List<string> Variants(string name)
+    {
+        var list = new List<string> { name };
+        switch (name.ToLowerInvariant())
+        {
+            case "athena": list.AddRange(new[] { "Atena", "Atheena", "Athene" }); break;
+            case "jarvis": list.AddRange(new[] { "Jarwis", "Dschawis" }); break;
+            case "nova": list.Add("Nowa"); break;
+        }
+        return list;
+    }
+
     public WakeWord(Action onWake) => _onWake = onWake;
 
     public void Start(string name)
     {
-        string key = name + "|" + AiProvider.S?.MicDeviceId;
+        string key = name + "|" + AiProvider.S?.MicDeviceId + "|" + Sensitivity;
         if (Running && key == _name) return;
         Stop();
         _name = key;
@@ -42,22 +61,26 @@ internal sealed class WakeWord : IDisposable
                 return;
             }
             var engine = new SpeechRecognitionEngine(info);
-            var lower = name.Trim();
-            var words = new List<string> { lower };
-            var phrases = new Choices(words.SelectMany(w => new[] { w, "Hey " + w, "Hallo " + w, "Okay " + w, "Hi " + w }).ToArray());
+            var words = Variants(name.Trim());
+            var phrases = new Choices(words.SelectMany(w => new[] { w, "Hey " + w, "Hallo " + w, "Okay " + w, "Hi " + w }).Distinct().ToArray());
             var gb = new GrammarBuilder(phrases) { Culture = info.Culture };
             engine.LoadGrammar(new Grammar(gb) { Name = "wake", Weight = 1f });
-            // "Auffang"-Grammatik: normale Sprache landet hier statt faelschlich beim Namen
-            try
-            {
-                engine.LoadGrammar(new DictationGrammar { Name = "garbage", Weight = 0.6f });
-                Log.Write("Namens-Erkennung: Auffang-Grammatik aktiv");
-            }
-            catch (Exception ex) { Log.Write("Namens-Erkennung: ohne Auffang-Grammatik (" + ex.Message + ")"); }
+            // "Auffang"-Grammatik: normale Sprache landet hier statt faelschlich beim Namen.
+            // Bei "empfindlich" weglassen (reagiert dann am besten, aber auch mal versehentlich).
+            if (Sensitivity < 2)
+                try
+                {
+                    engine.LoadGrammar(new DictationGrammar { Name = "garbage", Weight = Sensitivity == 0 ? 0.55f : 0.3f });
+                }
+                catch (Exception ex) { Log.Write("Namens-Erkennung: ohne Auffang-Grammatik (" + ex.Message + ")"); }
             engine.SpeechRecognized += OnRecognized;
             engine.SpeechRecognitionRejected += (_, e) =>
             {
-                if (e.Result != null && e.Result.Text.Length > 0 && e.Result.Grammar?.Name == "wake") Log.Write($"Namens-Erkennung: verworfen „{e.Result.Text}“ ({e.Result.Confidence:0.00})");
+                if (e.Result != null && e.Result.Text.Length > 0 && e.Result.Grammar?.Name == "wake")
+                {
+                    LastHeard = $"überhört „{e.Result.Text}“ ({e.Result.Confidence:0.00})";
+                    Log.Write("Namens-Erkennung: " + LastHeard);
+                }
             };
 
             if (string.IsNullOrEmpty(AiProvider.S?.MicDeviceId))
@@ -115,7 +138,7 @@ internal sealed class WakeWord : IDisposable
             var lang = Windows.Media.SpeechRecognition.SpeechRecognizer.SystemSpeechLanguage;
             var rec = new Windows.Media.SpeechRecognition.SpeechRecognizer(lang);
             rec.Constraints.Add(new Windows.Media.SpeechRecognition.SpeechRecognitionListConstraint(
-                new[] { name, "Hey " + name, "Hallo " + name, "Okay " + name }, "wake"));
+                Variants(name).SelectMany(w => new[] { w, "Hey " + w, "Hallo " + w, "Okay " + w }).Distinct(), "wake"));
             var comp = await rec.CompileConstraintsAsync();
             if (comp.Status != Windows.Media.SpeechRecognition.SpeechRecognitionResultStatus.Success)
             {
@@ -132,7 +155,9 @@ internal sealed class WakeWord : IDisposable
                 if (r.Status != Windows.Media.SpeechRecognition.SpeechRecognitionResultStatus.Success) return;
                 if (r.Confidence == Windows.Media.SpeechRecognition.SpeechRecognitionConfidence.Rejected ||
                     r.Confidence == Windows.Media.SpeechRecognition.SpeechRecognitionConfidence.Low) return;
-                if (r.RawConfidence < 0.6) return; // sonst zu viele Fehlausloesungen
+                double min = Sensitivity switch { 0 => 0.7, 2 => 0.3, _ => 0.5 };
+                LastHeard = $"{(r.RawConfidence >= min ? "erkannt" : "zu unsicher")} „{r.Text}“ ({r.RawConfidence:0.00})";
+                if (r.RawConfidence < min) return; // sonst zu viele Fehlausloesungen
                 Fire();
             };
             rec.ContinuousRecognitionSession.Completed += async (_, e) =>
@@ -179,13 +204,12 @@ internal sealed class WakeWord : IDisposable
     {
         var r = e.Result;
         if (r.Grammar?.Name != "wake") return; // normale Sprache (Auffang-Grammatik)
-        Log.Write($"Namens-Erkennung: „{r.Text}“ ({r.Confidence:0.00})");
-        // nur sichere Treffer, sonst springt sie bei jedem aehnlichen Wort an
-        if (r.Confidence < 0.72f) return;
-        // der Name selbst muss sicher erkannt sein (nicht nur "Hey")
+        var (minAll, minName) = Sensitivity switch { 0 => (0.7f, 0.55f), 2 => (0.35f, 0.2f), _ => (0.5f, 0.35f) };
         var nameWord = r.Words.LastOrDefault();
-        if (nameWord != null && nameWord.Confidence < 0.6f) return;
-        Fire();
+        bool ok = r.Confidence >= minAll && (nameWord == null || nameWord.Confidence >= minName);
+        LastHeard = $"{(ok ? "erkannt" : "zu unsicher")} „{r.Text}“ ({r.Confidence:0.00})";
+        Log.Write("Namens-Erkennung: " + LastHeard);
+        if (ok) Fire();
     }
 
     public void Stop()

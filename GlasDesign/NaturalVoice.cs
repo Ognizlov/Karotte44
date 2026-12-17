@@ -43,7 +43,7 @@ internal static class NaturalVoice
     private const string GeminiApi = "https://generativelanguage.googleapis.com/v1beta/";
     private static readonly string[] GeminiTtsModels =
         { "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts" };
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private static HttpClient Http => NetHttp.Client;
     private static readonly HashSet<string> _badModels = new();
     private static List<string>? _discovered;
     private static string? _model;
