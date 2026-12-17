@@ -269,6 +269,8 @@ internal class GlassWindow : Window
             // Bei klarem Glas dient die Schattenflaeche zugleich als leichte Abdunklung
             Background = Glass.Solid(Glass.K(_live ? 0.35 : s.Glass == GlassTint.Dunkel ? 0.18 : 0.26)),
             Effect = new DropShadowEffect { BlurRadius = 26, ShadowDepth = 6, Direction = 270, Opacity = 0.38, Color = Colors.Black },
+            // Schatten nur einmal berechnen, nicht bei jeder Animation im Inhalt (Equalizer, Hover …)
+            CacheMode = new BitmapCache(),
         };
         _backdrop = new Image
         {
@@ -280,6 +282,8 @@ internal class GlassWindow : Window
                 KernelType = KernelType.Gaussian,
                 RenderingBias = RenderingBias.Performance,
             },
+            // Unschaerfe zwischenspeichern: wird nur neu gerechnet, wenn sich das Hintergrundbild aendert
+            CacheMode = new BitmapCache(),
         };
         RenderOptions.SetBitmapScalingMode(_backdrop, BitmapScalingMode.Linear);
         _dim = new Border { Background = Brushes.Black, Opacity = 0.1, IsHitTestVisible = false };

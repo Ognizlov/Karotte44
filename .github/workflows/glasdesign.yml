@@ -118,7 +118,7 @@ jobs:
           Start-Sleep 1
           # Schliess-Animation (im Test 8x langsamer) mitten im Ablauf fotografieren
           Cmd 'close-demo'
-          Start-Sleep -Milliseconds 700
+          Start-Sleep -Milliseconds 1500
           Shot "closefx"
           Start-Sleep 3
           # Leistungsmonitor (Admin-Modus)

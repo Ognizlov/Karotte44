@@ -349,7 +349,10 @@ internal sealed class CloseAnimator : IDisposable
     {
         try
         {
-            var r = new RECT { Left = 300, Top = 160, Right = 300 + 900, Bottom = 160 + 560 };
+            var sb = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+            int w = sb.Width * 6 / 10, h = sb.Height * 6 / 10;
+            int x = sb.Left + (sb.Width - w) / 2, y = sb.Top + (sb.Height - h) / 2 - sb.Height / 12;
+            var r = new RECT { Left = x, Top = y, Right = x + w, Bottom = y + h };
             var bmp = new RenderTargetBitmap(r.Width, r.Height, 96, 96, PixelFormats.Pbgra32);
             var dv = new DrawingVisual();
             using (var dc = dv.RenderOpen())
@@ -359,7 +362,7 @@ internal sealed class CloseAnimator : IDisposable
                 dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(32, 32, 36)), null, new Rect(0, 0, r.Width, 40));
                 var ft = new FormattedText("Demo-Fenster wird geschlossen", System.Globalization.CultureInfo.CurrentCulture,
                     FlowDirection.LeftToRight, new Typeface("Segoe UI"), 36, Brushes.White, 1.0);
-                dc.DrawText(ft, new Point(40, 200));
+                dc.DrawText(ft, new Point(40, r.Height * 0.35));
             }
             bmp.Render(dv);
             bmp.Freeze();
