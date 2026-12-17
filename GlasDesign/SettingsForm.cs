@@ -348,9 +348,9 @@ internal sealed class SettingsForm : Form
         var wg = Section("Desktop-Widgets");
         Check(_showWidgets, "Ordner-Widgets auf dem Desktop anzeigen");
         wg.Controls.Add(_showWidgets);
-        Check(_equalizer, "Equalizer-Widget mit Bass-Booster (tanzt zur Musik, die gerade läuft)");
+        Check(_equalizer, "Equalizer-Widget mit Bass-Booster");
         wg.Controls.Add(_equalizer);
-        Check(_auraWidget, "KI-Widget (Partikel-Kugel: Klick = sprechen, Doppelklick = Chat)");
+        Check(_auraWidget, "KI-Widget (Partikel-Kugel)");
         wg.Controls.Add(_auraWidget);
         Check(_hideIcons, "Normale Desktop-Symbole ausblenden");
         wg.Controls.Add(_hideIcons);
@@ -410,9 +410,9 @@ internal sealed class SettingsForm : Form
         var sys = Section("System");
         Check(_autostart, "Mit Windows starten");
         sys.Controls.Add(_autostart);
-        Check(_eco, "Sparmodus (weniger Grafikleistung: max. 30 Bilder/s, seltener im Hintergrund aktualisieren)");
+        Check(_eco, "Sparmodus (weniger Grafikleistung)");
         sys.Controls.Add(_eco);
-        sys.Controls.Add(Hint("Der Sparmodus wirkt ganz erst nach einem Neustart von GlasDesign (Tray-Symbol → Beenden, neu öffnen)."));
+        sys.Controls.Add(Hint("Sparmodus: max. 30 Bilder/s, seltener im Hintergrund aktualisieren.\nWirkt ganz erst nach einem Neustart von GlasDesign."));
         var admin = new Button
         {
             Text = "Admin-Modus …",

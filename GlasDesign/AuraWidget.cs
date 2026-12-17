@@ -15,6 +15,7 @@ internal sealed class AuraSphere : FrameworkElement
     private const int N = 340;
     private readonly double[] _px = new double[N], _py = new double[N], _pz = new double[N], _seed = new double[N];
     private static readonly Brush[] Dots = BuildDots();
+    private static readonly Brush[] Glow = BuildGlow();
     private readonly Pen _ringPen;
     private double _t, _rotY, _rotX = 0.35, _amp, _energy, _hue;   // _hue: 0 = cyan (Zuhoeren), 1 = violett, 2 = pink (Sprechen)
     private readonly double[] _ripples = new double[3];
@@ -50,11 +51,11 @@ internal sealed class AuraSphere : FrameworkElement
         switch (Mode)
         {
             case AssistantHub.Mode.Listening:
-                targetAmp = 0.05 + Level * 0.42; spin = 0.6; targetHue = 0; targetEnergy = 0.75; break;
+                targetAmp = 0.03 + Level * 0.24; spin = 0.6; targetHue = 0; targetEnergy = 0.75; break;
             case AssistantHub.Mode.Thinking:
-                targetAmp = 0.10; spin = 2.6; targetHue = 1; targetEnergy = 0.9; break;
+                targetAmp = 0.07; spin = 2.4; targetHue = 1; targetEnergy = 0.9; break;
             case AssistantHub.Mode.Speaking:
-                targetAmp = 0.06 + Level * 0.38; spin = 0.9; targetHue = 2; targetEnergy = 1; break;
+                targetAmp = 0.04 + Level * 0.22; spin = 0.9; targetHue = 2; targetEnergy = 1; break;
             default:
                 targetAmp = 0.025 + 0.015 * Math.Sin(_t * 1.3); spin = 0.22; targetHue = 1; targetEnergy = 0.35; break;
         }
@@ -76,7 +77,7 @@ internal sealed class AuraSphere : FrameworkElement
     {
         double w = ActualWidth, h = ActualHeight;
         if (w <= 0 || h <= 0) return;
-        double cx = w / 2, cy = h / 2, R = Math.Min(w, h) * 0.34;
+        double cx = w / 2, cy = h / 2, R = Math.Min(w, h) * 0.36;
 
         // Kern-Leuchten
         byte coreA = (byte)(40 + 70 * _energy);
@@ -106,7 +107,8 @@ internal sealed class AuraSphere : FrameworkElement
         {
             double x = _px[i], y = _py[i], z = _pz[i];
             // Verformung: Wellen ueber die Oberflaeche
-            double wave = Math.Sin(_t * 3.1 + _seed[i] * 2 + y * 4) * 0.6 + Math.Sin(_t * 5.3 + x * 5 + _seed[i]) * 0.4;
+            // Wellen laufen als Baender ueber die Kugel (wie Schallwellen)
+            double wave = Math.Sin(_t * 4.2 - y * 6.5) * 0.65 + Math.Sin(_t * 2.6 + x * 3.2 + z * 2.1) * 0.35;
             double k = 1 + _amp * wave;
             if (thinking) k += 0.05 * Math.Sin(_t * 9 + y * 10);
             x *= k; y *= k; z *= k;
@@ -116,9 +118,12 @@ internal sealed class AuraSphere : FrameworkElement
             double persp = 1.0 / (1.6 - z2 * 0.45);
             double sx = cx + x1 * R * persp * 1.25, sy = cy + y1 * R * persp * 1.25;
             double depth = (z2 + 1.2) / 2.4;                      // 0 hinten .. 1 vorne
-            double size = 0.7 + depth * 1.9 + (thinking ? 0.3 : 0);
+            double size = 0.6 + depth * 1.7 + (thinking ? 0.25 : 0);
             int shade = Math.Clamp((int)(depth * 9.99), 0, 9);
-            dc.DrawEllipse(Dots[hueBase * 10 + shade], null, new Point(sx, sy), size, size);
+            var pt = new Point(sx, sy);
+            // vorne: weicher Leucht-Hof um den Punkt
+            if (shade >= 6) dc.DrawEllipse(Glow[hueBase], null, pt, size * 3.2, size * 3.2);
+            dc.DrawEllipse(Dots[hueBase * 10 + shade], null, pt, size, size);
         }
     }
 
@@ -133,6 +138,19 @@ internal sealed class AuraSphere : FrameworkElement
 
     private static Color Mix(Color a, Color b, double f) =>
         Color.FromRgb((byte)(a.R + (b.R - a.R) * f), (byte)(a.G + (b.G - a.G) * f), (byte)(a.B + (b.B - a.B) * f));
+
+    private static Brush[] BuildGlow()
+    {
+        var list = new Brush[21];
+        for (int hb = 0; hb <= 20; hb++)
+        {
+            var c = Lerp3(hb / 10.0);
+            var br = new RadialGradientBrush(Color.FromArgb(70, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B));
+            br.Freeze();
+            list[hb] = br;
+        }
+        return list;
+    }
 
     private static Brush[] BuildDots()
     {
@@ -192,11 +210,15 @@ internal sealed class AuraWidgetWindow : GlassWindow
         _caption.Margin = new Thickness(14, 6, 14, 0);
 
         var root = new StackPanel { Margin = new Thickness(10, 6, 10, 12), Background = Brushes.Transparent };
+        // dunkler Neon-Hintergrund, damit die Punkte richtig leuchten
+        var bg = new RadialGradientBrush(Color.FromArgb(235, 14, 16, 34), Color.FromArgb(215, 6, 6, 14))
+        { GradientOrigin = new Point(0.5, 0.36), Center = new Point(0.5, 0.36), RadiusX = 0.8, RadiusY = 0.7 };
+        bg.Freeze();
         root.Children.Add(_sphere);
         root.Children.Add(_name);
         root.Children.Add(_state);
         root.Children.Add(_caption);
-        GlassContent = root;
+        GlassContent = new Border { Background = bg, CornerRadius = new CornerRadius(26), Margin = new Thickness(-6), Child = root };
         ToolTip = "Klick: sprechen · Doppelklick: Chat öffnen";
 
         SetSurfaceSize(W, H);
