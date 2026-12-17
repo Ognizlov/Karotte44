@@ -99,7 +99,7 @@ internal sealed class AssistantOrb : Grid
     }
 }
 
-/// Chat-Fenster des KI-Assistenten (Claude) im Glas-Stil: Text eintippen oder per Mikrofon fragen,
+/// Chat-Fenster des KI-Assistenten (Gemini oder Claude) im Glas-Stil: Text eintippen oder per Mikrofon fragen,
 /// Antworten werden angezeigt und auf Wunsch vorgelesen.
 internal sealed class AssistantWindow : GlassWindow
 {
@@ -118,6 +118,8 @@ internal sealed class AssistantWindow : GlassWindow
     private readonly Border _sendBtn;
     private readonly TextBlock _speakGlyph;
     private readonly Border _keyCard;
+    private readonly TextBlock _title;
+    private TextBlock? _keyText;
     private readonly ScaleTransform _openScale = new(1, 1);
     private FrameworkElement? _typing;
     private CancellationTokenSource? _listenCts, _askCts;
@@ -135,7 +137,7 @@ internal sealed class AssistantWindow : GlassWindow
         SetSurfaceSize(PanelW, PanelH);
 
         // --- Kopfzeile ---
-        var title = Glass.Text("Claude", 17, FontWeights.SemiBold);
+        var title = _title = Glass.Text(AiProvider.Name, 17, FontWeights.SemiBold);
         _subtitle = Glass.Text("KI-Assistent · frag mich etwas", 11.5, FontWeights.Medium, 0.65);
         var titles = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { title, _subtitle } };
         var left = new StackPanel { Orientation = Orientation.Horizontal, Children = { _orb, titles } };
@@ -300,8 +302,7 @@ internal sealed class AssistantWindow : GlassWindow
 
     private Border BuildKeyCard()
     {
-        var text = Glass.Text("Damit ich antworten kann, brauche ich einen API-Schlüssel von Anthropic " +
-                              "(kostenpflichtig, wird pro Anfrage abgerechnet).", 12.5, FontWeights.Medium, 0.9);
+        var text = _keyText = Glass.Text(KeyCardText(), 12.5, FontWeights.Medium, 0.9);
         text.TextWrapping = TextWrapping.Wrap;
         FrameworkElement Btn(string label, bool primary, Action a)
         {
@@ -323,7 +324,7 @@ internal sealed class AssistantWindow : GlassWindow
             Children =
             {
                 Btn("Schlüssel eintragen", true, AskForKey),
-                Btn("Schlüssel holen", false, () => SystemActions.Launch("https://console.anthropic.com/settings/keys")),
+                Btn("Schlüssel holen", false, () => SystemActions.Launch(AiProvider.KeyUrl)),
             },
         };
         var sp = new StackPanel { Children = { text, row } };
@@ -337,15 +338,25 @@ internal sealed class AssistantWindow : GlassWindow
         };
     }
 
-    private void UpdateKeyCard() =>
+    private static string KeyCardText() => AiProvider.IsGemini
+        ? "Damit ich antworten kann, brauche ich einen Gemini-Schlüssel von Google. Den gibt es kostenlos: " +
+          "„Schlüssel holen“ → mit Google-Konto anmelden → „Create API key“ → kopieren und hier eintragen."
+        : "Damit ich antworten kann, brauche ich einen API-Schlüssel von Anthropic " +
+          "(kostenpflichtig, wird pro Anfrage abgerechnet).";
+
+    private void UpdateKeyCard()
+    {
+        _title.Text = AiProvider.Name;
+        if (_keyText != null) _keyText.Text = KeyCardText();
         _keyCard.Visibility = AssistantKey.Available ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     private void AskForKey()
     {
         _dialogOpen = true;
         try
         {
-            var key = Dialogs.Input("KI-Assistent", "Anthropic API-Schlüssel (sk-ant-…):", "", password: true);
+            var key = Dialogs.Input("KI-Assistent", AiProvider.KeyPrompt, "", password: true);
             if (!string.IsNullOrWhiteSpace(key))
             {
                 AssistantKey.Save(key);
@@ -569,7 +580,7 @@ internal sealed class AssistantWindow : GlassWindow
         if (_busy || _listening) return;
         _orb.Active = false;
         SetStatus("KI-Assistent · frag mich etwas");
-        // Hat Claude per Sprache eine Rueckfrage gestellt? Dann gleich wieder zuhoeren.
+        // Hat der Assistent per Sprache eine Rueckfrage gestellt? Dann gleich wieder zuhoeren.
         if (_lastWasVoice && IsVisible && _messages.Children.Count > 0 &&
             _messages.Children[^1] is Border { Child: TextBlock tb } && tb.Text.TrimEnd().EndsWith('?'))
             _ = ToggleListenAsync();

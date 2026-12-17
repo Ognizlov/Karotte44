@@ -9,7 +9,7 @@ Das Programm läuft als Symbol im Infobereich und kann automatisch mit Windows s
 
 ### Herunterladen
 
-Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV12.exe`).
+Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV13.exe`).
 Es muss nichts installiert werden, auch kein .NET.
 
 Beim ersten Start zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“,
@@ -30,7 +30,7 @@ Tipp: Die `.exe` vorher an einen festen Ort legen, z. B. `C:\Programme\GlasDesig
 | Fenster | Mica/Acryl-Titelleisten, dunkle Titelleisten, farbiger Rahmen |
 | Desktop-Widgets | Ordner-Widgets im iOS-Stil für Desktop-Verknüpfungen, „Desktop aufräumen“ sortiert automatisch, normale Symbole ausblendbar, Raster zum Ausrichten (ein/aus, Größe einstellbar, weiße Linien beim Ziehen), Symbole bewegen sich beim Drüberfahren |
 | Equalizer | Glas-Widget auf dem Desktop, tanzt zum Ton, der gerade läuft (Spotify, YouTube, Spiele …); vier Farbstile; schläft bei Stille |
-| KI-Assistent | Leuchtende Kugel im Dock öffnet einen Chat mit Claude (Anthropic): per Text oder Mikrofon fragen, Antworten werden vorgelesen; kann Apps öffnen, Musik steuern, Lautstärke ändern, im Web suchen. Braucht einen eigenen API-Schlüssel von console.anthropic.com (Abrechnung pro Anfrage), wird verschlüsselt gespeichert |
+| KI-Assistent | Leuchtende Kugel im Dock öffnet einen Chat: per Text oder Mikrofon fragen, Antworten werden vorgelesen; kann Apps öffnen, Musik steuern, Lautstärke ändern, im Web suchen. Wahlweise mit Google Gemini (kostenloser Schlüssel von aistudio.google.com, mit Tageslimit) oder Claude (Schlüssel von console.anthropic.com, Abrechnung pro Anfrage). Der Schlüssel wird verschlüsselt gespeichert |
 | Schließ-Animation | Fenster ploppen beim Schließen kurz auf, schrumpfen, verschwimmen und blenden aus |
 | Startmenü | Windows-Taste öffnet ein eigenes Glas-Startmenü: Suche, Vorschläge, alle Apps (inkl. Store-Apps), Energie; originales Startmenü per Knopf oder Strg+Esc |
 | Sperrbildschirm | Nach einstellbarer Inaktivität, aber nur auf dem Desktop (nie über YouTube, Spielen oder offenen Programmen): große Uhr in der Mitte, darunter die laufende Musik mit Steuerung; Maus/Taste blendet aus |

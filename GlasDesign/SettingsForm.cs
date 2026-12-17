@@ -44,6 +44,7 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _equalizer = new();
     private readonly CheckBox _assistant = new();
     private readonly CheckBox _assistantSpeak = new();
+    private readonly ComboBox _aiProvider = new();
     private readonly Label _keyStatus = new();
     private readonly CheckBox _snap = new();
     private readonly TrackBar _gridSize = new();
@@ -279,7 +280,9 @@ internal sealed class SettingsForm : Form
         right.Controls.Add(ls.Parent!);
 
         // --- KI-Assistent ---
-        var ai = Section("KI-Assistent (Claude)");
+        var ai = Section("KI-Assistent");
+        Combo(_aiProvider, new[] { "Google Gemini – kostenlos", "Claude (Anthropic) – pro Anfrage" });
+        ai.Controls.Add(Row("KI", _aiProvider));
         Check(_assistant, "Leuchtende Kugel im Dock (Klick öffnet den Chat)");
         ai.Controls.Add(_assistant);
         Check(_assistantSpeak, "Antworten laut vorlesen");
@@ -297,7 +300,7 @@ internal sealed class SettingsForm : Form
         keyBtn.FlatAppearance.BorderSize = 0;
         keyBtn.Click += (_, _) =>
         {
-            var key = Dialogs.Input("KI-Assistent", "Anthropic API-Schlüssel (sk-ant-…):", "", password: true);
+            var key = Dialogs.Input("KI-Assistent", AiProvider.KeyPrompt, "", password: true);
             if (string.IsNullOrWhiteSpace(key)) return;
             try { AssistantKey.Save(key); }
             catch (Exception ex) { MessageBox.Show(this, "Speichern fehlgeschlagen:\n" + ex.Message, "GlasDesign"); }
@@ -320,12 +323,16 @@ internal sealed class SettingsForm : Form
         var keyRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
         keyRow.Controls.Add(keyBtn);
         keyRow.Controls.Add(delKey);
+        var getKey = new LinkLabel { Text = "Schlüssel holen", AutoSize = true, Margin = new Padding(6, 13, 3, 0), LinkColor = Accent };
+        getKey.LinkClicked += (_, _) => SystemActions.Launch(AiProvider.KeyUrl);
         keyRow.Controls.Add(_keyStatus);
+        keyRow.Controls.Add(getKey);
         ai.Controls.Add(keyRow);
         UpdateKeyStatus();
-        ai.Controls.Add(Hint("Schlüssel gibt es auf console.anthropic.com (eigenes Konto, Abrechnung pro Anfrage – " +
-                             "ein Claude-Abo zählt dafür nicht). Er wird verschlüsselt nur auf diesem PC gespeichert. " +
-                             "Für die Sprachfunktion in Windows „Online-Spracherkennung“ und das Mikrofon erlauben."));
+        var hint = Hint("");
+        _aiHintRef = hint;
+        ai.Controls.Add(hint);
+        UpdateAiHint();
         right.Controls.Add(ai.Parent!);
 
         // --- Desktop-Widgets ---
@@ -600,6 +607,7 @@ internal sealed class SettingsForm : Form
         _closeAnim.Checked = _s.CloseAnimation;
         _assistant.Checked = _s.ShowAssistant;
         _assistantSpeak.Checked = _s.AssistantSpeak;
+        _aiProvider.SelectedIndex = AiProvider.IsGemini ? 0 : 1;
         _gridSize.Value = Math.Clamp((int)Math.Round(_s.GridSize / 10.0), 2, 16);
         UpdateGridLabel();
         _lockScreen.Checked = _s.LockScreen;
@@ -621,6 +629,13 @@ internal sealed class SettingsForm : Form
         _closeAnim.CheckedChanged += (_, _) => { _s.CloseAnimation = _closeAnim.Checked; Changed(); };
         _assistant.CheckedChanged += (_, _) => { _s.ShowAssistant = _assistant.Checked; Changed(); };
         _assistantSpeak.CheckedChanged += (_, _) => { _s.AssistantSpeak = _assistantSpeak.Checked; Changed(); };
+        _aiProvider.SelectedIndexChanged += (_, _) =>
+        {
+            _s.AssistantProvider = _aiProvider.SelectedIndex == 0 ? "gemini" : "claude";
+            UpdateKeyStatus();
+            UpdateAiHint();
+            Changed();
+        };
         _appInDock.CheckedChanged += (_, _) => { _s.ShowAppInDock = _appInDock.Checked; Changed(); };
         _shimmer.CheckedChanged += (_, _) => { _s.ColorShimmer = _shimmer.Checked; Changed(); };
         _snap.CheckedChanged += (_, _) =>
@@ -713,6 +728,19 @@ internal sealed class SettingsForm : Form
         _color.BackColor = c;
         _color.ForeColor = (c.R * 0.299 + c.G * 0.587 + c.B * 0.114) > 140 ? Color.Black : Color.White;
         _color.Text = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+    }
+
+    private Label? _aiHintRef;
+
+    private void UpdateAiHint()
+    {
+        if (_aiHintRef == null) return;
+        _aiHintRef.Text = (AiProvider.IsGemini
+            ? "Gemini: Schlüssel kostenlos auf aistudio.google.com (mit Google-Konto anmelden → „Create API key“). " +
+              "Im Gratis-Tarif gibt es ein Tageslimit, und Google darf die Eingaben zur Verbesserung nutzen. "
+            : "Claude: Schlüssel auf console.anthropic.com (eigenes Konto, Abrechnung pro Anfrage – ein Claude-Abo zählt dafür nicht). ") +
+            "Der Schlüssel wird verschlüsselt nur auf diesem PC gespeichert. " +
+            "Für die Sprachfunktion in Windows „Online-Spracherkennung“ und das Mikrofon erlauben.";
     }
 
     private void UpdateKeyStatus()

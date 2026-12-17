@@ -7,12 +7,13 @@ using Anthropic.Models.Beta.Messages;
 
 namespace GlasDesign;
 
-/// API-Schluessel fuer Claude: verschluesselt mit Windows-DPAPI (nur dieses Benutzerkonto kann ihn lesen).
+/// API-Schluessel (Claude bzw. Gemini, je nach gewaehltem Anbieter): verschluesselt mit Windows-DPAPI (nur dieses Benutzerkonto kann ihn lesen).
 /// Er wird nie geloggt und nie im Klartext gespeichert.
 internal static class AssistantKey
 {
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GlasDesign", "assistant.key");
+    private static string PathFor(bool gemini) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GlasDesign", gemini ? "gemini.key" : "assistant.key");
+    private static string FilePath => PathFor(AiProvider.IsGemini);
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("GlasDesign-Assistant-v1");
 
     public static bool HasStoredKey => File.Exists(FilePath);
@@ -24,12 +25,22 @@ internal static class AssistantKey
         File.WriteAllBytes(FilePath, data);
     }
 
-    public static string? Load()
+    public static string? Load() => LoadFrom(FilePath);
+    public static string? LoadClaude() => LoadFrom(PathFor(false));
+
+    /// Gemini: gespeicherter Schluessel, sonst Umgebungsvariable GEMINI_API_KEY / GOOGLE_API_KEY.
+    public static string? LoadGemini() => LoadFrom(PathFor(true))
+        ?? NonEmpty(Environment.GetEnvironmentVariable("GEMINI_API_KEY"))
+        ?? NonEmpty(Environment.GetEnvironmentVariable("GOOGLE_API_KEY"));
+
+    private static string? NonEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private static string? LoadFrom(string path)
     {
         try
         {
-            if (!File.Exists(FilePath)) return null;
-            var data = ProtectedData.Unprotect(File.ReadAllBytes(FilePath), Entropy, DataProtectionScope.CurrentUser);
+            if (!File.Exists(path)) return null;
+            var data = ProtectedData.Unprotect(File.ReadAllBytes(path), Entropy, DataProtectionScope.CurrentUser);
             var s = Encoding.UTF8.GetString(data).Trim();
             return s.Length > 0 ? s : null;
         }
@@ -46,8 +57,9 @@ internal static class AssistantKey
     }
 
     /// Gibt es irgendeine Anmeldung? (gespeicherter Schluessel oder Umgebungsvariable)
-    public static bool Available =>
-        HasStoredKey || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"));
+    public static bool Available => AiProvider.IsGemini
+        ? LoadGemini() != null
+        : HasStoredKey || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"));
 }
 
 /// Ergebnis einer Anfrage an den Assistenten.
@@ -71,22 +83,28 @@ internal sealed class AssistantBrain
     private string? _clientKey;
     private DateTime _lastUse = DateTime.MinValue;
     private readonly SemaphoreSlim _busy = new(1, 1);
+    private readonly GeminiBrain _gemini;
 
     public AssistantBrain(ToolRunner runTool)
     {
         _runTool = runTool;
         _tools = BuildTools();
-        _system = BuildSystemPrompt();
+        _system = BuildSystemPrompt("Claude, der KI-Assistent");
+        _gemini = new GeminiBrain(runTool, BuildSystemPrompt("der KI-Assistent (Google Gemini)"));
     }
 
     public int MessageCount => _history.Count;
 
     /// Neues Gespraech beginnen.
-    public void Reset() => _history.Clear();
+    public void Reset()
+    {
+        _history.Clear();
+        _gemini.Reset();
+    }
 
     private AnthropicClient Client()
     {
-        var key = AssistantKey.Load();
+        var key = AssistantKey.LoadClaude();
         if (_client != null && key == _clientKey) return _client;
         _clientKey = key;
         // Gespeicherter Schluessel hat Vorrang; sonst ANTHROPIC_API_KEY bzw. "ant auth login"
@@ -97,6 +115,11 @@ internal sealed class AssistantBrain
     public async Task<AssistantReply> AskAsync(string userText, CancellationToken ct)
     {
         await _busy.WaitAsync(ct);
+        if (AiProvider.IsGemini)
+        {
+            try { return await _gemini.AskAsync(userText, ct); }
+            finally { _busy.Release(); }
+        }
         int start = _history.Count;
         var actions = new List<string>();
         try
@@ -233,7 +256,7 @@ internal sealed class AssistantBrain
         return s.Trim();
     }
 
-    private static string Describe(string name, IReadOnlyDictionary<string, JsonElement> input, string result)
+    internal static string Describe(string name, IReadOnlyDictionary<string, JsonElement> input, string result)
     {
         string Arg(string k) => input.TryGetValue(k, out var v) ? v.ToString() : "";
         return name switch
@@ -347,13 +370,13 @@ internal sealed class AssistantBrain
         new BetaToolUnion(new BetaWebSearchTool20260318 { MaxUses = 3 }),
     ];
 
-    private static string BuildSystemPrompt()
+    private static string BuildSystemPrompt(string who)
     {
         string region;
         try { region = System.Globalization.RegionInfo.CurrentRegion.DisplayName; }
         catch { region = "Deutschland"; }
         return
-            "Du bist Claude, der KI-Assistent in GlasDesign, einer Glas-Oberfläche für Windows. " +
+            $"Du bist {who} in GlasDesign, einer Glas-Oberfläche für Windows. " +
             "Du läufst auf dem PC des Nutzers und wirst per Text oder Sprache gefragt.\n\n" +
             "So antwortest du:\n" +
             "- Auf Deutsch, locker und freundlich (du-Form).\n" +

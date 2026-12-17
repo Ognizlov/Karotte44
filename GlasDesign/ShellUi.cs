@@ -46,6 +46,7 @@ internal sealed class ShellUi : IDisposable
     public ShellUi(Settings s)
     {
         _s = s;
+        AiProvider.S = s;
         _media = new MediaService(Dispatcher.CurrentDispatcher);
         _timer.Tick += (_, _) => Tick();
         _idleTimer.Tick += (_, _) => CheckIdle();

@@ -300,7 +300,7 @@ internal sealed class DockWindow : GlassWindow
             Height = DockHeight,
             Background = Brushes.Transparent,
             Children = { orb },
-            ToolTip = "KI-Assistent (Claude)",
+            ToolTip = "KI-Assistent",
         };
         g.MouseEnter += (_, _) => { Glass.Hover(st, tt, true, 1.12, dx); orb.Active = true; };
         g.MouseLeave += (_, _) => { Glass.Hover(st, tt, false); orb.Active = false; };

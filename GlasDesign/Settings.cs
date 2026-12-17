@@ -60,6 +60,8 @@ public sealed class Settings
 
     // ---- KI-Assistent ----
     public bool ShowAssistant { get; set; } = true;
+    /// "gemini" (kostenloser Zugang moeglich) oder "claude"
+    public string AssistantProvider { get; set; } = "gemini";
     public bool AssistantSpeak { get; set; } = true;
     public List<string> LauncherRecent { get; set; } = new();
     public string? PromotedTrayPath { get; set; }
