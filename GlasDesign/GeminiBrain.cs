@@ -161,40 +161,71 @@ internal sealed class GeminiBrain
     }
 
     /// Anfrage senden; probiert bei unbekanntem Modell automatisch das naechste.
+    private static List<string>? _discovered;
+    private static DateTime _discoveredAt;
+
     private static async Task<JsonNode> GenerateAsync(string key, JsonObject body, CancellationToken ct)
     {
-        // zuletzt funktionierendes Modell zuerst, danach die anderen
-        var models = (_model != null ? new[] { _model } : Array.Empty<string>()).Concat(Candidates).Distinct().ToList();
         Exception? last = null;
-        foreach (var m in models)
+        var tried = new HashSet<string>();
+        // Runde 1: bekannte Modelle; Runde 2: alle Flash-Modelle, die Google fuer diesen Schluessel anbietet;
+        // Runde 3: kurz warten und das Ganze noch einmal (Ueberlastung ist meist nach Sekunden vorbei)
+        for (int round = 0; round < 3; round++)
         {
-            try
+            List<string> models;
+            if (round == 0)
+                models = (_model != null ? new[] { _model } : Array.Empty<string>()).Concat(Candidates).Distinct().ToList();
+            else
             {
-                var r = await PostWithThinkingAsync(key, m, body, ct);
-                _model = m;
-                return r;
+                if (_discovered == null || (DateTime.Now - _discoveredAt).TotalHours > 6)
+                {
+                    _discovered = await FindModelsAsync(key, ct);
+                    _discoveredAt = DateTime.Now;
+                }
+                models = round == 1
+                    ? _discovered.Where(m => !tried.Contains(m)).ToList()
+                    : tried.Where(m => !_notFound.Contains(m)).ToList();
+                if (round == 2)
+                {
+                    if (models.Count == 0) break;
+                    Log.Write("Gemini: alle Modelle ausgelastet, warte kurz und versuche es erneut");
+                    await Task.Delay(2500, ct);
+                }
             }
-            catch (GeminiException ex) when (ex.Status == HttpStatusCode.NotFound || (int)ex.Status >= 500)
+            foreach (var m in models.Take(8))
             {
-                // Modell unbekannt oder Google ueberlastet -> naechstes Modell
-                Log.Write($"Gemini: {m} -> {(int)ex.Status}, probiere das nächste Modell");
-                last = ex;
-            }
-            catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
-            {
-                // Zeitueberschreitung -> naechstes (meist schnelleres) Modell
-                Log.Write($"Gemini: {m} -> keine Antwort nach {Http.Timeout.TotalSeconds:0} s, probiere das nächste Modell");
-                last = ex;
+                tried.Add(m);
+                try
+                {
+                    var r = await PostWithThinkingAsync(key, m, body, ct);
+                    _model = m;
+                    return r;
+                }
+                catch (GeminiException ex) when (ex.Status == HttpStatusCode.NotFound)
+                {
+                    Log.Write($"Gemini: {m} gibt es nicht (mehr)");
+                    _notFound.Add(m);
+                    if (_model == m) _model = null;
+                    last ??= ex;
+                }
+                catch (GeminiException ex) when ((int)ex.Status >= 500 || (int)ex.Status == 429)
+                {
+                    // Google ueberlastet oder Gratis-Kontingent dieses Modells aufgebraucht -> naechstes Modell
+                    Log.Write($"Gemini: {m} -> {(int)ex.Status} (überlastet/Limit), probiere das nächste Modell");
+                    last = ex;
+                    await Task.Delay(400, ct);
+                }
+                catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+                {
+                    Log.Write($"Gemini: {m} -> keine Antwort nach {Http.Timeout.TotalSeconds:0} s, probiere das nächste Modell");
+                    last = ex;
+                }
             }
         }
-        if (last is GeminiException { Status: not HttpStatusCode.NotFound } || last is TaskCanceledException) throw last;
-        // Keines der bekannten Modelle da: nach einem passenden Flash-Modell fragen
-        var found = await FindFlashModelAsync(key, ct);
-        if (found == null) throw last ?? new GeminiException(HttpStatusCode.NotFound, "kein Modell");
-        var res = await PostWithThinkingAsync(key, found, body, ct);
-        _model = found;
-        return res;
+        throw last ?? new GeminiException(HttpStatusCode.NotFound, "kein passendes Gemini-Modell gefunden");
     }
+
+    private static readonly HashSet<string> _notFound = new();
 
     /// Wenig "Nachdenken" = schnelle Antworten. Kennt das Modell die Einstellung nicht, wird die naechste probiert.
     private static async Task<JsonNode> PostWithThinkingAsync(string key, string model, JsonObject body, CancellationToken ct)
@@ -233,25 +264,29 @@ internal sealed class GeminiBrain
         return JsonNode.Parse(s) ?? new JsonObject();
     }
 
-    private static async Task<string?> FindFlashModelAsync(string key, CancellationToken ct)
+    /// Alle Flash-Modelle, die Google fuer diesen Schluessel anbietet (stabile zuerst, dann Lite, dann Vorschau).
+    private static async Task<List<string>> FindModelsAsync(string key, CancellationToken ct)
     {
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, $"{Api}models?pageSize=200");
             req.Headers.Add("x-goog-api-key", key);
             using var resp = await Http.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode) return null;
+            if (!resp.IsSuccessStatusCode) return new List<string>();
             var root = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct));
             var names = (root?["models"]?.AsArray() ?? new JsonArray())
                 .Where(m => m?["supportedGenerationMethods"]?.AsArray().Any(x => x?.GetValue<string>() == "generateContent") == true)
                 .Select(m => (m!["name"]?.GetValue<string>() ?? "").Replace("models/", ""))
-                .Where(n => n.Contains("flash") && !n.Contains("image") && !n.Contains("tts") && !n.Contains("live") && !n.Contains("audio"))
+                .Where(n => n.StartsWith("gemini") && n.Contains("flash") &&
+                            !new[] { "image", "tts", "live", "audio", "embedding", "thinking", "exp" }.Any(n.Contains))
                 .ToList();
-            return names.FirstOrDefault(n => !n.Contains("lite") && !n.Contains("preview"))
-                ?? names.FirstOrDefault(n => !n.Contains("preview"))
-                ?? names.FirstOrDefault();
+            int Rank(string n) => (n.Contains("preview") ? 2 : 0) + (n.Contains("lite") ? 1 : 0);
+            var list = names.OrderBy(Rank).ThenByDescending(n => n).ToList();
+            Log.Write("Gemini: verfügbare Modelle: " + string.Join(", ", list));
+            return list;
         }
-        catch { return null; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch { return new List<string>(); }
     }
 
     /// Sprache zu Text: schickt die Mikrofon-Aufnahme (WAV) an Gemini und bekommt den gesprochenen Text zurueck.
@@ -331,6 +366,8 @@ internal sealed class GeminiBrain
                        "Erstell auf aistudio.google.com einen neuen Schlüssel, am besten in einem neuen Projekt.";
             if (b.Contains("API_KEY_INVALID") || b.Contains("API key not valid") || g.Status is HttpStatusCode.Unauthorized)
                 return "Der Gemini-Schlüssel wurde nicht akzeptiert. Trag in den Einstellungen unter „KI-Assistent“ einen gültigen Schlüssel ein.";
+            if ((int)g.Status >= 500 || b.Contains("high demand", StringComparison.OrdinalIgnoreCase))
+                return "Google ist gerade überlastet – alle Gemini-Modelle waren besetzt. Versuch es in ein paar Sekunden noch einmal.";
             if ((int)g.Status == 429)
                 return "Das kostenlose Gemini-Limit ist gerade erreicht. Warte eine Minute – oder bis morgen, wenn das Tageslimit voll ist.";
             if (g.Status == HttpStatusCode.Forbidden)
