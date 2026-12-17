@@ -179,7 +179,8 @@ internal sealed class AudioSpectrum : IDisposable
 internal sealed class EqualizerWidgetWindow : GlassWindow
 {
     private const int Bars = 28;
-    private const double BarW = 8, BarGap = 4.5, BarMaxH = 92;
+    // gleiche Breite wie die Ordner-Widgets (4 Spalten = 364 px): 28 * (7.85 + 4) - 4 + 2 * 18
+    private const double BarW = 7.85, BarGap = 4, BarMaxH = 92;
     private const double Pad = 18;
 
     private readonly WidgetManager _mgr;

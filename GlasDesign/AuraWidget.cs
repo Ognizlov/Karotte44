@@ -173,7 +173,7 @@ internal sealed class AuraSphere : FrameworkElement
 /// Desktop-Widget des KI-Assistenten: Klick = sprechen, Doppelklick = Chat oeffnen.
 internal sealed class AuraWidgetWindow : GlassWindow
 {
-    private const double W = 250, H = 300;
+    private const double W = 364, H = 300;   // gleich breit wie die anderen Widgets
     private readonly WidgetManager _mgr;
     private readonly AuraSphere _sphere = new() { Width = W - 20, Height = 200 };
     private readonly TextBlock _name, _state, _caption;

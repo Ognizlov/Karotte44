@@ -18,7 +18,11 @@ internal sealed class WakeWord : IDisposable
     private DateTime _lastFire = DateTime.MinValue;
     private readonly Action _onWake;
 
-    public bool Running => _engine != null;
+    public bool Running => _engine != null || _winrt != null;
+    private Windows.Media.SpeechRecognition.SpeechRecognizer? _winrt;
+
+    /// Fuer die Einstellungen: laeuft die Erkennung, und womit?
+    public static string Status { get; private set; } = "aus";
 
     public WakeWord(Action onWake) => _onWake = onWake;
 
@@ -33,15 +37,34 @@ internal sealed class WakeWord : IDisposable
             var info = PickRecognizer();
             if (info == null)
             {
-                Log.Write("Namens-Erkennung: keine Offline-Spracherkennung in Windows installiert");
+                Log.Write("Namens-Erkennung: keine klassische Windows-Spracherkennung installiert -> moderne Erkennung");
+                _ = StartWinRtAsync(name.Trim());
                 return;
             }
             var engine = new SpeechRecognitionEngine(info);
             var lower = name.Trim();
-            var phrases = new Choices(lower, "Hey " + lower, "Hallo " + lower, "Okay " + lower, "Hi " + lower);
+            var words = new List<string> { lower };
+            // englische Erkennung hoert "Aura" oft als "Ora"
+            if (info.Culture.TwoLetterISOLanguageName == "en" && lower.Equals("Aura", StringComparison.OrdinalIgnoreCase)) words.Add("Ora");
+            var phrases = new Choices(words.SelectMany(w => new[] { w, "Hey " + w, "Hallo " + w, "Okay " + w, "Hi " + w }).ToArray());
             var gb = new GrammarBuilder(phrases) { Culture = info.Culture };
             engine.LoadGrammar(new Grammar(gb) { Name = "wake" });
             engine.SpeechRecognized += OnRecognized;
+            engine.SpeechRecognitionRejected += (_, e) =>
+            {
+                if (e.Result != null && e.Result.Text.Length > 0) Log.Write($"Namens-Erkennung: verworfen „{e.Result.Text}“ ({e.Result.Confidence:0.00})");
+            };
+
+            if (string.IsNullOrEmpty(AiProvider.S?.MicDeviceId))
+            {
+                // Windows-Standardmikrofon direkt nutzen (am zuverlaessigsten)
+                engine.SetInputToDefaultAudioDevice();
+                _engine = engine;
+                engine.RecognizeAsync(RecognizeMode.Multiple);
+                Status = $"aktiv ({info.Culture.Name}, Windows-Standardmikrofon)";
+                Log.Write("Namens-Erkennung aktiv: " + Status);
+                return;
+            }
 
             _pipe = new AudioPipe();
             engine.SetInputToAudioStream(_pipe, new SpeechAudioFormatInfo(16000, AudioBitsPerSample.Sixteen, AudioChannel.Mono));
@@ -68,13 +91,73 @@ internal sealed class WakeWord : IDisposable
             _cap = cap;
             _engine = engine;
             engine.RecognizeAsync(RecognizeMode.Multiple);
+            Status = $"aktiv ({info.Culture.Name}, {dev.FriendlyName})";
             Log.Write($"Namens-Erkennung aktiv: „{name}“ ({info.Culture.Name}, Mikrofon {dev.FriendlyName})");
         }
         catch (Exception ex)
         {
             Log.Error("Namens-Erkennung", ex);
             Stop();
+            _ = StartWinRtAsync(name.Trim());
         }
+    }
+
+    /// Ersatzweg: moderne Windows-Erkennung mit fester Wortliste (offline, nutzt das Standardmikrofon).
+    private async Task StartWinRtAsync(string name)
+    {
+        try
+        {
+            var lang = Windows.Media.SpeechRecognition.SpeechRecognizer.SystemSpeechLanguage;
+            var rec = new Windows.Media.SpeechRecognition.SpeechRecognizer(lang);
+            rec.Constraints.Add(new Windows.Media.SpeechRecognition.SpeechRecognitionListConstraint(
+                new[] { name, "Hey " + name, "Hallo " + name, "Okay " + name }, "wake"));
+            var comp = await rec.CompileConstraintsAsync();
+            if (comp.Status != Windows.Media.SpeechRecognition.SpeechRecognitionResultStatus.Success)
+            {
+                Status = "nicht verfügbar (" + comp.Status + ")";
+                Log.Write("Namens-Erkennung: " + Status);
+                rec.Dispose();
+                return;
+            }
+            rec.ContinuousRecognitionSession.AutoStopSilenceTimeout = TimeSpan.FromDays(1);
+            rec.ContinuousRecognitionSession.ResultGenerated += (_, e) =>
+            {
+                var r = e.Result;
+                Log.Write($"Namens-Erkennung (modern): „{r.Text}“ ({r.Confidence})");
+                if (r.Status != Windows.Media.SpeechRecognition.SpeechRecognitionResultStatus.Success) return;
+                if (r.Confidence == Windows.Media.SpeechRecognition.SpeechRecognitionConfidence.Rejected ||
+                    r.Confidence == Windows.Media.SpeechRecognition.SpeechRecognitionConfidence.Low) return;
+                Fire();
+            };
+            rec.ContinuousRecognitionSession.Completed += async (_, e) =>
+            {
+                // Sitzung endet z. B. nach Fehlern -> neu starten, solange wir noch aktiv sind
+                Log.Write("Namens-Erkennung (modern) beendet: " + e.Status);
+                await Task.Delay(2000);
+                if (_winrt == rec) try { await rec.ContinuousRecognitionSession.StartAsync(); } catch { }
+            };
+            await rec.ContinuousRecognitionSession.StartAsync();
+            _winrt = rec;
+            Status = $"aktiv ({lang.LanguageTag}, Windows-Standardmikrofon)";
+            Log.Write("Namens-Erkennung aktiv (modern): " + Status);
+        }
+        catch (Exception ex) when ((uint)ex.HResult == 0x80045509)
+        {
+            Status = "nicht verfügbar – in Windows „Online-Spracherkennung“ einschalten";
+            Log.Write("Namens-Erkennung: " + Status);
+        }
+        catch (Exception ex)
+        {
+            Status = "nicht verfügbar (" + ex.Message + ")";
+            Log.Error("Namens-Erkennung (modern)", ex);
+        }
+    }
+
+    private void Fire()
+    {
+        if ((DateTime.Now - _lastFire).TotalSeconds < 3) return;
+        _lastFire = DateTime.Now;
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(_onWake);
     }
 
     private static RecognizerInfo? PickRecognizer()
@@ -88,16 +171,18 @@ internal sealed class WakeWord : IDisposable
 
     private void OnRecognized(object? sender, SpeechRecognizedEventArgs e)
     {
-        // nur sichere Treffer (sonst springt sie bei jedem aehnlichen Wort an)
-        if (e.Result.Confidence < 0.72f) return;
-        if ((DateTime.Now - _lastFire).TotalSeconds < 3) return;
-        _lastFire = DateTime.Now;
         Log.Write($"Namens-Erkennung: „{e.Result.Text}“ ({e.Result.Confidence:0.00})");
-        System.Windows.Application.Current?.Dispatcher.BeginInvoke(_onWake);
+        // nur halbwegs sichere Treffer (sonst springt sie bei jedem aehnlichen Wort an)
+        if (e.Result.Confidence < 0.5f) return;
+        Fire();
     }
 
     public void Stop()
     {
+        var w = _winrt;
+        _winrt = null;
+        if (w != null) { try { _ = w.ContinuousRecognitionSession.CancelAsync(); } catch { } try { w.Dispose(); } catch { } }
+        Status = "aus";
         try { _engine?.RecognizeAsyncCancel(); } catch { }
         try { _cap?.StopRecording(); } catch { }
         try { _cap?.Dispose(); } catch { }

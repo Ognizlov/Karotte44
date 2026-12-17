@@ -334,6 +334,19 @@ internal sealed class SettingsForm : Form
         ai.Controls.Add(micRow);
         Check(_wake, "Auf den Namen hören („Hey Aura“)");
         ai.Controls.Add(_wake);
+        var wakeStatus = new Label { AutoSize = true, ForeColor = Dim, Font = new Font("Segoe UI", 8.5f), Margin = new Padding(22, 0, 3, 4), MaximumSize = new Size(420, 0) };
+        ai.Controls.Add(wakeStatus);
+        var wakeTimer = new System.Windows.Forms.Timer { Interval = 1500 };
+        void UpdateWake()
+        {
+            var st = WakeWord.Status;
+            wakeStatus.Text = "Status: " + st;
+            wakeStatus.ForeColor = st.StartsWith("aktiv") ? Color.FromArgb(90, 220, 150) : st == "aus" ? Dim : Color.FromArgb(255, 170, 90);
+        }
+        wakeTimer.Tick += (_, _) => UpdateWake();
+        wakeTimer.Start();
+        UpdateWake();
+        FormClosed += (_, _) => wakeTimer.Dispose();
         Check(_assistant, "Leuchtende Kugel im Dock (Klick öffnet den Chat)");
         ai.Controls.Add(_assistant);
         Check(_assistantSpeak, "Antworten laut vorlesen");
