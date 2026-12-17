@@ -40,6 +40,11 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _shimmer = new();
     private readonly CheckBox _appInDock = new();
     private readonly CheckBox _startMenu = new();
+    private readonly CheckBox _closeAnim = new();
+    private readonly CheckBox _equalizer = new();
+    private readonly CheckBox _assistant = new();
+    private readonly CheckBox _assistantSpeak = new();
+    private readonly Label _keyStatus = new();
     private readonly CheckBox _snap = new();
     private readonly TrackBar _gridSize = new();
     private readonly Label _gridSizeValue = new();
@@ -157,6 +162,8 @@ internal sealed class SettingsForm : Form
         ui.Controls.Add(_appInDock);
         Check(_startMenu, "Glas-Startmenü statt Windows-Startmenü (Windows-Taste)");
         ui.Controls.Add(_startMenu);
+        Check(_closeAnim, "Schließ-Animation: Fenster verschwinden mit Effekt");
+        ui.Controls.Add(_closeAnim);
         _iconSize.Minimum = 40;
         _iconSize.Maximum = 72;
         _iconSize.TickFrequency = 4;
@@ -268,13 +275,65 @@ internal sealed class SettingsForm : Form
         _statusTimer.Start();
         UpdateLockStatus();
         ls.Controls.Add(Hint("Kein echtes Sperren: Maus bewegen oder eine Taste drücken blendet ihn wieder aus. " +
-                             "Erscheint nicht in Spielen, im Vollbild oder während ein Video läuft."));
+                             "Erscheint nur, wenn du auf dem Desktop bist – nie über YouTube, Spielen oder anderen offenen Programmen."));
         right.Controls.Add(ls.Parent!);
+
+        // --- KI-Assistent ---
+        var ai = Section("KI-Assistent (Claude)");
+        Check(_assistant, "Leuchtende Kugel im Dock (Klick öffnet den Chat)");
+        ai.Controls.Add(_assistant);
+        Check(_assistantSpeak, "Antworten laut vorlesen");
+        ai.Controls.Add(_assistantSpeak);
+        var keyBtn = new Button
+        {
+            Text = "API-Schlüssel eintragen …",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Accent,
+            ForeColor = Color.Black,
+            AutoSize = true,
+            Padding = new Padding(8, 2, 8, 2),
+            Margin = new Padding(2, 8, 8, 2),
+        };
+        keyBtn.FlatAppearance.BorderSize = 0;
+        keyBtn.Click += (_, _) =>
+        {
+            var key = Dialogs.Input("KI-Assistent", "Anthropic API-Schlüssel (sk-ant-…):", "", password: true);
+            if (string.IsNullOrWhiteSpace(key)) return;
+            try { AssistantKey.Save(key); }
+            catch (Exception ex) { MessageBox.Show(this, "Speichern fehlgeschlagen:\n" + ex.Message, "GlasDesign"); }
+            UpdateKeyStatus();
+        };
+        var delKey = new Button
+        {
+            Text = "Entfernen",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(60, 60, 68),
+            ForeColor = Fg,
+            AutoSize = true,
+            Padding = new Padding(8, 2, 8, 2),
+            Margin = new Padding(2, 8, 8, 2),
+        };
+        delKey.FlatAppearance.BorderSize = 0;
+        delKey.Click += (_, _) => { AssistantKey.Clear(); UpdateKeyStatus(); };
+        _keyStatus.AutoSize = true;
+        _keyStatus.Margin = new Padding(3, 13, 3, 0);
+        var keyRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        keyRow.Controls.Add(keyBtn);
+        keyRow.Controls.Add(delKey);
+        keyRow.Controls.Add(_keyStatus);
+        ai.Controls.Add(keyRow);
+        UpdateKeyStatus();
+        ai.Controls.Add(Hint("Schlüssel gibt es auf console.anthropic.com (eigenes Konto, Abrechnung pro Anfrage – " +
+                             "ein Claude-Abo zählt dafür nicht). Er wird verschlüsselt nur auf diesem PC gespeichert. " +
+                             "Für die Sprachfunktion in Windows „Online-Spracherkennung“ und das Mikrofon erlauben."));
+        right.Controls.Add(ai.Parent!);
 
         // --- Desktop-Widgets ---
         var wg = Section("Desktop-Widgets");
         Check(_showWidgets, "Ordner-Widgets auf dem Desktop anzeigen");
         wg.Controls.Add(_showWidgets);
+        Check(_equalizer, "Equalizer-Widget (tanzt zur Musik, die gerade läuft)");
+        wg.Controls.Add(_equalizer);
         Check(_hideIcons, "Normale Desktop-Symbole ausblenden");
         wg.Controls.Add(_hideIcons);
         Check(_lockWidgets, "Widgets fixieren (nicht verschiebbar)");
@@ -333,6 +392,21 @@ internal sealed class SettingsForm : Form
         var sys = Section("System");
         Check(_autostart, "Mit Windows starten");
         sys.Controls.Add(_autostart);
+        var admin = new Button
+        {
+            Text = "Admin-Modus …",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(60, 60, 68),
+            ForeColor = Fg,
+            AutoSize = true,
+            Padding = new Padding(8, 2, 8, 2),
+            Margin = new Padding(2, 8, 2, 2),
+        };
+        admin.FlatAppearance.BorderSize = 0;
+        admin.Click += (_, _) => AdminMode.Open(this, _s, _onChanged);
+        sys.Controls.Add(admin);
+        sys.Controls.Add(Hint("Mit Passwort: Leistungsmonitor – wie viel CPU, Grafik und RAM GlasDesign braucht " +
+                              "und wie viel Leistung du ohne GlasDesign hättest."));
         left.Controls.Add(sys.Parent!);
 
         root.Controls.Add(Hint(VersionInfo()));
@@ -523,6 +597,9 @@ internal sealed class SettingsForm : Form
         _shimmer.Checked = _s.ColorShimmer;
         _appInDock.Checked = _s.ShowAppInDock;
         _startMenu.Checked = _s.CustomStartMenu;
+        _closeAnim.Checked = _s.CloseAnimation;
+        _assistant.Checked = _s.ShowAssistant;
+        _assistantSpeak.Checked = _s.AssistantSpeak;
         _gridSize.Value = Math.Clamp((int)Math.Round(_s.GridSize / 10.0), 2, 16);
         UpdateGridLabel();
         _lockScreen.Checked = _s.LockScreen;
@@ -537,9 +614,13 @@ internal sealed class SettingsForm : Form
         _enabled.CheckedChanged += (_, _) => { _s.Enabled = _enabled.Checked; Changed(); };
         _showDock.CheckedChanged += (_, _) => { _s.ShowDock = _showDock.Checked; Changed(); };
         _showWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowWidgets = _showWidgets.Checked; Changed(); };
+        _equalizer.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowEqualizer = _equalizer.Checked; Changed(); };
         _hideIcons.CheckedChanged += (_, _) => { if (_loading) return; _s.HideDesktopIcons = _hideIcons.Checked; Changed(); };
         _lockWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.LockWidgets = _lockWidgets.Checked; Changed(); };
         _startMenu.CheckedChanged += (_, _) => { _s.CustomStartMenu = _startMenu.Checked; Changed(); };
+        _closeAnim.CheckedChanged += (_, _) => { _s.CloseAnimation = _closeAnim.Checked; Changed(); };
+        _assistant.CheckedChanged += (_, _) => { _s.ShowAssistant = _assistant.Checked; Changed(); };
+        _assistantSpeak.CheckedChanged += (_, _) => { _s.AssistantSpeak = _assistantSpeak.Checked; Changed(); };
         _appInDock.CheckedChanged += (_, _) => { _s.ShowAppInDock = _appInDock.Checked; Changed(); };
         _shimmer.CheckedChanged += (_, _) => { _s.ColorShimmer = _shimmer.Checked; Changed(); };
         _snap.CheckedChanged += (_, _) =>
@@ -591,6 +672,7 @@ internal sealed class SettingsForm : Form
         bool was = _loading;
         _loading = true;
         _showWidgets.Checked = _s.ShowWidgets;
+        _equalizer.Checked = _s.ShowEqualizer;
         _hideIcons.Checked = _s.HideDesktopIcons;
         _lockWidgets.Checked = _s.LockWidgets;
         _snap.Checked = _s.SnapToGrid;
@@ -631,6 +713,13 @@ internal sealed class SettingsForm : Form
         _color.BackColor = c;
         _color.ForeColor = (c.R * 0.299 + c.G * 0.587 + c.B * 0.114) > 140 ? Color.Black : Color.White;
         _color.Text = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+    }
+
+    private void UpdateKeyStatus()
+    {
+        bool stored = AssistantKey.HasStoredKey;
+        _keyStatus.Text = stored ? "✓ gespeichert" : AssistantKey.Available ? "aus Umgebungsvariable" : "fehlt noch";
+        _keyStatus.ForeColor = stored || AssistantKey.Available ? Color.FromArgb(90, 220, 150) : Color.FromArgb(255, 170, 90);
     }
 
     private void UpdateGridLabel() => _gridSizeValue.Text = $"{_gridSize.Value * 10} px";

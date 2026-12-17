@@ -1,0 +1,151 @@
+using Windows.Media.Core;
+using Windows.Media.Playback;
+using Windows.Media.SpeechRecognition;
+using Windows.Media.SpeechSynthesis;
+
+namespace GlasDesign;
+
+/// Sprache fuer den KI-Assistenten: Spracherkennung (Diktat, Deutsch) und Vorlesen der Antworten.
+/// Nutzt die in Windows eingebaute Spracherkennung und -ausgabe.
+internal sealed class AssistantVoice : IDisposable
+{
+    public const string PrivacyHint =
+        "Spracherkennung ist in Windows ausgeschaltet. Schalte sie ein unter Einstellungen → Datenschutz und Sicherheit → " +
+        "Spracherkennung → „Online-Spracherkennung“. Ich habe die Seite für dich geöffnet.";
+    public const string MicHint =
+        "Kein Zugriff aufs Mikrofon. Erlaube es unter Einstellungen → Datenschutz und Sicherheit → Mikrofon " +
+        "(auch „Desktop-Apps den Zugriff erlauben“). Ich habe die Seite für dich geöffnet.";
+
+    private SpeechRecognizer? _rec;
+    private SpeechSynthesizer? _synth;
+    private readonly MediaPlayer _player = new();
+
+    /// Vorlesen ist fertig (oder wurde gestoppt).
+    public event Action? SpeakingEnded;
+
+    public AssistantVoice()
+    {
+        _player.MediaEnded += (_, _) => SpeakingEnded?.Invoke();
+        _player.MediaFailed += (_, _) => SpeakingEnded?.Invoke();
+    }
+
+    /// Hoert einmal zu, bis der Nutzer eine Pause macht. Liefert den erkannten Text oder eine Fehlermeldung.
+    public async Task<(string? text, string? error)> ListenAsync(CancellationToken ct)
+    {
+        try
+        {
+            if (_rec == null)
+            {
+                var lang = SpeechRecognizer.SupportedTopicLanguages
+                               .FirstOrDefault(l => l.LanguageTag.StartsWith("de", StringComparison.OrdinalIgnoreCase))
+                           ?? SpeechRecognizer.SystemSpeechLanguage;
+                var rec = new SpeechRecognizer(lang);
+                rec.Constraints.Add(new SpeechRecognitionTopicConstraint(SpeechRecognitionScenario.Dictation, "diktat"));
+                rec.Timeouts.InitialSilenceTimeout = TimeSpan.FromSeconds(7);
+                rec.Timeouts.EndSilenceTimeout = TimeSpan.FromSeconds(1.1);
+                rec.Timeouts.BabbleTimeout = TimeSpan.FromSeconds(0);
+                var compiled = await rec.CompileConstraintsAsync().AsTask(ct);
+                if (compiled.Status != SpeechRecognitionResultStatus.Success)
+                {
+                    rec.Dispose();
+                    return (null, compiled.Status == SpeechRecognitionResultStatus.NetworkFailure
+                        ? "Für die Spracherkennung braucht Windows eine Internetverbindung."
+                        : "Die Spracherkennung konnte nicht starten (" + compiled.Status + ").");
+                }
+                _rec = rec;
+            }
+            var r = await _rec.RecognizeAsync().AsTask(ct);
+            if (r.Status == SpeechRecognitionResultStatus.Success && !string.IsNullOrWhiteSpace(r.Text))
+                return (r.Text.Trim(), null);
+            if (r.Status == SpeechRecognitionResultStatus.UserCanceled) return (null, null);
+            if (r.Status == SpeechRecognitionResultStatus.TimeoutExceeded || string.IsNullOrWhiteSpace(r.Text))
+                return (null, "Ich habe nichts gehört. Drück noch mal aufs Mikrofon und sprich einfach los.");
+            return (null, "Spracherkennung: " + r.Status);
+        }
+        catch (OperationCanceledException)
+        {
+            return (null, null);
+        }
+        catch (Exception ex) when ((uint)ex.HResult == 0x80045509)
+        {
+            ResetRecognizer();
+            SystemActions.Launch("ms-settings:privacy-speech");
+            return (null, PrivacyHint);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException || (uint)ex.HResult == 0x80070005)
+        {
+            ResetRecognizer();
+            SystemActions.Launch("ms-settings:privacy-microphone");
+            return (null, MicHint);
+        }
+        catch (Exception ex)
+        {
+            ResetRecognizer();
+            Log.Error("Spracherkennung", ex);
+            return (null, "Die Spracherkennung hat nicht funktioniert (" + ex.Message + "). Ist ein Mikrofon angeschlossen?");
+        }
+    }
+
+    private void ResetRecognizer()
+    {
+        try { _rec?.Dispose(); } catch { }
+        _rec = null;
+    }
+
+    /// Liest einen Text mit einer deutschen Windows-Stimme vor.
+    public async Task SpeakAsync(string text)
+    {
+        try
+        {
+            StopSpeaking();
+            if (string.IsNullOrWhiteSpace(text)) return;
+            _synth ??= CreateSynth();
+            var stream = await _synth.SynthesizeTextToStreamAsync(text);
+            _player.Source = MediaSource.CreateFromStream(stream, stream.ContentType);
+            _player.Play();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Vorlesen", ex);
+            SpeakingEnded?.Invoke();
+        }
+    }
+
+    private static SpeechSynthesizer CreateSynth()
+    {
+        var s = new SpeechSynthesizer();
+        var voices = SpeechSynthesizer.AllVoices.Where(v => v.Language.StartsWith("de", StringComparison.OrdinalIgnoreCase)).ToList();
+        var v = voices.FirstOrDefault(x => x.Gender == VoiceGender.Female) ?? voices.FirstOrDefault();
+        if (v != null) s.Voice = v;
+        s.Options.SpeakingRate = 1.08;
+        return s;
+    }
+
+    public bool IsSpeaking
+    {
+        get
+        {
+            try { return _player.PlaybackSession.PlaybackState == MediaPlaybackState.Playing; }
+            catch { return false; }
+        }
+    }
+
+    public void StopSpeaking()
+    {
+        try
+        {
+            if (_player.Source == null) return;
+            _player.Pause();
+            _player.Source = null;
+        }
+        catch { }
+    }
+
+    public void Dispose()
+    {
+        StopSpeaking();
+        ResetRecognizer();
+        try { _synth?.Dispose(); } catch { }
+        try { _player.Dispose(); } catch { }
+    }
+}

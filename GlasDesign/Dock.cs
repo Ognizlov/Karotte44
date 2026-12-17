@@ -156,6 +156,7 @@ internal sealed class DockWindow : GlassWindow
     public event Action? ControlCenterRequested;
     public event Action? SettingsRequested;
     public event Action? StartRequested;
+    public event Action? AssistantRequested;
 
     public DockWindow(Settings s) : base(s)
     {
@@ -283,6 +284,30 @@ internal sealed class DockWindow : GlassWindow
         return Glass.Clickable(g, () => SettingsRequested?.Invoke());
     }
 
+    /// KI-Assistent (leuchtende Kugel): Klick oeffnet den Chat, Rechtsklick -> direkt zuhoeren.
+    private FrameworkElement AssistantItem()
+    {
+        var orb = new AssistantOrb(IconSize * 0.86)
+        {
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 8 + IconSize * 0.07, 0, 0),
+        };
+        var (st, tt) = Glass.HoverMotion(orb, new Point(0.5, 0.55));
+        double dx = Math.Round(IconSize * 0.08);
+        var g = new Grid
+        {
+            Width = Slot,
+            Height = DockHeight,
+            Background = Brushes.Transparent,
+            Children = { orb },
+            ToolTip = "KI-Assistent (Claude)",
+        };
+        g.MouseEnter += (_, _) => { Glass.Hover(st, tt, true, 1.12, dx); orb.Active = true; };
+        g.MouseLeave += (_, _) => { Glass.Hover(st, tt, false); orb.Active = false; };
+        g.ContextMenu = Glass.Menu(("KI-Assistent öffnen", () => AssistantRequested?.Invoke()));
+        return Glass.Clickable(g, () => AssistantRequested?.Invoke());
+    }
+
     /// Uhr am rechten Ende; Klick oeffnet das Kontrollzentrum.
     private FrameworkElement ClockItem()
     {
@@ -316,11 +341,12 @@ internal sealed class DockWindow : GlassWindow
         }
 
         _panel.Children.Add(Separator());
+        if (S.ShowAssistant) _panel.Children.Add(AssistantItem());
         if (S.ShowAppInDock) _panel.Children.Add(AppItem());
         _panel.Children.Add(ClockItem());
 
         double width = Pad * 2 + Slot + 13 + count * Slot + (sepAdded ? 13 : 0) + 13 + ClockWidth
-                       + (S.ShowAppInDock ? Slot : 0);
+                       + (S.ShowAppInDock ? Slot : 0) + (S.ShowAssistant ? Slot : 0);
         width = Math.Max(width, 120);
         SetSurfaceSize(width, DockHeight);
         SetSurfacePosition((SystemParameters.PrimaryScreenWidth - width) / 2,

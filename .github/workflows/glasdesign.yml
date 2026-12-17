@@ -70,10 +70,10 @@ jobs:
           Start-Sleep 3
           (New-Object -ComObject Shell.Application).MinimizeAll()
           Start-Sleep 1
-          # Sperrbildschirm im Test schon nach 1 Minute ohne Eingabe (echter Leerlauf-Test)
+          # Sperrbildschirm im Test nach 2 Minuten ohne Eingabe (echter Leerlauf-Test, nach den anderen Bildern)
           New-Item -ItemType Directory -Force "$env:APPDATA\GlasDesign" | Out-Null
-          Set-Content "$env:APPDATA\GlasDesign\settings.json" '{"LockScreenMinutes":1}'
-          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-tidy','--demo-cc','--demo-lock','--no-exclude'
+          Set-Content "$env:APPDATA\GlasDesign\settings.json" '{"LockScreenMinutes":2}'
+          Start-Process out\GlasDesign.exe -ArgumentList '--tray','--demo-tidy','--demo-cc','--demo-lock','--demo-eq','--no-exclude'
           Start-Sleep 15
 
           New-Item -ItemType Directory -Force shots | Out-Null
@@ -106,8 +106,34 @@ jobs:
           Start-Process out\GlasDesign.exe
           Start-Sleep 4
           Shot "settings"
-          # Sperrbildschirm muss ~60 s nach dem letzten Tastendruck (ESC oben) von selbst erscheinen
-          Start-Sleep 34
+          # Befehle an die laufende Instanz (nur im Testlauf): zweiter Start mit --cmd
+          function Cmd($c) { Start-Process out\GlasDesign.exe -ArgumentList '--cmd',$c -Wait }
+          Cmd 'settings-close'
+          Start-Sleep 1
+          # KI-Assistent mit Beispiel-Unterhaltung (ohne echte Anfrage)
+          Cmd 'assistant-demo'
+          Start-Sleep 3
+          Shot "assistant"
+          Cmd 'assistant-hide'
+          Start-Sleep 1
+          # Schliess-Animation (im Test 8x langsamer) mitten im Ablauf fotografieren
+          Cmd 'close-demo'
+          Start-Sleep -Milliseconds 700
+          Shot "closefx"
+          Start-Sleep 3
+          # Leistungsmonitor (Admin-Modus)
+          Cmd 'perf'
+          Start-Sleep 8
+          Shot "perf"
+          Cmd 'perf-close'
+          # Sperrbildschirm muss ~2 min nach dem Start (ohne echte Eingabe) von selbst erscheinen
+          $log = "$env:APPDATA\GlasDesign\log.txt"
+          $deadline = (Get-Date).AddSeconds(110)
+          while ((Get-Date) -lt $deadline) {
+            if ((Test-Path $log) -and (Select-String -Path $log -Pattern 'Sperrbildschirm: nach' -Quiet)) { break }
+            Start-Sleep 1
+          }
+          Start-Sleep 2
           Shot "lock"
           "Aufloesung: $($b.Width)x$($b.Height)" | Out-File shots\info.txt
           Get-Process GlasDesign -ErrorAction SilentlyContinue | Out-File -Append shots\info.txt

@@ -24,6 +24,12 @@ internal sealed class ShellUi : IDisposable
     private readonly DispatcherTimer _startTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly CloseAnimator _closeFx = new();
+    private AssistantWindow? _assistant;
+    private AssistantBrain? _brain;
+
+    /// Was der KI-Assistent in GlasDesign ausloesen darf (setzt TrayApp).
+    public AssistantActions AssistantActions { get; } = new();
     private bool _lockBlockedLogged;
     private bool _lockArmed; // erst nach einer neuen Eingabe (auch nach dem Programmstart) automatisch zeigen
 
@@ -65,7 +71,7 @@ internal sealed class ShellUi : IDisposable
             bool wantDock = _s.Enabled && _s.ShowDock;
 
             // Aussehen geaendert -> Fenster neu aufbauen
-            string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}|{_s.DockBottomMargin}|{_s.ColorShimmer}|{_s.ShowAppInDock}";
+            string sig = $"{_s.Glass}|{_s.BlurLevel}|{_s.DockIconSize}|{_s.DockBottomMargin}|{_s.ColorShimmer}|{_s.ShowAppInDock}|{_s.ShowAssistant}";
             if (sig != _signature)
             {
                 _signature = sig;
@@ -78,6 +84,7 @@ internal sealed class ShellUi : IDisposable
                 _dock.ControlCenterRequested += ToggleControlCenter;
                 _dock.SettingsRequested += () => SettingsRequested?.Invoke();
                 _dock.StartRequested += ToggleStartMenu;
+                _dock.AssistantRequested += () => ToggleAssistant();
                 _dock.Show();
             }
             else if (!wantDock && _dock != null)
@@ -123,6 +130,8 @@ internal sealed class ShellUi : IDisposable
                 _startTimer.Stop();
                 _start?.Hide();
             }
+
+            _closeFx.Enabled = _s.Enabled && _s.CloseAnimation;
 
             if (_s.Enabled && _s.LockScreen)
             {
@@ -212,11 +221,11 @@ internal sealed class ShellUi : IDisposable
                 LockStatus = $"{Fmt(idle)} ohne Eingabe – erscheint bei {Fmt(need)}";
                 return;
             }
-            // nicht ueber Spielen und Vollbild-Videos – dann jede Sekunde erneut pruefen,
-            // statt bis zur naechsten Eingabe aufzugeben
-            if (SystemActions.IsTrueFullscreenForeground(out var what))
+            // Nur auf dem Desktop: ueber YouTube (auch im Vollbild), Spielen, Filmen oder anderen
+            // offenen Programmen nicht – dann jede Sekunde erneut pruefen, statt aufzugeben
+            if (!SystemActions.IsOnDesktop(out var what))
             {
-                LockStatus = $"wartet: Vollbild-Programm im Vordergrund ({what})";
+                LockStatus = $"wartet: nicht auf dem Desktop ({what} im Vordergrund)";
                 if (!_lockBlockedLogged) Log.Write("Sperrbildschirm: " + LockStatus);
                 _lockBlockedLogged = true;
                 return;
@@ -258,6 +267,7 @@ internal sealed class ShellUi : IDisposable
             if (_lock.IsShowing) return;
             _cc?.Hide();
             _start?.Hide();
+            _assistant?.Close2();
             _dock?.Hide();
             if (_dock != null) _hiddenForFullscreen = true;
             LockScreenChanged?.Invoke(true);
@@ -268,6 +278,48 @@ internal sealed class ShellUi : IDisposable
             Log.Error("Sperrbildschirm", ex);
         }
     }
+
+    /// KI-Assistent oeffnen/schliessen (Dock-Kugel, Tray-Menue).
+    public void ToggleAssistant(bool listen = false)
+    {
+        try
+        {
+            if (_lock?.IsVisible == true) return;
+            _brain ??= new AssistantBrain((name, input) =>
+                _ui.InvokeAsync(() => AssistantTools.RunAsync(name, input, _media, AssistantActions)).Task.Unwrap());
+            _assistant ??= new AssistantWindow(_s, _brain);
+            if (_assistant.IsVisible)
+            {
+                _assistant.Close2();
+                return;
+            }
+            if ((DateTime.Now - _assistant.LastHidden).TotalMilliseconds < 300) return;
+            _cc?.Hide();
+            _start?.Hide();
+            double w = _assistant.SurfaceWidth, h = _assistant.SurfaceHeight;
+            double left = (SystemParameters.PrimaryScreenWidth - w) / 2;
+            double top = _dock != null && _dock.IsVisible
+                ? _dock.SurfaceTop - h - 14
+                : (SystemParameters.PrimaryScreenHeight - h) / 2;
+            _assistant.ShowAt(left, Math.Max(8, top), listen);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("KI-Assistent", ex);
+        }
+    }
+
+    public void HideAssistant() => _assistant?.Close2();
+
+    /// Testlauf: Assistent mit Beispiel-Unterhaltung zeigen (ohne echte Anfrage).
+    public void DemoAssistant()
+    {
+        ToggleAssistant();
+        _assistant?.DemoConversation();
+    }
+
+    /// Testlauf: Schliess-Animation einmal langsam zeigen.
+    public void DemoCloseAnimation() => _closeFx.Demo();
 
     /// Glas-Startmenue oeffnen/schliessen (Windows-Taste oder Start-Knopf im Dock).
     public void ToggleStartMenu()
@@ -339,6 +391,8 @@ internal sealed class ShellUi : IDisposable
         _cc = null;
         _start?.Close();
         _start = null;
+        _assistant?.Close();
+        _assistant = null;
     }
 
     public void Dispose()
@@ -347,6 +401,7 @@ internal sealed class ShellUi : IDisposable
         _idleTimer.Stop();
         _startTimer.Stop();
         InputTracker.InterceptWin = false;
+        _closeFx.Dispose();
         _lock?.Close();
         _lock = null;
         if (_fgHook != IntPtr.Zero) Native.UnhookWinEvent(_fgHook);

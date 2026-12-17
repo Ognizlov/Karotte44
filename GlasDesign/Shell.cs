@@ -497,6 +497,25 @@ internal static class SystemActions
         return covers;
     }
 
+    /// Ist der Nutzer gerade "auf dem Desktop"? Also kein anderes Programm im Vordergrund
+    /// (Desktop, Wallpaper, Taskleiste, eigene Widgets/Dock oder nur minimierte Fenster).
+    /// Fuer den Sperrbildschirm: ueber YouTube, Spielen, Filmen usw. erscheint er nicht.
+    public static bool IsOnDesktop(out string what)
+    {
+        what = "";
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero || IsDesktopLike(fg) || AppWindows.IsOwn(fg)) return true;
+        if (IsIconic(fg) || !IsWindowVisible(fg)) return true;
+        if (IsShellUiActive()) return true;
+        what = ProcName(fg);
+        if (what.Length == 0) what = ClassName(fg);
+        return false;
+    }
+
+    /// Meldet Windows gerade ein Direct3D-Vollbild-Spiel oder den Praesentationsmodus?
+    public static bool IsD3DFullscreen() =>
+        SHQueryUserNotificationState(out int st) == 0 && (st == 3 || st == 4);
+
     public static bool IsFullscreenForeground()
     {
         var fg = GetForegroundWindow();
@@ -587,6 +606,14 @@ internal static class AudioVolume
         var ctx = Guid.Empty;
         ep.SetMasterVolumeLevelScalar((float)Math.Clamp(level, 0, 1), ref ctx);
         ep.SetMute(level <= 0.001, ref ctx);
+    }
+
+    public static void SetMute(bool mute)
+    {
+        var ep = Endpoint();
+        if (ep == null) return;
+        var ctx = Guid.Empty;
+        ep.SetMute(mute, ref ctx);
     }
 }
 

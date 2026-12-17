@@ -26,6 +26,12 @@ internal static class InputTracker
     /// Wird auf dem Hook-Thread ausgeloest, wenn die Windows-Taste allein gedrueckt wurde.
     public static event Action? WinTapped;
     private static bool _winDown, _winCombo;
+
+    /// Linke Maustaste gedrueckt (Bildschirmpixel). Laeuft direkt auf dem Hook-Thread: Handler muessen schnell sein.
+    public static event Action<int, int>? LeftButtonDown;
+    /// Alt+F4 gedrueckt – bevor das Programm die Taste bekommt. Laeuft auf dem Hook-Thread.
+    public static event Action? AltF4;
+    private const uint VK_F4 = 0x73, LLKHF_ALTDOWN = 0x20;
     private const uint LLMHF_INJECTED = 0x01, LLKHF_INJECTED = 0x10;
     private const int MoveThreshold = 4; // Pixel – kleineres Zittern zaehlt nicht
 
@@ -142,7 +148,15 @@ internal static class InputTracker
                         }
                     }
                     else if (msg is WM_MOUSEWHEEL or WM_MOUSEHWHEEL) { Mark(Kind.Wheel); if (_winDown) _winCombo = true; }
-                    else if (msg is WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN or WM_XBUTTONDOWN) { Mark(Kind.Click); if (_winDown) _winCombo = true; }
+                    else if (msg is WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN or WM_XBUTTONDOWN)
+                    {
+                        Mark(Kind.Click);
+                        if (_winDown) _winCombo = true;
+                        if (msg == WM_LBUTTONDOWN)
+                        {
+                            try { LeftButtonDown?.Invoke(d.X, d.Y); } catch { }
+                        }
+                    }
                 }
             }
             catch { }
@@ -164,6 +178,10 @@ internal static class InputTracker
                     if (msg is WM_KEYDOWN or WM_SYSKEYDOWN)
                     {
                         Mark(Kind.Key);
+                        if (d.vkCode == VK_F4 && (d.flags & LLKHF_ALTDOWN) != 0)
+                        {
+                            try { AltF4?.Invoke(); } catch { }
+                        }
                         if (isWin)
                         {
                             if (!_winDown) { _winDown = true; _winCombo = false; }

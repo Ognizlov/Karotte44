@@ -56,6 +56,11 @@ public sealed class Settings
     public bool ColorShimmer { get; set; } = true;
     public bool ShowAppInDock { get; set; } = true;
     public bool CustomStartMenu { get; set; } = true;
+    public bool CloseAnimation { get; set; } = true;
+
+    // ---- KI-Assistent ----
+    public bool ShowAssistant { get; set; } = true;
+    public bool AssistantSpeak { get; set; } = true;
     public List<string> LauncherRecent { get; set; } = new();
     public string? PromotedTrayPath { get; set; }
 
@@ -71,6 +76,10 @@ public sealed class Settings
     public bool SnapToGrid { get; set; } = true;
     public int GridSize { get; set; } = 40;
     public List<WidgetData> Widgets { get; set; } = new();
+    public bool ShowEqualizer { get; set; } = true;
+    public double? EqualizerX { get; set; }
+    public double? EqualizerY { get; set; }
+    public int EqualizerStyle { get; set; } = 1;
 
     [JsonIgnore]
     public Color Tint
@@ -106,12 +115,21 @@ public sealed class Settings
         return new Settings();
     }
 
+    /// Waehrend der Leistungsmessung sind die Effekte kurz aus. Gespeichert wird dann trotzdem dieser Wert,
+    /// damit sie nach einem Absturz oder Schliessen nicht aus bleiben.
+    [JsonIgnore]
+    public static bool? PinnedEnabled { get; set; }
+
     public void Save()
     {
         try
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOpts));
+            bool keep = Enabled;
+            if (PinnedEnabled is bool pinned) Enabled = pinned;
+            string json = JsonSerializer.Serialize(this, JsonOpts);
+            Enabled = keep;
+            File.WriteAllText(FilePath, json);
         }
         catch
         {

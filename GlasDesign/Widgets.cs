@@ -377,6 +377,8 @@ internal sealed class WidgetManager : IDisposable
     private readonly DispatcherTimer _iconTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private bool _weHidIcons;
     private string _signature = "";
+    private EqualizerWidgetWindow? _eq;
+    private string _eqSignature = "";
 
     public WidgetManager(Settings s)
     {
@@ -406,6 +408,7 @@ internal sealed class WidgetManager : IDisposable
                         w.Show();
                     }
             }
+            ApplyEqualizer();
             ApplyIcons();
             if (on && _s.HideDesktopIcons) _iconTimer.Start();
             else _iconTimer.Stop();
@@ -414,6 +417,32 @@ internal sealed class WidgetManager : IDisposable
         {
             Log.Error("Widgets.Apply", ex);
         }
+    }
+
+    private void ApplyEqualizer()
+    {
+        bool on = _s.Enabled && _s.ShowEqualizer;
+        string sig = on ? $"{_s.Glass}|{_s.BlurLevel}|{_s.LockWidgets}|{_s.ColorShimmer}|{_s.EqualizerStyle}" : "off";
+        if (sig == _eqSignature) return;
+        _eqSignature = sig;
+        _eq?.Close();
+        _eq = null;
+        if (!on) return;
+        _eq = new EqualizerWidgetWindow(_s, this);
+        if (!_suspended) _eq.Show();
+    }
+
+    /// Equalizer ein-/ausblenden (Widget-Menue und Einstellungen).
+    public void SetEqualizer(bool on)
+    {
+        _s.ShowEqualizer = on;
+        Changed();
+    }
+
+    public void SetEqualizerStyle(int style)
+    {
+        _s.EqualizerStyle = style;
+        Changed();
     }
 
     private void ApplyIcons()
@@ -499,7 +528,7 @@ internal sealed class WidgetManager : IDisposable
     private GridOverlayWindow Overlay => _overlay ??= new GridOverlayWindow();
 
     /// Waehrend ein Widget gezogen wird: Rasterlinien zeigen und mitfuehren.
-    public void BeginDrag(FolderWidgetWindow w)
+    public void BeginDrag(GlassWindow w)
     {
         try
         {
@@ -509,7 +538,7 @@ internal sealed class WidgetManager : IDisposable
         catch (Exception ex) { Log.Error("Raster", ex); }
     }
 
-    public void EndDrag(FolderWidgetWindow w)
+    public void EndDrag(GlassWindow w)
     {
         w.LocationChanged -= OnDragMoved;
         _overlay?.FadeOut();
@@ -534,6 +563,7 @@ internal sealed class WidgetManager : IDisposable
             if (_s.SnapToGrid)
             {
                 foreach (var w in _windows) w.SnapNow();
+                _eq?.SnapNow();
                 _s.Save();
             }
             Overlay.ShowFor(null, _s.GridSize, TimeSpan.FromSeconds(1.6));
@@ -545,19 +575,27 @@ internal sealed class WidgetManager : IDisposable
     public void SetSnap(bool on)
     {
         _s.SnapToGrid = on;
-        if (on) foreach (var w in _windows) w.SnapNow();
+        if (on)
+        {
+            foreach (var w in _windows) w.SnapNow();
+            _eq?.SnapNow();
+        }
         _s.Save();
     }
 
     /// Blendet die Widgets voruebergehend aus (z. B. waehrend der Sperrbildschirm sichtbar ist).
     public void SetSuspended(bool suspended)
     {
+        _suspended = suspended;
         foreach (var w in _windows)
         {
             if (suspended) w.Hide();
             else w.Show();
         }
+        if (suspended) _eq?.Hide();
+        else _eq?.Show();
     }
+    private bool _suspended;
 
     public void SetColumns(WidgetData d, int cols)
     {
@@ -655,6 +693,8 @@ internal sealed class WidgetManager : IDisposable
         _overlay?.Close();
         _overlay = null;
         CloseAll();
+        _eq?.Close();
+        _eq = null;
         if (_weHidIcons) DesktopIcons.SetVisible(true);
         _weHidIcons = false;
     }

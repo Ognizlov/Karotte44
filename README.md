@@ -9,7 +9,7 @@ Das Programm läuft als Symbol im Infobereich und kann automatisch mit Windows s
 
 ### Herunterladen
 
-Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV11.exe`).
+Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV12.exe`).
 Es muss nichts installiert werden, auch kein .NET.
 
 Beim ersten Start zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“,
@@ -29,9 +29,13 @@ Tipp: Die `.exe` vorher an einen festen Ort legen, z. B. `C:\Programme\GlasDesig
 | Windows-Taskleiste | Wird ausgeblendet (abschaltbar); beim Beenden kommt sie zurück |
 | Fenster | Mica/Acryl-Titelleisten, dunkle Titelleisten, farbiger Rahmen |
 | Desktop-Widgets | Ordner-Widgets im iOS-Stil für Desktop-Verknüpfungen, „Desktop aufräumen“ sortiert automatisch, normale Symbole ausblendbar, Raster zum Ausrichten (ein/aus, Größe einstellbar, weiße Linien beim Ziehen), Symbole bewegen sich beim Drüberfahren |
+| Equalizer | Glas-Widget auf dem Desktop, tanzt zum Ton, der gerade läuft (Spotify, YouTube, Spiele …); vier Farbstile; schläft bei Stille |
+| KI-Assistent | Leuchtende Kugel im Dock öffnet einen Chat mit Claude (Anthropic): per Text oder Mikrofon fragen, Antworten werden vorgelesen; kann Apps öffnen, Musik steuern, Lautstärke ändern, im Web suchen. Braucht einen eigenen API-Schlüssel von console.anthropic.com (Abrechnung pro Anfrage), wird verschlüsselt gespeichert |
+| Schließ-Animation | Fenster ploppen beim Schließen kurz auf, schrumpfen, verschwimmen und blenden aus |
 | Startmenü | Windows-Taste öffnet ein eigenes Glas-Startmenü: Suche, Vorschläge, alle Apps (inkl. Store-Apps), Energie; originales Startmenü per Knopf oder Strg+Esc |
-| Sperrbildschirm | Nach einstellbarer Inaktivität: große Uhr in der Mitte, darunter die laufende Musik mit Steuerung; Maus/Taste blendet aus |
+| Sperrbildschirm | Nach einstellbarer Inaktivität, aber nur auf dem Desktop (nie über YouTube, Spielen oder offenen Programmen): große Uhr in der Mitte, darunter die laufende Musik mit Steuerung; Maus/Taste blendet aus |
 | System | „Mit Windows starten“, Vollbild-Erkennung (Dock verschwindet bei Spielen und Videos) |
+| Admin-Modus | In den Einstellungen unter „System“ mit Passwort: Leistungsmonitor mit CPU, Grafikkarte und RAM von GlasDesign und dem ganzen PC, „mit vs. ohne GlasDesign“ live und als echte Vergleichsmessung |
 
 Bedienung: Linksklick auf das Tray-Symbol öffnet die Einstellungen, Rechtsklick zeigt das Menü
 (Kontrollzentrum, Pause, Beenden). Beim Beenden wird alles wieder auf normal zurückgesetzt.

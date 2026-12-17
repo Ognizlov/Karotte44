@@ -81,6 +81,16 @@ internal sealed class TrayApp
         _widgets = new WidgetManager(_settings);
         _shell.LockScreenChanged += on => _widgets.SetSuspended(on);
         _shell.SettingsRequested += () => ShowSettings();
+        _shell.AssistantActions.OpenSettings = () => ShowSettings();
+        _shell.AssistantActions.ShowLockScreen = () => _shell.ShowLockScreen();
+        _shell.AssistantActions.OpenControlCenter = () => _shell.ToggleControlCenter();
+        _shell.AssistantActions.TidyDesktop = () => _widgets.AutoTidy();
+        _shell.AssistantActions.ToggleEqualizer = () =>
+        {
+            _settings.ShowEqualizer = !_settings.ShowEqualizer;
+            _settings.Save();
+            ApplySettings();
+        };
 
         _toggle = new ToolStripMenuItem("Glas-Effekte aktiv", null, (_, _) =>
         {
@@ -91,6 +101,7 @@ internal sealed class TrayApp
 
         var menu = new ContextMenuStrip();
         menu.Items.Add(new ToolStripMenuItem("Einstellungen …", null, (_, _) => ShowSettings()) { Font = new Font(menu.Font, FontStyle.Bold) });
+        menu.Items.Add(new ToolStripMenuItem("KI-Assistent", null, (_, _) => _shell.ToggleAssistant()));
         menu.Items.Add(new ToolStripMenuItem("Kontrollzentrum", null, (_, _) => _shell.ToggleControlCenter()));
         menu.Items.Add(new ToolStripMenuItem("Sperrbildschirm anzeigen", null, (_, _) => _shell.ShowLockScreen()));
         menu.Items.Add(new ToolStripMenuItem("Desktop aufräumen (Widgets)", null, (_, _) => _widgets.AutoTidy()));
@@ -183,6 +194,11 @@ internal sealed class TrayApp
         _form.Show();
         _form.Activate();
     }
+
+    public void CloseSettings() => _form?.Close();
+
+    /// Leistungsmonitor direkt (Testlauf, ohne Passwort).
+    public void ShowPerformance() => AdminMode.ShowMonitor(_settings, ApplySettings);
 
     public void Exit()
     {

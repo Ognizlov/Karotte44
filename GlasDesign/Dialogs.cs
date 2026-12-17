@@ -48,7 +48,7 @@ internal static class Dialogs
         return b;
     }
 
-    public static string? Input(string title, string label, string value)
+    public static string? Input(string title, string label, string value, bool password = false)
     {
         using var f = NewForm(title, 360, 130);
         var l = new Label { Text = label, AutoSize = true, Location = new Point(16, 14) };
@@ -60,6 +60,7 @@ internal static class Dialogs
             BackColor = Color.FromArgb(48, 48, 54),
             ForeColor = Fg,
             BorderStyle = BorderStyle.FixedSingle,
+            UseSystemPasswordChar = password,
         };
         var ok = NewButton("OK", DialogResult.OK, true);
         ok.Location = new Point(234, 84);

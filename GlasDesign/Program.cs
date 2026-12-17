@@ -7,6 +7,10 @@ internal static class Program
     private const string MutexName = "GlasDesign_SingleInstance_7f3a91";
     private const string ShowEventName = "GlasDesign_ShowSettings_7f3a91";
 
+    /// Testlauf: Befehle von einem zweiten Programmstart ("--cmd assistant-demo" usw.).
+    private static readonly string CommandFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GlasDesign", "command.txt");
+
     /// Testlauf (GitHub): keine Rueckfragen anzeigen.
     public static bool DemoMode;
 
@@ -20,7 +24,11 @@ internal static class Program
         bool demoCc = args.Any(a => a.Equals("--demo-cc", StringComparison.OrdinalIgnoreCase));
         bool demoTidy = args.Any(a => a.Equals("--demo-tidy", StringComparison.OrdinalIgnoreCase));
         bool demoLock = args.Any(a => a.Equals("--demo-lock", StringComparison.OrdinalIgnoreCase));
-        DemoMode = demoTidy || demoCc || demoLock;
+        bool demoEq = args.Any(a => a.Equals("--demo-eq", StringComparison.OrdinalIgnoreCase));
+        int cmdIdx = Array.FindIndex(args, a => a.Equals("--cmd", StringComparison.OrdinalIgnoreCase));
+        string? command = cmdIdx >= 0 && cmdIdx + 1 < args.Length ? args[cmdIdx + 1] : null;
+        DemoMode = demoTidy || demoCc || demoLock || demoEq;
+        EqualizerWidgetWindow.Demo = demoEq;
         LockScreenWindow.DemoMedia = demoLock;
         Backdrop.StaticMode = args.Any(a => a.Equals("--static-backdrop", StringComparison.OrdinalIgnoreCase));
         Backdrop.NoExclude = args.Any(a => a.Equals("--no-exclude", StringComparison.OrdinalIgnoreCase));
@@ -28,9 +36,14 @@ internal static class Program
         using var mutex = new Mutex(true, MutexName, out bool firstInstance);
         if (!firstInstance)
         {
-            // Programm laeuft schon -> dort die Einstellungen oeffnen
+            // Programm laeuft schon -> dort die Einstellungen oeffnen (oder einen Testlauf-Befehl ausfuehren)
             try
             {
+                if (command != null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(CommandFile)!);
+                    File.WriteAllText(CommandFile, command);
+                }
                 using var evt = EventWaitHandle.OpenExisting(ShowEventName);
                 evt.Set();
             }
@@ -85,11 +98,42 @@ internal static class Program
         var listener = new Thread(() =>
         {
             while (showEvent.WaitOne())
-                app.Dispatcher.BeginInvoke(() => tray.ShowSettings());
+                app.Dispatcher.BeginInvoke(() => OnSecondStart(tray));
         }) { IsBackground = true };
         listener.Start();
 
         app.SessionEnding += (_, _) => tray.Exit();
         app.Run();
+    }
+
+    private static void OnSecondStart(TrayApp tray)
+    {
+        string? cmd = null;
+        try
+        {
+            if (File.Exists(CommandFile))
+            {
+                cmd = File.ReadAllText(CommandFile).Trim();
+                File.Delete(CommandFile);
+            }
+        }
+        catch { }
+        // Befehle nur im Testlauf – sonst oeffnet ein zweiter Start immer die Einstellungen
+        if (cmd == null || !DemoMode)
+        {
+            tray.ShowSettings();
+            return;
+        }
+        Log.Write("Testlauf-Befehl: " + cmd);
+        switch (cmd)
+        {
+            case "settings-close": tray.CloseSettings(); break;
+            case "assistant-demo": tray.Shell.DemoAssistant(); break;
+            case "assistant-hide": tray.Shell.HideAssistant(); break;
+            case "close-demo": tray.Shell.DemoCloseAnimation(); break;
+            case "perf": tray.ShowPerformance(); break;
+            case "perf-close": AdminMode.CloseMonitor(); break;
+            default: tray.ShowSettings(); break;
+        }
     }
 }
