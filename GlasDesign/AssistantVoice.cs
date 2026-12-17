@@ -118,9 +118,10 @@ internal sealed class AssistantVoice : IDisposable
 
     private int _speakGen;
     private CancellationTokenSource? _speakCts;
+    private PcmStreamPlayer? _stream;
 
-    /// Liest einen Text vor: zuerst mit einer natuerlichen Stimme (Gemini / Microsoft Neural),
-    /// sonst mit einer deutschen Windows-Stimme.
+    /// Liest einen Text vor: zuerst mit einer natuerlichen Stimme (Gemini / Microsoft Neural), gestreamt –
+    /// die Wiedergabe beginnt mit den ersten Silben. Sonst mit einer deutschen Windows-Stimme.
     public async Task SpeakAsync(string text)
     {
         try
@@ -128,35 +129,37 @@ internal sealed class AssistantVoice : IDisposable
             StopSpeaking();
             if (string.IsNullOrWhiteSpace(text)) { SpeakingEnded?.Invoke(); return; }
             int gen = ++_speakGen;
-            var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
             _speakCts = cts;
-            byte[]? wav = null;
-            try { wav = await NaturalVoice.SynthesizeAsync(text, cts.Token); }
-            catch (OperationCanceledException) { if (gen != _speakGen) return; }
-            catch (Exception ex) { Log.Error("Natürliche Stimme", ex); }
+            var sink = new PcmStreamPlayer();
+            _stream = sink;
+            sink.Finished += () => { if (gen == _speakGen) SpeakingEnded?.Invoke(); };
+            // kommt nach 12 s noch kein Ton, lieber die Windows-Stimme nehmen
+            using var firstAudio = new System.Threading.Timer(_ => { if (!sink.HasData) try { cts.Cancel(); } catch { } }, null, 12000, Timeout.Infinite);
+
+            bool natural = false;
+            try { natural = await NaturalVoice.StreamAsync(text, sink, cts.Token); }
+            catch (OperationCanceledException) { if (gen != _speakGen) return; natural = sink.HasData; }
+            catch (Exception ex) { Log.Error("Natürliche Stimme", ex); natural = sink.HasData; }
             if (gen != _speakGen) return; // inzwischen gestoppt oder neu gestartet
 
-            if (wav != null)
+            if (natural)
             {
-                var ms = new InMemoryRandomAccessStream();
-                using (var w = new DataWriter(ms))
-                {
-                    w.WriteBytes(wav);
-                    await w.StoreAsync();
-                    await w.FlushAsync();
-                    w.DetachStream();
-                }
-                ms.Seek(0);
-                if (gen != _speakGen) return;
-                _player.Source = MediaSource.CreateFromStream(ms, "audio/wav");
+                sink.Complete();
+                if (!sink.Failed) return; // laeuft bereits
+                // Ausgabegeraet liess sich nicht direkt oeffnen: als WAV ueber den Media-Player
+                var wav = NaturalVoice.Wav(sink.AllPcm, sink.Rate);
+                sink.Dispose();
+                _stream = null;
+                await PlayWavAsync(wav, gen);
+                return;
             }
-            else
-            {
-                _synth ??= CreateSynth();
-                var stream = await _synth.SynthesizeTextToStreamAsync(NaturalVoice.Clean(text));
-                if (gen != _speakGen) return;
-                _player.Source = MediaSource.CreateFromStream(stream, stream.ContentType);
-            }
+            sink.Dispose();
+            _stream = null;
+            _synth ??= CreateSynth();
+            var stream = await _synth.SynthesizeTextToStreamAsync(NaturalVoice.Clean(text));
+            if (gen != _speakGen) return;
+            _player.Source = MediaSource.CreateFromStream(stream, stream.ContentType);
             _player.Play();
         }
         catch (Exception ex)
@@ -164,6 +167,22 @@ internal sealed class AssistantVoice : IDisposable
             Log.Error("Vorlesen", ex);
             SpeakingEnded?.Invoke();
         }
+    }
+
+    private async Task PlayWavAsync(byte[] wav, int gen)
+    {
+        var ms = new InMemoryRandomAccessStream();
+        using (var w = new DataWriter(ms))
+        {
+            w.WriteBytes(wav);
+            await w.StoreAsync();
+            await w.FlushAsync();
+            w.DetachStream();
+        }
+        ms.Seek(0);
+        if (gen != _speakGen) return;
+        _player.Source = MediaSource.CreateFromStream(ms, "audio/wav");
+        _player.Play();
     }
 
     private static SpeechSynthesizer CreateSynth()
@@ -182,6 +201,7 @@ internal sealed class AssistantVoice : IDisposable
     {
         get
         {
+            if (_stream?.IsPlaying == true) return true;
             try { return _player.PlaybackSession.PlaybackState == MediaPlaybackState.Playing; }
             catch { return false; }
         }
@@ -191,6 +211,9 @@ internal sealed class AssistantVoice : IDisposable
     {
         _speakGen++;
         try { _speakCts?.Cancel(); } catch { }
+        var st = _stream;
+        _stream = null;
+        if (st != null) { st.Stop(); st.Dispose(); }
         try
         {
             if (_player.Source == null) return;

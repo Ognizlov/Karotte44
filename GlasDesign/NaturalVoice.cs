@@ -55,13 +55,14 @@ internal static class NaturalVoice
 
     private static Settings S => AiProvider.S;
 
-    /// Liefert WAV-Daten oder null (dann Windows-Stimme benutzen).
-    public static async Task<byte[]?> SynthesizeAsync(string text, CancellationToken ct)
+    /// Spricht den Text mit einer natuerlichen Stimme in den Player (gestreamt).
+    /// false = keine natuerliche Stimme verfuegbar (dann Windows-Stimme benutzen).
+    public static async Task<bool> StreamAsync(string text, PcmStreamPlayer sink, CancellationToken ct)
     {
         text = Clean(text);
-        if (text.Length == 0) return null;
+        if (text.Length == 0) return false;
         var engine = S.VoiceEngine ?? "auto";
-        if (engine == "windows") { LastInfo = "Windows-Stimme"; return null; }
+        if (engine == "windows") { LastInfo = "Windows-Stimme"; return false; }
 
         var notes = new List<string>();
         var azureKey = AssistantKey.LoadAzure();
@@ -73,12 +74,17 @@ internal static class NaturalVoice
             {
                 try
                 {
-                    var wav = await AzureAsync(text, azureKey, ct);
+                    await AzureAsync(text, azureKey, sink, ct);
                     LastInfo = "Microsoft " + Label(AzureVoices, S.AzureVoice);
-                    return wav;
+                    return true;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                catch (Exception ex) { notes.Add(ex.Message); Log.Write("Stimme (Azure): " + ex.Message); }
+                catch (Exception ex)
+                {
+                    Log.Write("Stimme (Azure): " + ex.Message);
+                    if (sink.HasData) return true; // schon angefangen zu sprechen
+                    notes.Add(ex.Message);
+                }
             }
         }
         if (engine is "auto" or "gemini")
@@ -90,20 +96,24 @@ internal static class NaturalVoice
             {
                 try
                 {
-                    var wav = await GeminiAsync(text, gemKey, ct);
-                    if (wav != null)
+                    if (await GeminiAsync(text, gemKey, sink, ct))
                     {
                         LastInfo = "Gemini " + Label(GeminiVoices, S.GeminiVoice);
-                        return wav;
+                        return true;
                     }
                     notes.Add("Gemini-Stimme nicht verfügbar");
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                catch (Exception ex) { notes.Add(ex.Message); Log.Write("Stimme (Gemini): " + ex.Message); }
+                catch (Exception ex)
+                {
+                    Log.Write("Stimme (Gemini): " + ex.Message);
+                    if (sink.HasData) return true;
+                    notes.Add(ex.Message);
+                }
             }
         }
         LastInfo = "Windows-Stimme" + (notes.Count > 0 ? " (" + string.Join(", ", notes.Distinct()) + ")" : "");
-        return null;
+        return false;
     }
 
     private static string Label((string id, string label)[] list, string? id)
@@ -130,50 +140,74 @@ internal static class NaturalVoice
 
     // ---------------- Gemini ----------------
 
-    private static async Task<byte[]?> GeminiAsync(string text, string key, CancellationToken ct)
+    private static readonly HashSet<string> _noStream = new();
+
+    private static async Task<bool> GeminiAsync(string text, string key, PcmStreamPlayer sink, CancellationToken ct)
     {
         var voice = string.IsNullOrWhiteSpace(S.GeminiVoice) ? "Kore" : S.GeminiVoice!;
         foreach (var model in await ModelOrderAsync(key, ct))
         {
-            var body = new JsonObject
+            bool stream;
+            lock (_noStream) stream = !_noStream.Contains(model);
+            var r = await GeminiTryAsync(model, stream, text, voice, key, sink, ct);
+            if (r == Try.NoStream)
             {
-                ["contents"] = new JsonArray(new JsonObject
-                {
-                    ["role"] = "user",
-                    ["parts"] = new JsonArray(new JsonObject
-                    {
-                        ["text"] = "Say in a warm, friendly and natural voice, at a relaxed pace: " + text,
-                    }),
-                }),
-                ["generationConfig"] = new JsonObject
-                {
-                    ["responseModalities"] = new JsonArray("AUDIO"),
-                    ["speechConfig"] = new JsonObject
-                    {
-                        ["voiceConfig"] = new JsonObject
-                        {
-                            ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = voice },
-                        },
-                    },
-                },
-            };
-            using var req = new HttpRequestMessage(HttpMethod.Post, GeminiApi + "models/" + model + ":generateContent")
-            {
-                Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
-            };
-            req.Headers.Add("x-goog-api-key", key);
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            using var resp = await Http.SendAsync(req, ct);
-            var json = await resp.Content.ReadAsStringAsync(ct);
-            Log.Write($"Stimme: {model} -> {(int)resp.StatusCode} in {sw.ElapsedMilliseconds} ms");
-            if (json.Contains("API_KEY", StringComparison.Ordinal))
-                throw new Exception("Gemini-Schlüssel abgelehnt");
-            if (resp.StatusCode == HttpStatusCode.NotFound || resp.StatusCode == HttpStatusCode.BadRequest)
+                lock (_noStream) _noStream.Add(model);
+                r = await GeminiTryAsync(model, false, text, voice, key, sink, ct);
+            }
+            if (r == Try.Ok) { _model = model; return true; }
+            if (sink.HasData) return true;
+            if (r == Try.BadModel)
             {
                 lock (_badModels) _badModels.Add(model);
                 if (_model == model) _model = null;
-                continue;
             }
+        }
+        return false;
+    }
+
+    private enum Try { Ok, BadModel, NoStream, Next }
+
+    private static async Task<Try> GeminiTryAsync(string model, bool stream, string text, string voice, string key,
+                                                  PcmStreamPlayer sink, CancellationToken ct)
+    {
+        var body = new JsonObject
+        {
+            ["contents"] = new JsonArray(new JsonObject
+            {
+                ["role"] = "user",
+                ["parts"] = new JsonArray(new JsonObject
+                {
+                    ["text"] = "Say in a warm, friendly and natural voice, at a relaxed pace: " + text,
+                }),
+            }),
+            ["generationConfig"] = new JsonObject
+            {
+                ["responseModalities"] = new JsonArray("AUDIO"),
+                ["speechConfig"] = new JsonObject
+                {
+                    ["voiceConfig"] = new JsonObject
+                    {
+                        ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = voice },
+                    },
+                },
+            },
+        };
+        var url = GeminiApi + "models/" + model + (stream ? ":streamGenerateContent?alt=sse" : ":generateContent");
+        using var req = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
+        };
+        req.Headers.Add("x-goog-api-key", key);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!resp.IsSuccessStatusCode)
+        {
+            var json = await resp.Content.ReadAsStringAsync(ct);
+            Log.Write($"Stimme: {model}{(stream ? " (Stream)" : "")} -> {(int)resp.StatusCode} in {sw.ElapsedMilliseconds} ms");
+            if (json.Contains("API_KEY", StringComparison.Ordinal) ||
+                resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                throw new Exception("Gemini-Schlüssel abgelehnt");
             if ((int)resp.StatusCode == 429)
             {
                 bool daily = json.Contains("PerDay", StringComparison.OrdinalIgnoreCase) ||
@@ -181,19 +215,65 @@ internal static class NaturalVoice
                 _geminiPauseUntil = DateTime.UtcNow + (daily ? TimeSpan.FromHours(1) : TimeSpan.FromSeconds(60));
                 throw new Exception(daily ? "Gemini-Stimme: Tageslimit erreicht" : "Gemini-Stimme: kurz zu viele Anfragen");
             }
-            if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                throw new Exception("Gemini-Schlüssel abgelehnt");
-            if (!resp.IsSuccessStatusCode)
-            {
-                if ((int)resp.StatusCode >= 500) continue; // ueberlastet -> naechstes Modell
-                throw new Exception("Gemini-Stimme: Fehler " + (int)resp.StatusCode);
-            }
-            var wav = ExtractAudio(json);
-            if (wav == null) { lock (_badModels) _badModels.Add(model); continue; }
-            _model = model;
-            return wav;
+            if (resp.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
+                return stream ? Try.NoStream : Try.BadModel;
+            if ((int)resp.StatusCode >= 500) return Try.Next; // ueberlastet -> naechstes Modell
+            throw new Exception("Gemini-Stimme: Fehler " + (int)resp.StatusCode);
         }
-        return null;
+
+        bool any = false;
+        if (stream)
+        {
+            using var st = await resp.Content.ReadAsStreamAsync(ct);
+            using var reader = new StreamReader(st, Encoding.UTF8);
+            string? line;
+            while ((line = await reader.ReadLineAsync(ct)) != null)
+            {
+                if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
+                var payload = line[5..].Trim();
+                if (payload.Length == 0 || payload == "[DONE]") continue;
+                if (FeedAudio(payload, sink))
+                {
+                    if (!any) Log.Write($"Stimme: {model} (Stream) erste Silben nach {sw.ElapsedMilliseconds} ms");
+                    any = true;
+                }
+            }
+        }
+        else
+        {
+            any = FeedAudio(await resp.Content.ReadAsStringAsync(ct), sink);
+            Log.Write($"Stimme: {model} -> 200 in {sw.ElapsedMilliseconds} ms");
+        }
+        if (!any) return Try.BadModel;
+        sink.Complete();
+        return Try.Ok;
+    }
+
+    /// Holt Audiodaten aus einer (Teil-)Antwort und gibt sie an den Player.
+    private static bool FeedAudio(string json, PcmStreamPlayer sink)
+    {
+        JsonNode? root;
+        try { root = JsonNode.Parse(json); } catch { return false; }
+        bool any = false;
+        foreach (var p in root?["candidates"]?[0]?["content"]?["parts"]?.AsArray() ?? new JsonArray())
+        {
+            var data = p?["inlineData"]?["data"]?.GetValue<string>();
+            if (string.IsNullOrEmpty(data)) continue;
+            var mime = p!["inlineData"]?["mimeType"]?.GetValue<string>() ?? "";
+            var bytes = Convert.FromBase64String(data);
+            int rate = 24000;
+            var m = Regex.Match(mime, @"rate=(\d+)");
+            if (m.Success) rate = int.Parse(m.Groups[1].Value);
+            if (bytes.Length > 44 && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F')
+            {
+                rate = BitConverter.ToInt32(bytes, 24);
+                bytes = bytes[44..];
+            }
+            sink.Begin(rate);
+            sink.Add(bytes);
+            any = true;
+        }
+        return any;
     }
 
     private static async Task<List<string>> ModelOrderAsync(string key, CancellationToken ct)
@@ -229,26 +309,8 @@ internal static class NaturalVoice
         return list.OrderBy(n => n.Contains("pro") ? 1 : 0).ThenByDescending(n => n, StringComparer.Ordinal).ToList();
     }
 
-    private static byte[]? ExtractAudio(string json)
-    {
-        var root = JsonNode.Parse(json);
-        foreach (var p in root?["candidates"]?[0]?["content"]?["parts"]?.AsArray() ?? new JsonArray())
-        {
-            var data = p?["inlineData"]?["data"]?.GetValue<string>();
-            if (string.IsNullOrEmpty(data)) continue;
-            var mime = p!["inlineData"]?["mimeType"]?.GetValue<string>() ?? "";
-            var bytes = Convert.FromBase64String(data);
-            if (mime.Contains("wav", StringComparison.OrdinalIgnoreCase)) return bytes;
-            int rate = 24000;
-            var m = Regex.Match(mime, @"rate=(\d+)");
-            if (m.Success) rate = int.Parse(m.Groups[1].Value);
-            return Wav(bytes, rate);
-        }
-        return null;
-    }
-
     /// 16-Bit-PCM (mono) in eine WAV-Datei verpacken.
-    private static byte[] Wav(byte[] pcm, int rate)
+    public static byte[] Wav(byte[] pcm, int rate)
     {
         using var ms = new MemoryStream(pcm.Length + 44);
         using var w = new BinaryWriter(ms);
@@ -271,7 +333,7 @@ internal static class NaturalVoice
 
     // ---------------- Azure (Microsoft Neural) ----------------
 
-    private static async Task<byte[]> AzureAsync(string text, string key, CancellationToken ct)
+    private static async Task AzureAsync(string text, string key, PcmStreamPlayer sink, CancellationToken ct)
     {
         var region = string.IsNullOrWhiteSpace(S.AzureRegion) ? "westeurope" : S.AzureRegion!.Trim().ToLowerInvariant().Replace(" ", "");
         var voice = string.IsNullOrWhiteSpace(S.AzureVoice) ? AzureVoices[0].id : S.AzureVoice!;
@@ -284,15 +346,15 @@ internal static class NaturalVoice
         };
         req.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/ssml+xml");
         req.Headers.Add("Ocp-Apim-Subscription-Key", key);
-        req.Headers.Add("X-Microsoft-OutputFormat", "riff-24khz-16bit-mono-pcm");
+        req.Headers.Add("X-Microsoft-OutputFormat", "raw-24khz-16bit-mono-pcm");
         req.Headers.UserAgent.ParseAdd("GlasDesign");
         var sw = System.Diagnostics.Stopwatch.StartNew();
         HttpResponseMessage resp;
-        try { resp = await Http.SendAsync(req, ct); }
+        try { resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct); }
         catch (HttpRequestException) { throw new Exception("Azure nicht erreichbar – Region richtig?"); }
         using (resp)
         {
-            Log.Write($"Stimme: Azure {voice} -> {(int)resp.StatusCode} in {sw.ElapsedMilliseconds} ms");
+            Log.Write($"Stimme: Azure {voice} -> {(int)resp.StatusCode} nach {sw.ElapsedMilliseconds} ms");
             if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 throw new Exception("Azure-Schlüssel oder Region falsch");
             if ((int)resp.StatusCode == 429)
@@ -301,7 +363,23 @@ internal static class NaturalVoice
                 throw new Exception("Azure: Kontingent erreicht");
             }
             if (!resp.IsSuccessStatusCode) throw new Exception("Azure: Fehler " + (int)resp.StatusCode);
-            return await resp.Content.ReadAsByteArrayAsync(ct);
+            sink.Begin(24000);
+            using var st = await resp.Content.ReadAsStreamAsync(ct);
+            var buf = new byte[9600];
+            int carry = -1;
+            int n;
+            while ((n = await st.ReadAsync(buf, ct)) > 0)
+            {
+                // nur ganze 16-Bit-Samples weitergeben
+                int start = 0;
+                var chunk = new List<byte>(n + 1);
+                if (carry >= 0) { chunk.Add((byte)carry); carry = -1; }
+                for (int i = start; i < n; i++) chunk.Add(buf[i]);
+                if (chunk.Count % 2 == 1) { carry = chunk[^1]; chunk.RemoveAt(chunk.Count - 1); }
+                sink.Add(chunk.ToArray());
+            }
+            if (!sink.HasData) throw new Exception("Azure: keine Audiodaten");
+            sink.Complete();
         }
     }
 }

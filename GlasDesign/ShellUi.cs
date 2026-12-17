@@ -327,7 +327,6 @@ internal sealed class ShellUi : IDisposable
     private void OnWakeWord()
     {
         if (_lock?.IsVisible == true || AssistantHub.Current != AssistantHub.Mode.Idle) return;
-        try { System.Media.SystemSounds.Asterisk.Play(); } catch { }
         AssistantListenFromWidget();
     }
 

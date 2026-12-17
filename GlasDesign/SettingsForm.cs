@@ -60,6 +60,7 @@ internal sealed class SettingsForm : Form
     private readonly Label _azKeyStatus = new();
     private readonly Label _voiceTest = new();
     private AssistantVoice? _testVoice;
+    private readonly CheckBox _aiSounds = new();
     private static readonly string[] VoiceEngines = { "auto", "gemini", "azure", "windows" };
     private readonly CheckBox _snap = new();
     private readonly TrackBar _gridSize = new();
@@ -359,6 +360,8 @@ internal sealed class SettingsForm : Form
         ai.Controls.Add(_assistant);
         Check(_assistantSpeak, "Antworten laut vorlesen");
         ai.Controls.Add(_assistantSpeak);
+        Check(_aiSounds, "Töne beim Zuhören (Start / verstanden)");
+        ai.Controls.Add(_aiSounds);
         Combo(_voiceEngine, new[] { "Automatisch (beste verfügbare)", "Gemini – natürlich", "Microsoft Neural (Azure)", "Windows (offline, Roboter)" });
         ai.Controls.Add(Row("Stimme", _voiceEngine));
         Combo(_gemVoice, NaturalVoice.GeminiVoices.Select(v => v.label));
@@ -765,6 +768,7 @@ internal sealed class SettingsForm : Form
         _closeAnim.Checked = _s.CloseAnimation;
         _assistant.Checked = _s.ShowAssistant;
         _assistantSpeak.Checked = _s.AssistantSpeak;
+        _aiSounds.Checked = _s.AssistantSounds;
         _voiceEngine.SelectedIndex = Math.Max(0, Array.IndexOf(VoiceEngines, _s.VoiceEngine));
         _gemVoice.SelectedIndex = Math.Max(0, Array.FindIndex(NaturalVoice.GeminiVoices, v => v.id == _s.GeminiVoice));
         _azVoice.SelectedIndex = Math.Max(0, Array.FindIndex(NaturalVoice.AzureVoices, v => v.id == _s.AzureVoice));
@@ -807,6 +811,13 @@ internal sealed class SettingsForm : Form
         _closeAnim.CheckedChanged += (_, _) => { _s.CloseAnimation = _closeAnim.Checked; Changed(); };
         _assistant.CheckedChanged += (_, _) => { _s.ShowAssistant = _assistant.Checked; Changed(); };
         _assistantSpeak.CheckedChanged += (_, _) => { _s.AssistantSpeak = _assistantSpeak.Checked; Changed(); };
+        _aiSounds.CheckedChanged += (_, _) =>
+        {
+            if (_loading) return;
+            _s.AssistantSounds = _aiSounds.Checked;
+            Changed();
+            if (_aiSounds.Checked) _ = Chime.PlayStartAsync();
+        };
         _voiceEngine.SelectedIndexChanged += (_, _) =>
         {
             if (_loading) return;

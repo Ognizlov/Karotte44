@@ -256,6 +256,7 @@ internal sealed class AssistantWindow : GlassWindow
         {
             SetStatus("versteht …");
             AssistantHub.Set(AssistantHub.Mode.Thinking, "…");
+            if (S.AssistantSounds) _ = Chime.PlayDoneAsync();
         });
         _voice.SpeakingEnded += () => Dispatcher.BeginInvoke(OnSpeakingEnded);
         GeminiBrain.Progress += msg => Dispatcher.BeginInvoke(() => { if (_busy) SetStatus(msg); });
@@ -642,6 +643,7 @@ internal sealed class AssistantWindow : GlassWindow
         (string? text, string? error) res;
         try
         {
+            if (S.AssistantSounds) await Chime.PlayStartAsync(); // eigener Ton, bevor das Mikrofon aufnimmt
             res = await _voice.ListenAsync(_listenCts.Token);
         }
         finally

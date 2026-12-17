@@ -78,6 +78,8 @@ public sealed class Settings
     public bool BassBoost { get; set; } = false;
     public double BassGain { get; set; } = 8;
     public bool AssistantSpeak { get; set; } = true;
+    /// Eigene Hinweistoene beim Zuhoeren (statt Windows-Sound)
+    public bool AssistantSounds { get; set; } = true;
     /// Stimme: "auto" (beste verfuegbare), "gemini", "azure" oder "windows"
     public string VoiceEngine { get; set; } = "auto";
     public string? GeminiVoice { get; set; } = "Kore";

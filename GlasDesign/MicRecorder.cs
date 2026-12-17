@@ -143,7 +143,7 @@ internal static class MicRecorder
                     }
                     else silenceMs += ms;
 
-                    if (spoke && silenceMs > 1200) done.TrySetResult(null);
+                    if (spoke && silenceMs > 900) done.TrySetResult(null);
                     else if (!spoke && totalMs > 7000) done.TrySetResult(null);
                     else if (totalMs > maxSeconds * 1000) done.TrySetResult(null);
                 }
