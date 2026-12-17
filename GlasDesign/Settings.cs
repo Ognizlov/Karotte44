@@ -64,6 +64,10 @@ public sealed class Settings
     public string AssistantProvider { get; set; } = "gemini";
     /// Name des Assistenten (Anzeige, Ansprache)
     public string AssistantName { get; set; } = "Aura";
+    /// Mikrofon fuer die Spracheingabe (null = Windows-Standardgeraet)
+    public string? MicDeviceId { get; set; }
+    /// Auf den Namen hoeren ("Hey Aura") – lokal/offline, Mikrofon bleibt dafuer an
+    public bool WakeWordEnabled { get; set; } = true;
     /// KI als Desktop-Widget (Partikel-Kugel)
     public bool ShowAuraWidget { get; set; } = true;
     public double? AuraX { get; set; }

@@ -14,7 +14,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>GlasDesign</AssemblyName>
     <RootNamespace>GlasDesign</RootNamespace>
-    <Version>14.0.0</Version>
+    <Version>15.0.0</Version>
     <Product>GlasDesign</Product>
     <Description>Glas-Oberflaeche im iOS-Stil fuer Windows</Description>
 
@@ -42,6 +42,7 @@
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <!-- KI-Assistent: offizielles Anthropic-SDK (Claude) -->
     <PackageReference Include="Anthropic" Version="13.22.0" />
+    <PackageReference Include="System.Speech" Version="8.0.0" />
   </ItemGroup>
 
 </Project>

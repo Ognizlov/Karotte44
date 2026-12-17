@@ -27,6 +27,7 @@ internal sealed class ShellUi : IDisposable
     private readonly CloseAnimator _closeFx = new();
     private AssistantWindow? _assistant;
     private AssistantBrain? _brain;
+    private WakeWord? _wake;
 
     /// Was der KI-Assistent in GlasDesign ausloesen darf (setzt TrayApp).
     public AssistantActions AssistantActions { get; } = new();
@@ -132,7 +133,8 @@ internal sealed class ShellUi : IDisposable
                 _start?.Hide();
             }
 
-            _closeFx.Eco = _s.EcoMode;
+            ApplyWakeWord();
+        _closeFx.Eco = _s.EcoMode;
         _closeFx.Enabled = _s.Enabled && _s.CloseAnimation;
 
             if (_s.Enabled && _s.LockScreen)
@@ -309,6 +311,26 @@ internal sealed class ShellUi : IDisposable
         }
     }
 
+    /// Namens-Erkennung ("Hey Aura") an/aus.
+    private void ApplyWakeWord()
+    {
+        try
+        {
+            bool on = _s.Enabled && _s.ShowAssistant && _s.WakeWordEnabled && !Program.DemoMode;
+            if (!on) { _wake?.Stop(); return; }
+            _wake ??= new WakeWord(OnWakeWord);
+            _wake.Start(AssistantHub.Name);
+        }
+        catch (Exception ex) { Log.Error("Namens-Erkennung", ex); }
+    }
+
+    private void OnWakeWord()
+    {
+        if (_lock?.IsVisible == true || AssistantHub.Current != AssistantHub.Mode.Idle) return;
+        try { System.Media.SystemSounds.Asterisk.Play(); } catch { }
+        AssistantListenFromWidget();
+    }
+
     private void EnsureAssistant()
     {
         _brain ??= new AssistantBrain((name, input) =>
@@ -432,6 +454,7 @@ internal sealed class ShellUi : IDisposable
         _startTimer.Stop();
         InputTracker.InterceptWin = false;
         _closeFx.Dispose();
+        _wake?.Dispose();
         _lock?.Close();
         _lock = null;
         if (_fgHook != IntPtr.Zero) Native.UnhookWinEvent(_fgHook);

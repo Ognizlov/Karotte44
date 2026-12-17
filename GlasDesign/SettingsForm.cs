@@ -45,6 +45,10 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _auraWidget = new();
     private readonly CheckBox _eco = new();
     private readonly TextBox _aiName = new();
+    private readonly ComboBox _mic = new();
+    private readonly CheckBox _wake = new();
+    private readonly Label _micTest = new();
+    private List<(string id, string name)> _mics = new();
     private readonly CheckBox _assistant = new();
     private readonly CheckBox _assistantSpeak = new();
     private readonly ComboBox _aiProvider = new();
@@ -292,6 +296,44 @@ internal sealed class SettingsForm : Form
         _aiName.BorderStyle = BorderStyle.FixedSingle;
         _aiName.MaxLength = 24;
         ai.Controls.Add(Row("Name", _aiName));
+        _mics = MicDevices.List();
+        Combo(_mic, new[] { "Windows-Standard" }.Concat(_mics.Select(m => m.name)));
+        ai.Controls.Add(Row("Mikrofon", _mic));
+        var testBtn = new Button
+        {
+            Text = "Mikrofon testen (3 s sprechen)",
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(60, 60, 68),
+            ForeColor = Fg,
+            AutoSize = true,
+            Padding = new Padding(8, 2, 8, 2),
+            Margin = new Padding(2, 6, 8, 2),
+        };
+        testBtn.FlatAppearance.BorderSize = 0;
+        testBtn.Click += async (_, _) =>
+        {
+            testBtn.Enabled = false;
+            _micTest.ForeColor = Fg;
+            _micTest.Text = "Sprich jetzt …";
+            var (max, dev, err) = await MicRecorder.TestAsync();
+            testBtn.Enabled = true;
+            if (err != null) { _micTest.ForeColor = Color.FromArgb(255, 120, 100); _micTest.Text = "Fehler: " + err; return; }
+            int pct = (int)Math.Round(MicDevices.LevelOf(max) * 100);
+            (_micTest.Text, _micTest.ForeColor) = max < 0.00002f
+                ? ($"{dev}: kein Signal – Windows blockiert den Zugriff?", Color.FromArgb(255, 120, 100))
+                : max < 0.004f
+                    ? ($"{dev}: sehr leise ({pct} %) – falsches Gerät?", Color.FromArgb(255, 180, 90))
+                    : ($"{dev}: ✓ funktioniert ({pct} %)", Color.FromArgb(90, 220, 150));
+        };
+        _micTest.AutoSize = true;
+        _micTest.MaximumSize = new Size(260, 0);
+        _micTest.Margin = new Padding(3, 11, 3, 0);
+        var micRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        micRow.Controls.Add(testBtn);
+        micRow.Controls.Add(_micTest);
+        ai.Controls.Add(micRow);
+        Check(_wake, "Auf den Namen hören („Hey Aura“)");
+        ai.Controls.Add(_wake);
         Check(_assistant, "Leuchtende Kugel im Dock (Klick öffnet den Chat)");
         ai.Controls.Add(_assistant);
         Check(_assistantSpeak, "Antworten laut vorlesen");
@@ -623,6 +665,9 @@ internal sealed class SettingsForm : Form
         _assistantSpeak.Checked = _s.AssistantSpeak;
         _aiProvider.SelectedIndex = AiProvider.IsGemini ? 0 : 1;
         _aiName.Text = _s.AssistantName;
+        int mi = _mics.FindIndex(m => m.id == _s.MicDeviceId);
+        _mic.SelectedIndex = mi >= 0 ? mi + 1 : 0;
+        _wake.Checked = _s.WakeWordEnabled;
         _eco.Checked = _s.EcoMode;
         _gridSize.Value = Math.Clamp((int)Math.Round(_s.GridSize / 10.0), 2, 16);
         UpdateGridLabel();
@@ -642,6 +687,13 @@ internal sealed class SettingsForm : Form
         _auraWidget.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowAuraWidget = _auraWidget.Checked; Changed(); };
         _eco.CheckedChanged += (_, _) => { _s.EcoMode = _eco.Checked; Changed(); };
         _aiName.Leave += (_, _) => ApplyAiName();
+        _mic.SelectedIndexChanged += (_, _) =>
+        {
+            _s.MicDeviceId = _mic.SelectedIndex <= 0 ? null : _mics[_mic.SelectedIndex - 1].id;
+            _micTest.Text = "";
+            Changed();
+        };
+        _wake.CheckedChanged += (_, _) => { _s.WakeWordEnabled = _wake.Checked; Changed(); };
         _aiName.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { ApplyAiName(); e.SuppressKeyPress = true; } };
         _hideIcons.CheckedChanged += (_, _) => { if (_loading) return; _s.HideDesktopIcons = _hideIcons.Checked; Changed(); };
         _lockWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.LockWidgets = _lockWidgets.Checked; Changed(); };
@@ -770,7 +822,7 @@ internal sealed class SettingsForm : Form
               "Im Gratis-Tarif gibt es ein Tageslimit, und Google darf die Eingaben zur Verbesserung nutzen. "
             : "Claude: Schlüssel auf console.anthropic.com (eigenes Konto, Abrechnung pro Anfrage – ein Claude-Abo zählt dafür nicht). ") +
             "Der Schlüssel wird verschlüsselt nur auf diesem PC gespeichert. " +
-            "Für die Sprachfunktion in Windows „Online-Spracherkennung“ und das Mikrofon erlauben.";
+            "Sprachfunktion: Mikrofon für Desktop-Apps erlauben (Windows → Datenschutz → Mikrofon). „Hey Aura“ wird offline auf dem PC erkannt.";
     }
 
     private void UpdateKeyStatus()
