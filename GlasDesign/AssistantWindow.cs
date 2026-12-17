@@ -123,7 +123,7 @@ internal sealed class AssistantWindow : GlassWindow
     private readonly ScaleTransform _openScale = new(1, 1);
     private FrameworkElement? _typing;
     private CancellationTokenSource? _listenCts, _askCts;
-    private bool _busy, _listening, _dialogOpen, _lastWasVoice;
+    private bool _busy, _listening, _dialogOpen, _lastWasVoice, _fromWidget;
 
     public DateTime LastHidden { get; private set; } = DateTime.MinValue;
 
@@ -137,7 +137,7 @@ internal sealed class AssistantWindow : GlassWindow
         SetSurfaceSize(PanelW, PanelH);
 
         // --- Kopfzeile ---
-        var title = _title = Glass.Text(AiProvider.Name, 17, FontWeights.SemiBold);
+        var title = _title = Glass.Text(AssistantHub.Name, 17, FontWeights.SemiBold);
         _subtitle = Glass.Text("KI-Assistent · frag mich etwas", 11.5, FontWeights.Medium, 0.65);
         var titles = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { title, _subtitle } };
         var left = new StackPanel { Orientation = Orientation.Horizontal, Children = { _orb, titles } };
@@ -240,10 +240,23 @@ internal sealed class AssistantWindow : GlassWindow
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close2(); };
         IsVisibleChanged += (_, _) =>
         {
-            if (IsVisible) return;
+            if (IsVisible)
+            {
+                _orb.Active = _busy || _listening || _voice.IsSpeaking;
+                if (_busy && _typing == null) ShowTyping(true);
+                return;
+            }
             LastHidden = DateTime.Now;
-            _listenCts?.Cancel();
+            if (!_fromWidget) _listenCts?.Cancel();
+            // Unsichtbare Animationen anhalten (sonst rechnet WPF weiter)
+            _orb.Active = false;
+            if (_typing != null) ShowTyping(false);
         };
+        _voice.Recognizing += () => Dispatcher.BeginInvoke(() =>
+        {
+            SetStatus("versteht …");
+            AssistantHub.Set(AssistantHub.Mode.Thinking, "…");
+        });
         _voice.SpeakingEnded += () => Dispatcher.BeginInvoke(OnSpeakingEnded);
         Closed += (_, _) =>
         {
@@ -346,7 +359,7 @@ internal sealed class AssistantWindow : GlassWindow
 
     private void UpdateKeyCard()
     {
-        _title.Text = AiProvider.Name;
+        _title.Text = AssistantHub.Name;
         if (_keyText != null) _keyText.Text = KeyCardText();
         _keyCard.Visibility = AssistantKey.Available ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -533,8 +546,9 @@ internal sealed class AssistantWindow : GlassWindow
         _input.Text = "";
         AddBubble(text, true);
         _busy = true;
-        _orb.Active = true;
+        _orb.Active = IsVisible;
         SetStatus("denkt nach …");
+        AssistantHub.Set(AssistantHub.Mode.Thinking, text);
         ShowTyping(true);
         _askCts = new CancellationTokenSource();
         AssistantReply reply;
@@ -566,12 +580,15 @@ internal sealed class AssistantWindow : GlassWindow
         if (speak)
         {
             SetStatus("spricht …");
+            AssistantHub.Set(AssistantHub.Mode.Speaking, answer);
             await _voice.SpeakAsync(answer);
         }
         else
         {
             _orb.Active = false;
             SetStatus("KI-Assistent · frag mich etwas");
+            AssistantHub.Set(AssistantHub.Mode.Idle, answer);
+            _fromWidget = false;
         }
     }
 
@@ -580,10 +597,27 @@ internal sealed class AssistantWindow : GlassWindow
         if (_busy || _listening) return;
         _orb.Active = false;
         SetStatus("KI-Assistent · frag mich etwas");
+        AssistantHub.Set(AssistantHub.Mode.Idle);
         // Hat der Assistent per Sprache eine Rueckfrage gestellt? Dann gleich wieder zuhoeren.
-        if (_lastWasVoice && IsVisible && _messages.Children.Count > 0 &&
+        if (_lastWasVoice && (IsVisible || _fromWidget) && _messages.Children.Count > 0 &&
             _messages.Children[^1] is Border { Child: TextBlock tb } && tb.Text.TrimEnd().EndsWith('?'))
             _ = ToggleListenAsync();
+        else _fromWidget = false;
+    }
+
+    /// Vom Desktop-Widget aus: zuhoeren, ohne das Chat-Fenster zu oeffnen.
+    public void ListenFromWidget()
+    {
+        if (_listening) { _listenCts?.Cancel(); return; }
+        if (_busy) return;
+        if (_voice.IsSpeaking) { _voice.StopSpeaking(); OnSpeakingEnded(); return; }
+        if (!AssistantKey.Available)
+        {
+            AssistantHub.Set(AssistantHub.Mode.Idle, "Ich brauche erst einen Schlüssel – öffne den Chat mit Doppelklick.");
+            return;
+        }
+        _fromWidget = true;
+        _ = ToggleListenAsync();
     }
 
     private async Task ToggleListenAsync()
@@ -597,8 +631,9 @@ internal sealed class AssistantWindow : GlassWindow
         _voice.StopSpeaking();
         _listening = true;
         _listenCts = new CancellationTokenSource();
-        _orb.Active = true;
+        _orb.Active = IsVisible;
         SetStatus("hört zu …");
+        AssistantHub.Set(AssistantHub.Mode.Listening, "Ich höre zu …");
         _placeholder.Text = "Ich höre zu …";
         _micGlyph.Text = "\uE71A"; // Stopp
         var pulse = new DoubleAnimation(1, 0.55, TimeSpan.FromMilliseconds(520)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };
@@ -621,6 +656,11 @@ internal sealed class AssistantWindow : GlassWindow
         }
         if (res.error != null) AddBubble(res.error, false, true);
         if (!string.IsNullOrWhiteSpace(res.text)) await SendAsync(res.text!, true);
+        else
+        {
+            AssistantHub.Set(AssistantHub.Mode.Idle, res.error ?? "");
+            _fromWidget = false;
+        }
     }
 
     private void ToggleSpeak()

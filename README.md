@@ -9,7 +9,7 @@ Das Programm läuft als Symbol im Infobereich und kann automatisch mit Windows s
 
 ### Herunterladen
 
-Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV13.exe`).
+Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV14.exe`).
 Es muss nichts installiert werden, auch kein .NET.
 
 Beim ersten Start zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“,
@@ -29,8 +29,9 @@ Tipp: Die `.exe` vorher an einen festen Ort legen, z. B. `C:\Programme\GlasDesig
 | Windows-Taskleiste | Wird ausgeblendet (abschaltbar); beim Beenden kommt sie zurück |
 | Fenster | Mica/Acryl-Titelleisten, dunkle Titelleisten, farbiger Rahmen |
 | Desktop-Widgets | Ordner-Widgets im iOS-Stil für Desktop-Verknüpfungen, „Desktop aufräumen“ sortiert automatisch, normale Symbole ausblendbar, Raster zum Ausrichten (ein/aus, Größe einstellbar, weiße Linien beim Ziehen), Symbole bewegen sich beim Drüberfahren |
-| Equalizer | Glas-Widget auf dem Desktop, tanzt zum Ton, der gerade läuft (Spotify, YouTube, Spiele …); vier Farbstile; schläft bei Stille |
-| KI-Assistent | Leuchtende Kugel im Dock öffnet einen Chat: per Text oder Mikrofon fragen, Antworten werden vorgelesen; kann Apps öffnen, Musik steuern, Lautstärke ändern, im Web suchen. Wahlweise mit Google Gemini (kostenloser Schlüssel von aistudio.google.com, mit Tageslimit) oder Claude (Schlüssel von console.anthropic.com, Abrechnung pro Anfrage). Der Schlüssel wird verschlüsselt gespeichert |
+| Equalizer | Desktop-Widget, das live zur gerade laufenden Musik tanzt (Farben per Rechtsklick). Mit Bass-Booster bis +20 dB für den ganzen PC-Ton (nutzt das kostenlose Equalizer APO, einmalige Einrichtung) |
+| Sparmodus | Weniger Grafikleistung: Animationen mit max. 30 Bildern/s, seltener im Hintergrund aktualisieren (Einstellungen → System) |
+| KI-Assistent „Aura“ | Chat über die Kugel im Dock oder das Partikel-Widget auf dem Desktop (Klick = sprechen, Doppelklick = Chat). Per Text oder Mikrofon fragen, Antworten werden vorgelesen; kann Apps öffnen, Musik steuern, Lautstärke ändern, im Web suchen. Einfache Befehle („nächstes Lied“, „leiser“, „öffne Spotify“) gehen sofort ohne KI. Wahlweise Google Gemini (kostenloser Schlüssel von aistudio.google.com) oder Claude (console.anthropic.com, pro Anfrage). Name einstellbar |
 | Schließ-Animation | Fenster ploppen beim Schließen kurz auf, schrumpfen, verschwimmen und blenden aus |
 | Startmenü | Windows-Taste öffnet ein eigenes Glas-Startmenü: Suche, Vorschläge, alle Apps (inkl. Store-Apps), Energie; originales Startmenü per Knopf oder Strg+Esc |
 | Sperrbildschirm | Nach einstellbarer Inaktivität, aber nur auf dem Desktop (nie über YouTube, Spielen oder offenen Programmen): große Uhr in der Mitte, darunter die laufende Musik mit Steuerung; Maus/Taste blendet aus |

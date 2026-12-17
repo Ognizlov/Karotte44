@@ -13,7 +13,7 @@ internal static class AiProvider
     public static bool IsGemini => !string.Equals(S?.AssistantProvider, "claude", StringComparison.OrdinalIgnoreCase);
     public static string Name => IsGemini ? "Gemini" : "Claude";
     public static string KeyUrl => IsGemini ? "https://aistudio.google.com/apikey" : "https://console.anthropic.com/settings/keys";
-    public static string KeyPrompt => IsGemini ? "Google-Gemini-API-Schlüssel (beginnt mit AIza…):" : "Anthropic API-Schlüssel (sk-ant-…):";
+    public static string KeyPrompt => IsGemini ? "Google-Gemini-API-Schlüssel (beginnt mit AQ. oder AIza):" : "Anthropic API-Schlüssel (sk-ant-…):";
 }
 
 /// Assistent ueber Google Gemini (REST, generateContent) mit denselben lokalen Werkzeugen wie Claude.
@@ -27,14 +27,16 @@ internal sealed class GeminiBrain
     private static readonly string[] Candidates = { "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite" };
     private static string? _model;
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(40) };
+    // 0 = thinkingLevel "low", 1 = thinkingBudget 0, 2 = gar keine Denk-Einstellung (je nach Modell)
+    private static int _thinkMode;
 
     private readonly AssistantBrain.ToolRunner _runTool;
-    private readonly string _system;
+    private readonly Func<string> _system;
     private readonly List<JsonNode> _history = new();
     private DateTime _lastUse = DateTime.MinValue;
 
-    public GeminiBrain(AssistantBrain.ToolRunner runTool, string system)
+    public GeminiBrain(AssistantBrain.ToolRunner runTool, Func<string> system)
     {
         _runTool = runTool;
         _system = system;
@@ -75,7 +77,7 @@ internal sealed class GeminiBrain
             {
                 var body = new JsonObject
                 {
-                    ["systemInstruction"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = _system }) },
+                    ["systemInstruction"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = _system() }) },
                     ["contents"] = new JsonArray(_history.Select(h => h.DeepClone()).ToArray()),
                     ["tools"] = new JsonArray(new JsonObject { ["functionDeclarations"] = Declarations() }),
                     ["generationConfig"] = new JsonObject { ["maxOutputTokens"] = 4096 },
@@ -151,7 +153,9 @@ internal sealed class GeminiBrain
         catch (Exception ex)
         {
             _history.RemoveRange(start, Math.Max(0, _history.Count - start));
-            Log.Write("KI-Assistent (Gemini): Anfrage fehlgeschlagen: " + ex.GetType().Name + " " + ex.Message);
+            Log.Write("KI-Assistent (Gemini): Anfrage fehlgeschlagen: " + ex.GetType().Name + " " + ex.Message +
+                      (ex.InnerException != null ? " / " + ex.InnerException.Message : "") +
+                      (ex is GeminiException ge ? " / " + (ge.Body.Length > 400 ? ge.Body[..400] : ge.Body) : ""));
             return new AssistantReply(Friendly(ex), actions, true);
         }
     }
@@ -159,33 +163,64 @@ internal sealed class GeminiBrain
     /// Anfrage senden; probiert bei unbekanntem Modell automatisch das naechste.
     private static async Task<JsonNode> GenerateAsync(string key, JsonObject body, CancellationToken ct)
     {
-        var models = _model != null ? new[] { _model } : Candidates;
-        GeminiException? last = null;
+        // zuletzt funktionierendes Modell zuerst, danach die anderen
+        var models = (_model != null ? new[] { _model } : Array.Empty<string>()).Concat(Candidates).Distinct().ToList();
+        Exception? last = null;
         foreach (var m in models)
         {
             try
             {
-                var r = await PostAsync(key, m, body, ct);
+                var r = await PostWithThinkingAsync(key, m, body, ct);
                 _model = m;
                 return r;
             }
-            catch (GeminiException ex) when (ex.Status == HttpStatusCode.NotFound)
+            catch (GeminiException ex) when (ex.Status == HttpStatusCode.NotFound || (int)ex.Status >= 500)
             {
-                Log.Write($"Gemini: Modell {m} nicht verfügbar, probiere das nächste");
+                // Modell unbekannt oder Google ueberlastet -> naechstes Modell
+                Log.Write($"Gemini: {m} -> {(int)ex.Status}, probiere das nächste Modell");
                 last = ex;
-                if (_model != null) { _model = null; return await GenerateAsync(key, body, ct); }
+            }
+            catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+            {
+                // Zeitueberschreitung -> naechstes (meist schnelleres) Modell
+                Log.Write($"Gemini: {m} -> keine Antwort nach {Http.Timeout.TotalSeconds:0} s, probiere das nächste Modell");
+                last = ex;
             }
         }
+        if (last is GeminiException { Status: not HttpStatusCode.NotFound } || last is TaskCanceledException) throw last;
         // Keines der bekannten Modelle da: nach einem passenden Flash-Modell fragen
         var found = await FindFlashModelAsync(key, ct);
         if (found == null) throw last ?? new GeminiException(HttpStatusCode.NotFound, "kein Modell");
-        var res = await PostAsync(key, found, body, ct);
+        var res = await PostWithThinkingAsync(key, found, body, ct);
         _model = found;
         return res;
     }
 
+    /// Wenig "Nachdenken" = schnelle Antworten. Kennt das Modell die Einstellung nicht, wird die naechste probiert.
+    private static async Task<JsonNode> PostWithThinkingAsync(string key, string model, JsonObject body, CancellationToken ct)
+    {
+        while (true)
+        {
+            var b = (JsonObject)body.DeepClone();
+            var gc = b["generationConfig"] as JsonObject ?? new JsonObject();
+            b["generationConfig"] = gc;
+            if (_thinkMode == 0) gc["thinkingConfig"] = new JsonObject { ["thinkingLevel"] = "low" };
+            else if (_thinkMode == 1) gc["thinkingConfig"] = new JsonObject { ["thinkingBudget"] = 0 };
+            try
+            {
+                return await PostAsync(key, model, b, ct);
+            }
+            catch (GeminiException ex) when (ex.Status == HttpStatusCode.BadRequest && _thinkMode < 2 &&
+                                             ex.Body.Contains("thinking", StringComparison.OrdinalIgnoreCase))
+            {
+                _thinkMode++;
+            }
+        }
+    }
+
     private static async Task<JsonNode> PostAsync(string key, string model, JsonObject body, CancellationToken ct)
     {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         using var req = new HttpRequestMessage(HttpMethod.Post, $"{Api}models/{model}:generateContent")
         {
             Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
@@ -193,6 +228,7 @@ internal sealed class GeminiBrain
         req.Headers.Add("x-goog-api-key", key);
         using var resp = await Http.SendAsync(req, ct);
         var s = await resp.Content.ReadAsStringAsync(ct);
+        Log.Write($"Gemini: {model} -> {(int)resp.StatusCode} in {sw.ElapsedMilliseconds} ms");
         if (!resp.IsSuccessStatusCode) throw new GeminiException(resp.StatusCode, s);
         return JsonNode.Parse(s) ?? new JsonObject();
     }
@@ -217,6 +253,39 @@ internal sealed class GeminiBrain
         }
         catch { return null; }
     }
+
+    /// Sprache zu Text: schickt die Mikrofon-Aufnahme (WAV) an Gemini und bekommt den gesprochenen Text zurueck.
+    public static async Task<string> TranscribeAsync(byte[] wav, CancellationToken ct)
+    {
+        var key = AssistantKey.LoadGemini() ?? throw new InvalidOperationException("Kein Gemini-Schlüssel");
+        var body = new JsonObject
+        {
+            ["contents"] = new JsonArray(new JsonObject
+            {
+                ["role"] = "user",
+                ["parts"] = new JsonArray(
+                    new JsonObject { ["inlineData"] = new JsonObject { ["mimeType"] = "audio/wav", ["data"] = Convert.ToBase64String(wav) } },
+                    new JsonObject
+                    {
+                        ["text"] = "Schreib wörtlich auf, was in dieser Aufnahme gesagt wird (meist Deutsch). " +
+                                   "Gib nur den gesprochenen Text zurück, ohne Anführungszeichen und ohne Kommentar. " +
+                                   "Wenn nichts Verständliches gesagt wird, gib genau ein Minuszeichen zurück.",
+                    }),
+            }),
+            ["generationConfig"] = new JsonObject { ["maxOutputTokens"] = 1024, ["temperature"] = 0 },
+        };
+        var resp = await GenerateAsync(key, body, ct);
+        var parts = resp["candidates"]?.AsArray().FirstOrDefault()?["content"]?["parts"]?.AsArray();
+        var sb = new StringBuilder();
+        if (parts != null)
+            foreach (var p in parts)
+                if (p?["thought"]?.GetValue<bool>() != true && p?["text"] is JsonValue t) sb.Append(t.GetValue<string>());
+        var text = sb.ToString().Trim().Trim('"', '„', '“');
+        return text == "-" ? "" : text;
+    }
+
+    /// Fehlertext fuer die Spracheingabe.
+    public static string FriendlyError(Exception ex) => Friendly(ex);
 
     /// Websuche als eigene Anfrage mit Google-Suche (laesst sich nicht immer mit eigenen Werkzeugen mischen).
     private async Task<string> WebSearchAsync(string key, string query, CancellationToken ct)
@@ -257,6 +326,9 @@ internal sealed class GeminiBrain
         if (ex is GeminiException g)
         {
             string b = g.Body;
+            if (b.Contains("ACCESS_TOKEN_TYPE_UNSUPPORTED"))
+                return "Google nimmt diesen Schlüssel gerade nicht an (bekanntes Problem mit neuen AQ.-Schlüsseln). " +
+                       "Erstell auf aistudio.google.com einen neuen Schlüssel, am besten in einem neuen Projekt.";
             if (b.Contains("API_KEY_INVALID") || b.Contains("API key not valid") || g.Status is HttpStatusCode.Unauthorized)
                 return "Der Gemini-Schlüssel wurde nicht akzeptiert. Trag in den Einstellungen unter „KI-Assistent“ einen gültigen Schlüssel ein.";
             if ((int)g.Status == 429)
@@ -269,8 +341,11 @@ internal sealed class GeminiBrain
             try { msg = JsonNode.Parse(b)?["error"]?["message"]?.GetValue<string>() ?? ""; } catch { }
             return "Gemini hat einen Fehler gemeldet: " + (msg.Length > 200 ? msg[..200] + " …" : msg);
         }
-        if (ex is HttpRequestException or TaskCanceledException)
-            return "Keine Verbindung zu Gemini. Bist du online?";
+        if (ex is TaskCanceledException)
+            return "Gemini hat nicht rechtzeitig geantwortet (Google ist gerade langsam). Versuch es gleich noch einmal.";
+        if (ex is HttpRequestException h)
+            return "Keine Verbindung zu Gemini (" + (h.InnerException?.Message ?? h.Message) + "). Bist du online, " +
+                   "oder blockiert eine Firewall/ein Virenschutz GlasDesign?";
         return "Das hat nicht geklappt: " + ex.Message;
     }
 

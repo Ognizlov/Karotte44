@@ -34,6 +34,9 @@ internal sealed class CloseAnimator : IDisposable
     private IntPtr _fgHook, _moveHook, _objHook;
     private uint _objPid;
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(5) };
+
+    /// Sparmodus: seltener im Hintergrund fotografieren.
+    public bool Eco { set => _refresh.Interval = TimeSpan.FromSeconds(value ? 15 : 5); }
     private readonly DispatcherTimer _delayed = new() { Interval = TimeSpan.FromMilliseconds(450) };
     private CloseFxWindow? _fx;
     private bool _enabled;

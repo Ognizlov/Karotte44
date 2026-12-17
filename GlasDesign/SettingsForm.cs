@@ -42,6 +42,9 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _startMenu = new();
     private readonly CheckBox _closeAnim = new();
     private readonly CheckBox _equalizer = new();
+    private readonly CheckBox _auraWidget = new();
+    private readonly CheckBox _eco = new();
+    private readonly TextBox _aiName = new();
     private readonly CheckBox _assistant = new();
     private readonly CheckBox _assistantSpeak = new();
     private readonly ComboBox _aiProvider = new();
@@ -283,6 +286,12 @@ internal sealed class SettingsForm : Form
         var ai = Section("KI-Assistent");
         Combo(_aiProvider, new[] { "Google Gemini – kostenlos", "Claude (Anthropic) – pro Anfrage" });
         ai.Controls.Add(Row("KI", _aiProvider));
+        _aiName.Width = 180;
+        _aiName.BackColor = Color.FromArgb(45, 45, 52);
+        _aiName.ForeColor = Fg;
+        _aiName.BorderStyle = BorderStyle.FixedSingle;
+        _aiName.MaxLength = 24;
+        ai.Controls.Add(Row("Name", _aiName));
         Check(_assistant, "Leuchtende Kugel im Dock (Klick öffnet den Chat)");
         ai.Controls.Add(_assistant);
         Check(_assistantSpeak, "Antworten laut vorlesen");
@@ -339,8 +348,10 @@ internal sealed class SettingsForm : Form
         var wg = Section("Desktop-Widgets");
         Check(_showWidgets, "Ordner-Widgets auf dem Desktop anzeigen");
         wg.Controls.Add(_showWidgets);
-        Check(_equalizer, "Equalizer-Widget (tanzt zur Musik, die gerade läuft)");
+        Check(_equalizer, "Equalizer-Widget mit Bass-Booster (tanzt zur Musik, die gerade läuft)");
         wg.Controls.Add(_equalizer);
+        Check(_auraWidget, "KI-Widget (Partikel-Kugel: Klick = sprechen, Doppelklick = Chat)");
+        wg.Controls.Add(_auraWidget);
         Check(_hideIcons, "Normale Desktop-Symbole ausblenden");
         wg.Controls.Add(_hideIcons);
         Check(_lockWidgets, "Widgets fixieren (nicht verschiebbar)");
@@ -399,6 +410,9 @@ internal sealed class SettingsForm : Form
         var sys = Section("System");
         Check(_autostart, "Mit Windows starten");
         sys.Controls.Add(_autostart);
+        Check(_eco, "Sparmodus (weniger Grafikleistung: max. 30 Bilder/s, seltener im Hintergrund aktualisieren)");
+        sys.Controls.Add(_eco);
+        sys.Controls.Add(Hint("Der Sparmodus wirkt ganz erst nach einem Neustart von GlasDesign (Tray-Symbol → Beenden, neu öffnen)."));
         var admin = new Button
         {
             Text = "Admin-Modus …",
@@ -608,6 +622,8 @@ internal sealed class SettingsForm : Form
         _assistant.Checked = _s.ShowAssistant;
         _assistantSpeak.Checked = _s.AssistantSpeak;
         _aiProvider.SelectedIndex = AiProvider.IsGemini ? 0 : 1;
+        _aiName.Text = _s.AssistantName;
+        _eco.Checked = _s.EcoMode;
         _gridSize.Value = Math.Clamp((int)Math.Round(_s.GridSize / 10.0), 2, 16);
         UpdateGridLabel();
         _lockScreen.Checked = _s.LockScreen;
@@ -623,6 +639,10 @@ internal sealed class SettingsForm : Form
         _showDock.CheckedChanged += (_, _) => { _s.ShowDock = _showDock.Checked; Changed(); };
         _showWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowWidgets = _showWidgets.Checked; Changed(); };
         _equalizer.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowEqualizer = _equalizer.Checked; Changed(); };
+        _auraWidget.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowAuraWidget = _auraWidget.Checked; Changed(); };
+        _eco.CheckedChanged += (_, _) => { _s.EcoMode = _eco.Checked; Changed(); };
+        _aiName.Leave += (_, _) => ApplyAiName();
+        _aiName.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { ApplyAiName(); e.SuppressKeyPress = true; } };
         _hideIcons.CheckedChanged += (_, _) => { if (_loading) return; _s.HideDesktopIcons = _hideIcons.Checked; Changed(); };
         _lockWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.LockWidgets = _lockWidgets.Checked; Changed(); };
         _startMenu.CheckedChanged += (_, _) => { _s.CustomStartMenu = _startMenu.Checked; Changed(); };
@@ -688,6 +708,7 @@ internal sealed class SettingsForm : Form
         _loading = true;
         _showWidgets.Checked = _s.ShowWidgets;
         _equalizer.Checked = _s.ShowEqualizer;
+        _auraWidget.Checked = _s.ShowAuraWidget;
         _hideIcons.Checked = _s.HideDesktopIcons;
         _lockWidgets.Checked = _s.LockWidgets;
         _snap.Checked = _s.SnapToGrid;
@@ -731,6 +752,15 @@ internal sealed class SettingsForm : Form
     }
 
     private Label? _aiHintRef;
+
+    private void ApplyAiName()
+    {
+        var n = _aiName.Text.Trim();
+        if (n.Length == 0) n = "Aura";
+        if (n == _s.AssistantName) return;
+        _s.AssistantName = n;
+        Changed();
+    }
 
     private void UpdateAiHint()
     {

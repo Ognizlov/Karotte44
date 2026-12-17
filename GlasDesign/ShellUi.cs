@@ -132,7 +132,8 @@ internal sealed class ShellUi : IDisposable
                 _start?.Hide();
             }
 
-            _closeFx.Enabled = _s.Enabled && _s.CloseAnimation;
+            _closeFx.Eco = _s.EcoMode;
+        _closeFx.Enabled = _s.Enabled && _s.CloseAnimation;
 
             if (_s.Enabled && _s.LockScreen)
             {
@@ -286,10 +287,8 @@ internal sealed class ShellUi : IDisposable
         try
         {
             if (_lock?.IsVisible == true) return;
-            _brain ??= new AssistantBrain((name, input) =>
-                _ui.InvokeAsync(() => AssistantTools.RunAsync(name, input, _media, AssistantActions)).Task.Unwrap());
-            _assistant ??= new AssistantWindow(_s, _brain);
-            if (_assistant.IsVisible)
+            EnsureAssistant();
+            if (_assistant!.IsVisible)
             {
                 _assistant.Close2();
                 return;
@@ -308,6 +307,36 @@ internal sealed class ShellUi : IDisposable
         {
             Log.Error("KI-Assistent", ex);
         }
+    }
+
+    private void EnsureAssistant()
+    {
+        _brain ??= new AssistantBrain((name, input) =>
+            _ui.InvokeAsync(() => AssistantTools.RunAsync(name, input, _media, AssistantActions)).Task.Unwrap());
+        _assistant ??= new AssistantWindow(_s, _brain);
+    }
+
+    /// Klick aufs KI-Widget: direkt zuhoeren, ohne das Chat-Fenster zu oeffnen.
+    public void AssistantListenFromWidget()
+    {
+        try
+        {
+            if (_lock?.IsVisible == true) return;
+            EnsureAssistant();
+            _assistant!.ListenFromWidget();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("KI-Widget", ex);
+        }
+    }
+
+    /// Doppelklick aufs KI-Widget: Chat oeffnen (falls zu).
+    public void OpenAssistantChat()
+    {
+        EnsureAssistant();
+        if (_assistant!.IsVisible) _assistant.Activate();
+        else ToggleAssistant();
     }
 
     public void HideAssistant() => _assistant?.Close2();

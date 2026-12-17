@@ -80,6 +80,8 @@ internal sealed class TrayApp
         _shell = new ShellUi(_settings);
         _widgets = new WidgetManager(_settings);
         _shell.LockScreenChanged += on => _widgets.SetSuspended(on);
+        _widgets.AuraClick = () => _shell.AssistantListenFromWidget();
+        _widgets.AuraOpenChat = () => _shell.OpenAssistantChat();
         _shell.SettingsRequested += () => ShowSettings();
         _shell.AssistantActions.OpenSettings = () => ShowSettings();
         _shell.AssistantActions.ShowLockScreen = () => _shell.ShowLockScreen();

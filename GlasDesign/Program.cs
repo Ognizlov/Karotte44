@@ -20,6 +20,12 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // Erhoehter Hilfsaufruf fuer den Bass-Booster (einmalige Einrichtung von Equalizer APO)
+        if (args.Any(a => a.Equals("--apo-setup", StringComparison.OrdinalIgnoreCase)))
+        {
+            Environment.ExitCode = BassBoost.SetupMain();
+            return;
+        }
         bool trayOnly = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         bool demoCc = args.Any(a => a.Equals("--demo-cc", StringComparison.OrdinalIgnoreCase));
         bool demoTidy = args.Any(a => a.Equals("--demo-tidy", StringComparison.OrdinalIgnoreCase));
@@ -29,6 +35,7 @@ internal static class Program
         string? command = cmdIdx >= 0 && cmdIdx + 1 < args.Length ? args[cmdIdx + 1] : null;
         DemoMode = demoTidy || demoCc || demoLock || demoEq;
         EqualizerWidgetWindow.Demo = demoEq;
+        AuraWidgetWindow.Demo = demoEq;
         LockScreenWindow.DemoMedia = demoLock;
         Backdrop.StaticMode = args.Any(a => a.Equals("--static-backdrop", StringComparison.OrdinalIgnoreCase));
         Backdrop.NoExclude = args.Any(a => a.Equals("--no-exclude", StringComparison.OrdinalIgnoreCase));
@@ -71,6 +78,14 @@ internal static class Program
         System.Windows.Forms.Application.ThreadException += (_, e) => Log.Error("WinForms", e.Exception);
 
         using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        // Sparmodus: alle Animationen mit hoechstens 30 Bildern pro Sekunde (spart Grafikleistung)
+        try
+        {
+            if (Settings.Load().EcoMode)
+                System.Windows.Media.Animation.Timeline.DesiredFrameRateProperty.OverrideMetadata(
+                    typeof(System.Windows.Media.Animation.Timeline), new System.Windows.FrameworkPropertyMetadata { DefaultValue = 30 });
+        }
+        catch (Exception ex) { Log.Error("Sparmodus", ex); }
         tray = new TrayApp(showSettings: !trayOnly);
         if (demoTidy) app.Dispatcher.BeginInvoke(() => tray.Widgets.AutoTidy(),
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);

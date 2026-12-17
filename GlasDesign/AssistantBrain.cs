@@ -78,7 +78,7 @@ internal sealed class AssistantBrain
     private readonly ToolRunner _runTool;
     private readonly List<BetaMessageParam> _history = new();
     private readonly List<BetaToolUnion> _tools;
-    private readonly string _system;
+    private string _system => BuildSystemPrompt(AssistantHub.Name + ", der KI-Assistent");
     private AnthropicClient? _client;
     private string? _clientKey;
     private DateTime _lastUse = DateTime.MinValue;
@@ -89,8 +89,7 @@ internal sealed class AssistantBrain
     {
         _runTool = runTool;
         _tools = BuildTools();
-        _system = BuildSystemPrompt("Claude, der KI-Assistent");
-        _gemini = new GeminiBrain(runTool, BuildSystemPrompt("der KI-Assistent (Google Gemini)"));
+        _gemini = new GeminiBrain(runTool, () => BuildSystemPrompt(AssistantHub.Name + ", der KI-Assistent"));
     }
 
     public int MessageCount => _history.Count;
@@ -114,6 +113,23 @@ internal sealed class AssistantBrain
 
     public async Task<AssistantReply> AskAsync(string userText, CancellationToken ct)
     {
+        // Einfache Befehle sofort lokal erledigen (geht auch ohne Schluessel und offline)
+        var quick = QuickCommands.Match(userText);
+        if (quick != null)
+        {
+            await _busy.WaitAsync(ct);
+            try
+            {
+                var (tool, input) = quick.Value;
+                string result = await _runTool(tool, input);
+                return new AssistantReply(result, new[] { Describe(tool, input, result) }, false);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Schnellbefehl", ex);
+            }
+            finally { _busy.Release(); }
+        }
         await _busy.WaitAsync(ct);
         if (AiProvider.IsGemini)
         {

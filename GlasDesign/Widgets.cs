@@ -378,6 +378,11 @@ internal sealed class WidgetManager : IDisposable
     private bool _weHidIcons;
     private string _signature = "";
     private EqualizerWidgetWindow? _eq;
+    private AuraWidgetWindow? _aura;
+    private string _auraSignature = "";
+    /// Klick auf das KI-Widget: sprechen. Doppelklick: Chat oeffnen. (von TrayApp gesetzt)
+    public Action? AuraClick { get; set; }
+    public Action? AuraOpenChat { get; set; }
     private string _eqSignature = "";
 
     public WidgetManager(Settings s)
@@ -409,6 +414,7 @@ internal sealed class WidgetManager : IDisposable
                     }
             }
             ApplyEqualizer();
+            ApplyAura();
             ApplyIcons();
             if (on && _s.HideDesktopIcons) _iconTimer.Start();
             else _iconTimer.Stop();
@@ -422,7 +428,7 @@ internal sealed class WidgetManager : IDisposable
     private void ApplyEqualizer()
     {
         bool on = _s.Enabled && _s.ShowEqualizer;
-        string sig = on ? $"{_s.Glass}|{_s.BlurLevel}|{_s.LockWidgets}|{_s.ColorShimmer}|{_s.EqualizerStyle}" : "off";
+        string sig = on ? $"{_s.Glass}|{_s.BlurLevel}|{_s.LockWidgets}|{_s.ColorShimmer}|{_s.EqualizerStyle}|{_s.EcoMode}" : "off";
         if (sig == _eqSignature) return;
         _eqSignature = sig;
         _eq?.Close();
@@ -430,6 +436,25 @@ internal sealed class WidgetManager : IDisposable
         if (!on) return;
         _eq = new EqualizerWidgetWindow(_s, this);
         if (!_suspended) _eq.Show();
+    }
+
+    private void ApplyAura()
+    {
+        bool on = _s.Enabled && _s.ShowAuraWidget && _s.ShowAssistant;
+        string sig = on ? $"{_s.Glass}|{_s.BlurLevel}|{_s.LockWidgets}|{_s.ColorShimmer}|{_s.AssistantName}|{_s.EcoMode}" : "off";
+        if (sig == _auraSignature) return;
+        _auraSignature = sig;
+        _aura?.Close();
+        _aura = null;
+        if (!on) return;
+        _aura = new AuraWidgetWindow(_s, this);
+        if (!_suspended) _aura.Show();
+    }
+
+    public void SetAura(bool on)
+    {
+        _s.ShowAuraWidget = on;
+        Changed();
     }
 
     /// Equalizer ein-/ausblenden (Widget-Menue und Einstellungen).
@@ -564,6 +589,7 @@ internal sealed class WidgetManager : IDisposable
             {
                 foreach (var w in _windows) w.SnapNow();
                 _eq?.SnapNow();
+                _aura?.SnapNow();
                 _s.Save();
             }
             Overlay.ShowFor(null, _s.GridSize, TimeSpan.FromSeconds(1.6));
@@ -579,6 +605,7 @@ internal sealed class WidgetManager : IDisposable
         {
             foreach (var w in _windows) w.SnapNow();
             _eq?.SnapNow();
+            _aura?.SnapNow();
         }
         _s.Save();
     }
@@ -592,8 +619,8 @@ internal sealed class WidgetManager : IDisposable
             if (suspended) w.Hide();
             else w.Show();
         }
-        if (suspended) _eq?.Hide();
-        else _eq?.Show();
+        if (suspended) { _eq?.Hide(); _aura?.Hide(); }
+        else { _eq?.Show(); _aura?.Show(); }
     }
     private bool _suspended;
 
@@ -695,6 +722,8 @@ internal sealed class WidgetManager : IDisposable
         CloseAll();
         _eq?.Close();
         _eq = null;
+        _aura?.Close();
+        _aura = null;
         if (_weHidIcons) DesktopIcons.SetVisible(true);
         _weHidIcons = false;
     }

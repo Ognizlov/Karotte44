@@ -306,7 +306,8 @@ internal class GlassWindow : Window
         base.Content = _root;
 
         _glass.SizeChanged += (_, _) => UpdateShape();
-        _timer.Interval = TimeSpan.FromMilliseconds(s.BlurLevel >= 2 ? 150 : 250);
+        _timer.Interval = TimeSpan.FromMilliseconds(s.EcoMode ? 700 : s.BlurLevel >= 2 ? 150 : 250);
+        if (s.EcoMode) _ambientTimer.Interval = TimeSpan.FromSeconds(8);
         _timer.Tick += (_, _) => UpdateBackdrop();
         IsVisibleChanged += (_, _) =>
         {

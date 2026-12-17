@@ -20,6 +20,9 @@ internal sealed class AssistantVoice : IDisposable
     private SpeechSynthesizer? _synth;
     private readonly MediaPlayer _player = new();
 
+    /// Aufnahme fertig, Text wird jetzt erkannt.
+    public event Action? Recognizing;
+
     /// Vorlesen ist fertig (oder wurde gestoppt).
     public event Action? SpeakingEnded;
 
@@ -32,6 +35,26 @@ internal sealed class AssistantVoice : IDisposable
     /// Hoert einmal zu, bis der Nutzer eine Pause macht. Liefert den erkannten Text oder eine Fehlermeldung.
     public async Task<(string? text, string? error)> ListenAsync(CancellationToken ct)
     {
+        // Mit Gemini: selbst aufnehmen und von Gemini erkennen lassen (zuverlaessiger als die Windows-Erkennung)
+        if (AiProvider.IsGemini && AssistantKey.LoadGemini() != null)
+        {
+            var rec = await MicRecorder.RecordAsync(ct);
+            if (rec.Wav == null) return (null, rec.Error);
+            Recognizing?.Invoke();
+            try
+            {
+                var text = await GeminiBrain.TranscribeAsync(rec.Wav, ct);
+                return string.IsNullOrWhiteSpace(text)
+                    ? (null, "Ich habe nichts verstanden. Drück noch mal aufs Mikrofon und sprich etwas lauter.")
+                    : (text, null);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return (null, null); }
+            catch (Exception ex)
+            {
+                Log.Error("Spracherkennung (Gemini)", ex);
+                return (null, GeminiBrain.FriendlyError(ex));
+            }
+        }
         try
         {
             if (_rec == null)

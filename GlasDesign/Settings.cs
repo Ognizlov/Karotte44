@@ -62,6 +62,17 @@ public sealed class Settings
     public bool ShowAssistant { get; set; } = true;
     /// "gemini" (kostenloser Zugang moeglich) oder "claude"
     public string AssistantProvider { get; set; } = "gemini";
+    /// Name des Assistenten (Anzeige, Ansprache)
+    public string AssistantName { get; set; } = "Aura";
+    /// KI als Desktop-Widget (Partikel-Kugel)
+    public bool ShowAuraWidget { get; set; } = true;
+    public double? AuraX { get; set; }
+    public double? AuraY { get; set; }
+    /// Sparmodus: weniger Bilder pro Sekunde, weniger Hintergrund-Aufnahmen
+    public bool EcoMode { get; set; } = false;
+    /// Bass-Booster (ueber Equalizer APO): an/aus und Verstaerkung in dB
+    public bool BassBoost { get; set; } = false;
+    public double BassGain { get; set; } = 8;
     public bool AssistantSpeak { get; set; } = true;
     public List<string> LauncherRecent { get; set; } = new();
     public string? PromotedTrayPath { get; set; }
