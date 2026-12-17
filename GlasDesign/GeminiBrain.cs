@@ -24,12 +24,13 @@ internal sealed class GeminiBrain
     private const int MaxToolRounds = 8;
 
     // Reihenfolge: aktuelles Flash-Modell (Alias), dann feste Namen. Bei 404 wird das naechste probiert.
-    private static readonly string[] Candidates = { "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite" };
+    // Lite-Modelle zuerst: viel schneller (meist 1–2 s) und seltener ueberlastet; fuer einen Sprachassistenten reicht das.
+    private static readonly string[] Candidates =
+        { "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash" };
     private static string? _model;
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(40) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
     // 0 = thinkingLevel "low", 1 = thinkingBudget 0, 2 = gar keine Denk-Einstellung (je nach Modell)
-    private static int _thinkMode;
 
     private readonly AssistantBrain.ToolRunner _runTool;
     private readonly Func<string> _system;
@@ -164,87 +165,145 @@ internal sealed class GeminiBrain
     private static List<string>? _discovered;
     private static DateTime _discoveredAt;
 
-    private static async Task<JsonNode> GenerateAsync(string key, JsonObject body, CancellationToken ct)
+    // Modelle, die gerade ueberlastet waren, ein paar Minuten auslassen
+    private static readonly Dictionary<string, DateTime> _cooldown = new();
+    private static readonly HashSet<string> _notFound = new();
+    private static readonly object _lock = new();
+
+    /// Meldung fuer die Oberflaeche (z. B. "Google ist überlastet, nehme anderes Modell …").
+    public static event Action<string>? Progress;
+
+    private static List<string> Order()
     {
-        Exception? last = null;
-        var tried = new HashSet<string>();
-        // Runde 1: bekannte Modelle; Runde 2: alle Flash-Modelle, die Google fuer diesen Schluessel anbietet;
-        // Runde 3: kurz warten und das Ganze noch einmal (Ueberlastung ist meist nach Sekunden vorbei)
-        for (int round = 0; round < 3; round++)
+        lock (_lock)
         {
-            List<string> models;
-            if (round == 0)
-                models = (_model != null ? new[] { _model } : Array.Empty<string>()).Concat(Candidates).Distinct().ToList();
-            else
-            {
-                if (_discovered == null || (DateTime.Now - _discoveredAt).TotalHours > 6)
-                {
-                    _discovered = await FindModelsAsync(key, ct);
-                    _discoveredAt = DateTime.Now;
-                }
-                models = round == 1
-                    ? _discovered.Where(m => !tried.Contains(m)).ToList()
-                    : tried.Where(m => !_notFound.Contains(m)).ToList();
-                if (round == 2)
-                {
-                    if (models.Count == 0) break;
-                    Log.Write("Gemini: alle Modelle ausgelastet, warte kurz und versuche es erneut");
-                    await Task.Delay(2500, ct);
-                }
-            }
-            foreach (var m in models.Take(8))
-            {
-                tried.Add(m);
-                try
-                {
-                    var r = await PostWithThinkingAsync(key, m, body, ct);
-                    _model = m;
-                    return r;
-                }
-                catch (GeminiException ex) when (ex.Status == HttpStatusCode.NotFound)
-                {
-                    Log.Write($"Gemini: {m} gibt es nicht (mehr)");
-                    _notFound.Add(m);
-                    if (_model == m) _model = null;
-                    last ??= ex;
-                }
-                catch (GeminiException ex) when ((int)ex.Status >= 500 || (int)ex.Status == 429)
-                {
-                    // Google ueberlastet oder Gratis-Kontingent dieses Modells aufgebraucht -> naechstes Modell
-                    Log.Write($"Gemini: {m} -> {(int)ex.Status} (überlastet/Limit), probiere das nächste Modell");
-                    last = ex;
-                    await Task.Delay(400, ct);
-                }
-                catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
-                {
-                    Log.Write($"Gemini: {m} -> keine Antwort nach {Http.Timeout.TotalSeconds:0} s, probiere das nächste Modell");
-                    last = ex;
-                }
-            }
+            var all = (_model != null ? new[] { _model } : Array.Empty<string>())
+                .Concat(Candidates)
+                .Concat(_discovered ?? new List<string>())
+                .Distinct()
+                .Where(m => !_notFound.Contains(m))
+                .ToList();
+            var now = DateTime.Now;
+            var fresh = all.Where(m => !_cooldown.TryGetValue(m, out var until) || until < now).ToList();
+            // Wenn alle "abkuehlen", trotzdem alle probieren
+            return fresh.Count > 0 ? fresh.Concat(all.Except(fresh)).ToList() : all;
         }
-        throw last ?? new GeminiException(HttpStatusCode.NotFound, "kein passendes Gemini-Modell gefunden");
     }
 
-    private static readonly HashSet<string> _notFound = new();
+    /// Schickt die Anfrage an mehrere Modelle gestaffelt: Kommt vom ersten nach 4 s nichts, startet parallel das naechste.
+    /// Die erste brauchbare Antwort gewinnt, der Rest wird abgebrochen. So dauert es nie ewig.
+    private static async Task<JsonNode> GenerateAsync(string key, JsonObject body, CancellationToken ct)
+    {
+        if (_discovered == null)
+        {
+            // einmal im Hintergrund nachsehen, welche Modelle es fuer diesen Schluessel gibt
+            _discovered = new List<string>();
+            _ = Task.Run(async () =>
+            {
+                var found = await FindModelsAsync(key, CancellationToken.None);
+                lock (_lock) _discovered = found;
+            });
+        }
 
-    /// Wenig "Nachdenken" = schnelle Antworten. Kennt das Modell die Einstellung nicht, wird die naechste probiert.
+        var models = Order();
+        using var all = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        all.CancelAfter(TimeSpan.FromSeconds(25));
+        var running = new List<(Task<JsonNode> task, string model)>();
+        Exception? last = null;
+        int next = 0;
+
+        void StartNext()
+        {
+            if (next >= models.Count) return;
+            var m = models[next++];
+            running.Add((PostWithThinkingAsync(key, m, body, all.Token), m));
+        }
+
+        StartNext();
+        while (running.Count > 0)
+        {
+            var tasks = running.Select(r => (Task)r.task).ToList();
+            var stagger = Task.Delay(TimeSpan.FromSeconds(4), all.Token);
+            bool canStartMore = next < models.Count && running.Count < 3;
+            if (canStartMore) tasks.Add(stagger);
+            Task done;
+            try { done = await Task.WhenAny(tasks); }
+            catch { done = stagger; }
+
+            if (done == stagger)
+            {
+                if (!all.IsCancellationRequested)
+                {
+                    Progress?.Invoke("dauert etwas … frage parallel ein zweites Modell");
+                    StartNext();
+                }
+                continue;
+            }
+
+            var entry = running.First(r => r.task == done);
+            running.Remove(entry);
+            try
+            {
+                var result = await entry.task;
+                lock (_lock) _model = entry.model;
+                all.Cancel(); // die anderen abbrechen
+                return result;
+            }
+            catch (GeminiException ex) when (ex.Status == HttpStatusCode.NotFound)
+            {
+                Log.Write($"Gemini: {entry.model} gibt es nicht (mehr)");
+                lock (_lock) { _notFound.Add(entry.model); if (_model == entry.model) _model = null; }
+                last ??= ex;
+                StartNext();
+            }
+            catch (GeminiException ex) when ((int)ex.Status >= 500 || (int)ex.Status == 429)
+            {
+                Log.Write($"Gemini: {entry.model} -> {(int)ex.Status} (überlastet/Limit), nehme sofort das nächste Modell");
+                lock (_lock) { _cooldown[entry.model] = DateTime.Now.AddMinutes((int)ex.Status == 429 ? 10 : 3); if (_model == entry.model) _model = null; }
+                last = ex;
+                Progress?.Invoke("Google ist überlastet – nehme ein anderes Modell …");
+                StartNext();
+            }
+            catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+            {
+                last = new TaskCanceledException("Zeitüberschreitung", ex);
+                lock (_lock) _cooldown[entry.model] = DateTime.Now.AddMinutes(2);
+                if (!all.IsCancellationRequested) StartNext();
+            }
+        }
+        ct.ThrowIfCancellationRequested();
+        throw last ?? new TaskCanceledException("Zeitüberschreitung");
+    }
+
+    // Denk-Einstellung je Modell: 0 = thinkingLevel "minimal", 1 = "low", 2 = thinkingBudget 0, 3 = keine Angabe
+    private static readonly Dictionary<string, int> _thinkModes = new();
+
+    /// So wenig "Nachdenken" wie moeglich = schnelle Antworten. Kennt das Modell die Einstellung nicht, wird die naechste probiert.
     private static async Task<JsonNode> PostWithThinkingAsync(string key, string model, JsonObject body, CancellationToken ct)
     {
+        int mode;
+        lock (_lock)
+            if (!_thinkModes.TryGetValue(model, out mode)) mode = model.Contains("2.5") ? 2 : 0;
         while (true)
         {
             var b = (JsonObject)body.DeepClone();
             var gc = b["generationConfig"] as JsonObject ?? new JsonObject();
             b["generationConfig"] = gc;
-            if (_thinkMode == 0) gc["thinkingConfig"] = new JsonObject { ["thinkingLevel"] = "low" };
-            else if (_thinkMode == 1) gc["thinkingConfig"] = new JsonObject { ["thinkingBudget"] = 0 };
+            gc.Remove("thinkingConfig");
+            if (mode == 0) gc["thinkingConfig"] = new JsonObject { ["thinkingLevel"] = "minimal" };
+            else if (mode == 1) gc["thinkingConfig"] = new JsonObject { ["thinkingLevel"] = "low" };
+            else if (mode == 2) gc["thinkingConfig"] = new JsonObject { ["thinkingBudget"] = 0 };
             try
             {
-                return await PostAsync(key, model, b, ct);
+                var r = await PostAsync(key, model, b, ct);
+                lock (_lock) _thinkModes[model] = mode;
+                return r;
             }
-            catch (GeminiException ex) when (ex.Status == HttpStatusCode.BadRequest && _thinkMode < 2 &&
-                                             ex.Body.Contains("thinking", StringComparison.OrdinalIgnoreCase))
+            catch (GeminiException ex) when (ex.Status == HttpStatusCode.BadRequest && mode < 3 &&
+                                             (ex.Body.Contains("thinking", StringComparison.OrdinalIgnoreCase) ||
+                                              ex.Body.Contains("minimal", StringComparison.OrdinalIgnoreCase)))
             {
-                _thinkMode++;
+                mode++;
             }
         }
     }

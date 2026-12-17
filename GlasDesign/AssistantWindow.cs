@@ -258,6 +258,7 @@ internal sealed class AssistantWindow : GlassWindow
             AssistantHub.Set(AssistantHub.Mode.Thinking, "…");
         });
         _voice.SpeakingEnded += () => Dispatcher.BeginInvoke(OnSpeakingEnded);
+        GeminiBrain.Progress += msg => Dispatcher.BeginInvoke(() => { if (_busy) SetStatus(msg); });
         Closed += (_, _) =>
         {
             _listenCts?.Cancel();
