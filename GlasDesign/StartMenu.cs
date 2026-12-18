@@ -11,7 +11,7 @@ namespace GlasDesign;
 internal sealed class StartMenuWindow : GlassWindow
 {
     private const int Columns = 6;
-    private const double CellW = 98, CellH = 100, Pad = 22;
+    private const double CellW = 98, CellH = 104, Pad = 22;
     private const double PanelH = 640;
 
     private readonly TextBox _search;
@@ -256,9 +256,10 @@ internal sealed class StartMenuWindow : GlassWindow
         var img = new Image
         {
             Source = app.Icon,
-            Width = 50,
-            Height = 50,
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 10, ShadowDepth = 2, Opacity = 0.35, Direction = 270 },
+            // Symbole sind vereinheitlicht (gleiche Groesse, Schatten schon eingebacken -> kein teurer Effekt pro Symbol)
+            Width = 62,
+            Height = 62,
+            Margin = new Thickness(0, -4, 0, -4),
         };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
         var (st, tt) = Glass.HoverMotion(img, new Point(0.5, 0.6));

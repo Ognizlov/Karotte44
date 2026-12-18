@@ -111,14 +111,32 @@ internal static class AppCatalog
     private static ImageSource? LoadIcon(IShellItem item)
     {
         if (item is not IShellItemImageFactory f) return null;
-        if (f.GetImage(new SIZE { cx = 96, cy = 96 }, SIIGBF_BIGGERSIZEOK | SIIGBF_ICONONLY, out var hbmp) != 0 || hbmp == IntPtr.Zero)
+        if (f.GetImage(new SIZE { cx = 128, cy = 128 }, SIIGBF_BIGGERSIZEOK | SIIGBF_ICONONLY, out var hbmp) != 0 || hbmp == IntPtr.Zero)
             return null;
-        try { return ToBitmap(hbmp); }
+        try
+        {
+            var raw = ReadPixels(hbmp);
+            if (raw == null) return null;
+            // gleichmaessig machen: Raender weg, weisse Rahmen weg, gleiche Groesse, Schatten eingebacken
+            byte[] px;
+            try { px = IconNormalizer.Normalize(raw.Value.px, raw.Value.w, raw.Value.h); }
+            catch (Exception ex)
+            {
+                Log.Write("Symbol: Vereinheitlichen fehlgeschlagen (" + ex.Message + ")");
+                var plain = BitmapSource.Create(raw.Value.w, raw.Value.h, 96, 96, PixelFormats.Pbgra32, null, raw.Value.px, raw.Value.w * 4);
+                plain.Freeze();
+                return plain;
+            }
+            int n = IconNormalizer.Size;
+            var src = BitmapSource.Create(n, n, 96, 96, PixelFormats.Pbgra32, null, px, n * 4);
+            src.Freeze();
+            return src;
+        }
         finally { Native.DeleteObject(hbmp); }
     }
 
-    /// HBITMAP (32 Bit, mit Alpha) -> WPF-Bild, von oben nach unten ausgelesen.
-    private static BitmapSource? ToBitmap(IntPtr hbmp)
+    /// HBITMAP (32 Bit, mit Alpha) -> Pixel (BGRA, vormultipliziert), von oben nach unten ausgelesen.
+    private static (byte[] px, int w, int h)? ReadPixels(IntPtr hbmp)
     {
         if (GetObject(hbmp, Marshal.SizeOf<BITMAP>(), out var bm) == 0 || bm.bmWidth <= 0 || bm.bmHeight == 0) return null;
         int w = bm.bmWidth, h = Math.Abs(bm.bmHeight);
@@ -143,9 +161,7 @@ internal static class AppCatalog
         bool hasAlpha = false;
         for (int i = 3; i < px.Length; i += 4) if (px[i] != 0) { hasAlpha = true; break; }
         if (!hasAlpha) for (int i = 3; i < px.Length; i += 4) px[i] = 255;
-        var src = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, px, w * 4);
-        src.Freeze();
-        return src;
+        return (px, w, h);
     }
 
     // ---------------- COM / Win32 ----------------

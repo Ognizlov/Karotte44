@@ -9,7 +9,7 @@ Das Programm läuft als Symbol im Infobereich und kann automatisch mit Windows s
 
 ### Herunterladen
 
-Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV23.exe`).
+Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV24.exe`).
 Es muss nichts installiert werden, auch kein .NET.
 
 Beim ersten Start zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“,
