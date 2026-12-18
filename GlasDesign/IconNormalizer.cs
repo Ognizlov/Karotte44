@@ -46,11 +46,11 @@ internal static class IconNormalizer
         return x1 < 0 ? (0, 0, 0, 0) : (x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     }
 
-    /// Hell, fast grau/weiss und deckend – so sieht der Rahmen-Hintergrund aus.
+    /// Rahmen-Hintergrund: durchsichtig oder hell grau/weiss (deckend oder halb durchsichtig).
     private static bool PlateLike(byte[] px, int i)
     {
         int a = px[i + 3];
-        if (a < 200) return false;
+        if (a <= 24) return true;
         int b = px[i] * 255 / a, g = px[i + 1] * 255 / a, r = px[i + 2] * 255 / a;
         int max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
         return min > 185 && max - min < 30;
@@ -80,7 +80,7 @@ internal static class IconNormalizer
             for (int x = bb.x + m; x < bb.x + bb.w - m; x++)
             {
                 int i = (y * w + x) * 4;
-                if (px[i + 3] <= 20 || PlateLike(px, i)) continue;
+                if (PlateLike(px, i)) continue;
                 if (x < x0) x0 = x; if (x > x1) x1 = x;
                 if (y < y0) y0 = y; if (y > y1) y1 = y;
             }
@@ -137,7 +137,8 @@ internal static class IconNormalizer
     private static byte[] Compose(byte[] px, int w, int h, (int x, int y, int w, int h) bb, bool tile)
     {
         int target = tile ? TileSize : ShapeSize;
-        double s = (double)target / Math.Max(bb.w, bb.h);
+        // winzige Symbole nicht mehr als 3-fach vergroessern (sonst nur noch Matsch)
+        double s = Math.Min((double)target / Math.Max(bb.w, bb.h), 3.0);
         int dw = Math.Max(1, (int)Math.Round(bb.w * s)), dh = Math.Max(1, (int)Math.Round(bb.h * s));
         var scaled = Resample(px, w, bb, dw, dh);
         if (tile) Squircle(scaled, dw, dh);
