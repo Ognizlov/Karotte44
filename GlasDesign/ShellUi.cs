@@ -9,7 +9,7 @@ internal sealed class ShellUi : IDisposable
     private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
 
     private readonly Settings _s;
-    private readonly TaskbarHider _hider = new();
+    private readonly TaskbarHider _hider;
     private readonly WorkArea _workArea = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly MediaService _media;
@@ -21,6 +21,8 @@ internal sealed class ShellUi : IDisposable
     private ControlCenterWindow? _cc;
     private LockScreenWindow? _lock;
     private StartMenuWindow? _start;
+    private TrayOverflowWindow? _overflow;
+    private bool _shellUiActive;
     private readonly DispatcherTimer _startTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -39,6 +41,10 @@ internal sealed class ShellUi : IDisposable
 
     /// Klick auf das GlasDesign-Symbol im Dock.
     public event Action? SettingsRequested;
+    /// "Zu Windows-Standard wechseln" (Dock, Hintergrund-Apps-Menue).
+    public event Action? WindowsStandardRequested;
+    /// "GlasDesign beenden" (Hintergrund-Apps-Menue).
+    public event Action? ExitRequested;
     private string _signature = "";
     private bool _hiddenForFullscreen; // Vollbild, Startmenue oder eingeblendete Taskleiste
     private bool? _hasBrightness;
@@ -47,6 +53,7 @@ internal sealed class ShellUi : IDisposable
     public ShellUi(Settings s)
     {
         _s = s;
+        _hider = new TaskbarHider(s);
         AiProvider.S = s;
         if (s.AssistantNameVersion < 2)
         {
@@ -96,6 +103,8 @@ internal sealed class ShellUi : IDisposable
                 _dock.SettingsRequested += () => SettingsRequested?.Invoke();
                 _dock.StartRequested += ToggleStartMenu;
                 _dock.AssistantRequested += () => ToggleAssistant();
+                _dock.OverflowRequested += ToggleOverflow;
+                _dock.WindowsStandardRequested += () => WindowsStandardRequested?.Invoke();
                 _dock.Show();
             }
             else if (!wantDock && _dock != null)
@@ -103,6 +112,7 @@ internal sealed class ShellUi : IDisposable
                 _dock.Close();
                 _dock = null;
                 _cc?.Hide();
+                _overflow?.Hide();
             }
 
             if (wantDock && _s.HideTaskbar) _hider.Hide();
@@ -156,6 +166,9 @@ internal sealed class ShellUi : IDisposable
                 _idleTimer.Stop();
                 LockStatus = "aus";
             }
+
+            // Maus-/Tastatur-Hooks nur, solange etwas sie braucht (Windows-Standard: gar nicht)
+            if (!(_s.Enabled && (startMenu || _s.LockScreen || _s.CloseAnimation))) InputTracker.Stop();
         }
         catch (Exception ex)
         {
@@ -174,6 +187,8 @@ internal sealed class ShellUi : IDisposable
         try
         {
             CheckFullscreen();
+            // Windows-Taskleiste versteckt halten – ausser waehrend das Windows-Startmenue/die Suche offen ist
+            if (_s.HideTaskbar && !_shellUiActive) _hider.Enforce();
         }
         catch (Exception ex)
         {
@@ -190,14 +205,16 @@ internal sealed class ShellUi : IDisposable
             if (_lock?.IsVisible == true) return; // waehrend des Sperrbildschirms bleibt das Dock aus
             // Dock ausblenden bei Vollbild sowie wenn Startmenue/Suche offen oder die Windows-Taskleiste
             // eingeblendet ist (sonst verdeckt das Dock deren Knoepfe)
+            _shellUiActive = SystemActions.IsShellUiActive();
             bool full = SystemActions.IsFullscreenForeground()
-                        || SystemActions.IsShellUiActive()
+                        || _shellUiActive
                         || (_s.HideTaskbar && _hider.IsRevealed());
             if (full == _hiddenForFullscreen) return;
             _hiddenForFullscreen = full;
             if (full)
             {
                 _cc?.Hide();
+                _overflow?.Hide();
                 _dock.Hide();
             }
             else
@@ -443,6 +460,56 @@ internal sealed class ShellUi : IDisposable
         }
     }
 
+    /// Pfeil im Dock: Hintergrund-Apps (wie der Infobereich-Pfeil bei Windows).
+    public void ToggleOverflow()
+    {
+        try
+        {
+            if (_overflow == null)
+            {
+                _overflow = new TrayOverflowWindow(_s);
+                _overflow.SettingsRequested += () => SettingsRequested?.Invoke();
+                _overflow.WindowsStandardRequested += () => WindowsStandardRequested?.Invoke();
+                _overflow.ExitRequested += () => ExitRequested?.Invoke();
+            }
+            if (_overflow.IsVisible)
+            {
+                _overflow.Hide();
+                return;
+            }
+            if ((DateTime.Now - _overflow.LastHidden).TotalMilliseconds < 350) return;
+            _cc?.Hide();
+            _start?.Hide();
+            double right, bottom;
+            if (_dock != null && _dock.IsVisible)
+            {
+                right = _dock.OverflowAnchorRight + 40;
+                bottom = _dock.SurfaceTop - 12;
+            }
+            else
+            {
+                right = SystemParameters.PrimaryScreenWidth - 12;
+                bottom = SystemParameters.PrimaryScreenHeight - 12;
+            }
+            right = Math.Min(right, SystemParameters.PrimaryScreenWidth - 8);
+            _overflow.Open(right, bottom);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Hintergrund-Apps", ex);
+        }
+    }
+
+    public void HideOverflow() => _overflow?.Hide();
+
+    /// Windows-Standard: Taskleiste und Arbeitsbereich so wie vor GlasDesign (auch wenn in dieser
+    /// Sitzung noch nichts ausgeblendet wurde, z. B. Reste einer frueheren Version).
+    public void RestoreWindowsDefaults()
+    {
+        try { _workArea.Restore(); } catch (Exception ex) { Log.Error("Arbeitsbereich", ex); }
+        try { _hider.Restore(force: true); } catch (Exception ex) { Log.Error("Taskleiste", ex); }
+    }
+
     private void CloseWindows()
     {
         _dock?.Close();
@@ -451,6 +518,8 @@ internal sealed class ShellUi : IDisposable
         _cc = null;
         _start?.Close();
         _start = null;
+        _overflow?.Close();
+        _overflow = null;
         _assistant?.Close();
         _assistant = null;
     }

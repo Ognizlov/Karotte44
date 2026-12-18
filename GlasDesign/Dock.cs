@@ -152,11 +152,19 @@ internal sealed class DockWindow : GlassWindow
     private static readonly System.Globalization.CultureInfo De = new("de-DE");
     private readonly TextBlock _time = Glass.Text("", 17, FontWeights.SemiBold);
     private readonly TextBlock _date = Glass.Text("", 11, FontWeights.Medium, 0.8);
+    private int _clockMinute = -1, _clockHour = -1;
+    private static readonly Dictionary<string, ImageSource?> WindowIcons = new(StringComparer.OrdinalIgnoreCase);
 
     public event Action? ControlCenterRequested;
     public event Action? SettingsRequested;
     public event Action? StartRequested;
     public event Action? AssistantRequested;
+    public event Action? OverflowRequested;
+    public event Action? WindowsStandardRequested;
+    private const double ChevronWidth = 30;
+
+    /// Rechte Kante des Pfeils fuer die Hintergrund-Apps (Bildschirmkoordinaten, fuer das Aufklapp-Menue).
+    public double OverflowAnchorRight => SurfaceLeft + SurfaceWidth - Pad - ClockWidth;
 
     public DockWindow(Settings s) : base(s)
     {
@@ -198,7 +206,7 @@ internal sealed class DockWindow : GlassWindow
                     Key = key,
                     ExePath = exe,
                     Name = Path.GetFileName(exe).Equals("SystemSettings.exe", StringComparison.OrdinalIgnoreCase) ? "Einstellungen" : AppWindows.DisplayName(exe),
-                    Icon = IconLoader.ForPath(exe) ?? IconLoader.ForWindow(ws[0].Hwnd),
+                    Icon = IconLoader.ForPath(exe) ?? WindowIcon(exe, ws[0].Hwnd),
                     Windows = ws,
                 });
             }
@@ -215,9 +223,23 @@ internal sealed class DockWindow : GlassWindow
         }
     }
 
+    /// Fenster-Symbol (falls die .exe keins liefert) nur einmal holen statt bei jeder Aktualisierung.
+    private static ImageSource? WindowIcon(string exe, IntPtr hwnd)
+    {
+        if (WindowIcons.TryGetValue(exe, out var img) && img != null) return img;
+        img = IconLoader.ForWindow(hwnd);
+        if (WindowIcons.Count > 200) WindowIcons.Clear();
+        WindowIcons[exe] = img;
+        return img;
+    }
+
     private void UpdateClock()
     {
         var now = DateTime.Now;
+        // nur bei Aenderung setzen: sonst wird das Dock jede 0,8 s komplett neu gezeichnet
+        if (now.Minute == _clockMinute && now.Hour == _clockHour && _time.Text.Length > 0) return;
+        _clockMinute = now.Minute;
+        _clockHour = now.Hour;
         _time.Text = now.ToString("HH:mm", De);
         _date.Text = now.ToString("ddd d. MMM", De).Replace("..", ".");
     }
@@ -280,7 +302,9 @@ internal sealed class DockWindow : GlassWindow
         g.MouseLeave += (_, _) => Glass.Hover(st, tt, false);
         g.ContextMenu = Glass.Menu(
             ("Einstellungen …", () => SettingsRequested?.Invoke()),
-            ("Kontrollzentrum", () => ControlCenterRequested?.Invoke()));
+            ("Kontrollzentrum", () => ControlCenterRequested?.Invoke()),
+            ("-", () => { }),
+            ("Zu Windows-Standard wechseln", () => WindowsStandardRequested?.Invoke()));
         return Glass.Clickable(g, () => SettingsRequested?.Invoke());
     }
 
@@ -306,6 +330,14 @@ internal sealed class DockWindow : GlassWindow
         g.MouseLeave += (_, _) => { Glass.Hover(st, tt, false); orb.Active = false; };
         g.ContextMenu = Glass.Menu(("KI-Assistent öffnen", () => AssistantRequested?.Invoke()));
         return Glass.Clickable(g, () => AssistantRequested?.Invoke());
+    }
+
+    /// Pfeil fuer die Hintergrund-Apps (wie "Ausgeblendete Symbole einblenden" bei Windows).
+    private FrameworkElement OverflowItem()
+    {
+        var glyph = Glass.Glyph("\uE70E", 13, 0.85); // Pfeil nach oben
+        var g = new Grid { Width = ChevronWidth, Height = DockHeight, Children = { glyph }, ToolTip = "Hintergrund-Apps" };
+        return Glass.Clickable(g, () => OverflowRequested?.Invoke());
     }
 
     /// Uhr am rechten Ende; Klick oeffnet das Kontrollzentrum.
@@ -343,9 +375,10 @@ internal sealed class DockWindow : GlassWindow
         _panel.Children.Add(Separator());
         if (S.ShowAssistant) _panel.Children.Add(AssistantItem());
         if (S.ShowAppInDock) _panel.Children.Add(AppItem());
+        _panel.Children.Add(OverflowItem());
         _panel.Children.Add(ClockItem());
 
-        double width = Pad * 2 + Slot + 13 + count * Slot + (sepAdded ? 13 : 0) + 13 + ClockWidth
+        double width = Pad * 2 + Slot + 13 + count * Slot + (sepAdded ? 13 : 0) + 13 + ChevronWidth + ClockWidth
                        + (S.ShowAppInDock ? Slot : 0) + (S.ShowAssistant ? Slot : 0);
         width = Math.Max(width, 120);
         SetSurfaceSize(width, DockHeight);

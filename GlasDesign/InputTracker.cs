@@ -72,12 +72,19 @@ internal static class InputTracker
     private static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetModuleHandle(string? name);
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")]
+    private static extern bool PostThreadMessage(uint threadId, uint msg, IntPtr wParam, IntPtr lParam);
+    private const uint WM_QUIT = 0x0012;
 
     private static HookProc? _mouseProc, _keyProc; // gegen Garbage Collection festhalten
     private static long _lastTick = Environment.TickCount64;
     private static int _kind;
     private static int _anchorX = int.MinValue, _anchorY;
     private static bool _started;
+    private static uint _threadId;
+    private static int _generation;
 
     /// true, wenn die Hooks laufen (sonst wird auf GetLastInputInfo zurueckgegriffen).
     public static bool Active { get; private set; }
@@ -86,14 +93,27 @@ internal static class InputTracker
     {
         if (_started) return;
         _started = true;
-        var t = new Thread(Run) { IsBackground = true, Name = "GlasDesign Eingaben" };
+        int gen = Interlocked.Increment(ref _generation);
+        var t = new Thread(() => Run(gen)) { IsBackground = true, Name = "GlasDesign Eingaben" };
         t.Start();
     }
 
-    private static void Run()
+    /// Hooks abbauen, wenn nichts sie mehr braucht (z. B. im Windows-Standard-Modus):
+    /// dann laeuft keine einzige Maus-/Tastatureingabe mehr ueber GlasDesign.
+    public static void Stop()
+    {
+        if (!_started) return;
+        _started = false;
+        Interlocked.Increment(ref _generation);
+        uint tid = _threadId;
+        if (tid != 0) PostThreadMessage(tid, WM_QUIT, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    private static void Run(int gen)
     {
         try
         {
+            _threadId = GetCurrentThreadId();
             _mouseProc = MouseHook;
             _keyProc = KeyHook;
             var mod = GetModuleHandle(null);
@@ -104,6 +124,13 @@ internal static class InputTracker
                 Log.Write($"Eingabe-Erkennung: Hooks nicht verfuegbar (Fehler {Marshal.GetLastWin32Error()}), nutze GetLastInputInfo");
                 if (m != IntPtr.Zero) UnhookWindowsHookEx(m);
                 if (k != IntPtr.Zero) UnhookWindowsHookEx(k);
+                return;
+            }
+            if (gen != Volatile.Read(ref _generation))
+            {
+                // waehrend des Starts schon wieder gestoppt
+                UnhookWindowsHookEx(m);
+                UnhookWindowsHookEx(k);
                 return;
             }
             Active = true;
@@ -117,7 +144,7 @@ internal static class InputTracker
         }
         finally
         {
-            Active = false;
+            if (gen == Volatile.Read(ref _generation) || !_started) Active = false;
         }
     }
 
@@ -127,13 +154,15 @@ internal static class InputTracker
         Interlocked.Exchange(ref _kind, (int)k);
     }
 
-    private static IntPtr MouseHook(int code, IntPtr wParam, IntPtr lParam)
+    // Direkt aus dem Speicher lesen statt Marshal.PtrToStructure: keine Speicher-Allokation pro Mausbewegung
+    // (Gaming-Maeuse melden bis zu 1000 Bewegungen pro Sekunde).
+    private static unsafe IntPtr MouseHook(int code, IntPtr wParam, IntPtr lParam)
     {
         if (code >= 0)
         {
             try
             {
-                var d = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+                var d = *(MSLLHOOKSTRUCT*)lParam;
                 if ((d.flags & LLMHF_INJECTED) == 0)
                 {
                     int msg = (int)wParam;
@@ -164,14 +193,14 @@ internal static class InputTracker
         return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
     }
 
-    private static IntPtr KeyHook(int code, IntPtr wParam, IntPtr lParam)
+    private static unsafe IntPtr KeyHook(int code, IntPtr wParam, IntPtr lParam)
     {
         if (code >= 0)
         {
             try
             {
                 int msg = (int)wParam;
-                var d = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+                var d = *(KBDLLHOOKSTRUCT*)lParam;
                 if ((d.flags & LLKHF_INJECTED) == 0)
                 {
                     bool isWin = d.vkCode is VK_LWIN or VK_RWIN;

@@ -14,21 +14,44 @@ namespace GlasDesign;
 /// Sparsam gezeichnet: alles landet ueber einen eigenen kleinen Pixel-Renderer in EINEM Bild
 /// (additives Licht wie bei echten Leuchtpunkten) – keine hunderte WPF-Ellipsen und Farbverlaeufe pro Bild,
 /// keine Speicher-Allokationen pro Bild.
+/// Gerechnet wird auf einem eigenen Thread mit genauem Bildtakt (FrameClock): gleichmaessig fluessig,
+/// ohne den UI-Thread zu belasten. Neu uebertragen wird nur der Bereich, in dem wirklich etwas leuchtet.
 internal sealed class AuraSphere : Image
 {
     private const int N = 320;
     private readonly double[] _px = new double[N], _py = new double[N], _pz = new double[N];
-    private double _t, _rotY, _rotX = 0.35, _amp, _energy, _hue;   // _hue: 0 = cyan (Zuhoeren), 1 = violett, 2 = pink (Sprechen)
+    // --- Zustand des Zeichen-Threads ---
+    private double _t, _rotY, _rotX = 0.35, _amp, _energy, _hue, _level;   // _hue: 0 = cyan (Zuhoeren), 1 = violett, 2 = pink (Sprechen)
     private readonly double[] _ripples = { 0, 0.33, 0.66 };
+    private float[] _r = Array.Empty<float>(), _g = Array.Empty<float>(), _b = Array.Empty<float>();
+    private int _bx0, _by0, _bx1, _by1;          // Bereich, in den dieses Bild gezeichnet hat
+    private int _ox0, _oy0, _ox1 = -1, _oy1 = -1; // Bereich des vorigen Bildes
 
+    // --- gemeinsam (unter _sync) ---
+    private readonly object _sync = new();
+    private int[] _shared = Array.Empty<int>();   // fertige Pixel (vormultipliziertes BGRA)
+    private int _dx0, _dy0, _dx1 = -1, _dy1 = -1; // noch nicht uebertragener Bereich
+    private bool _posted;
+
+    // --- UI ---
     private WriteableBitmap? _wb;
     private int _w, _h;
     private double _scale = 1;
-    private float[] _r = Array.Empty<float>(), _g = Array.Empty<float>(), _b = Array.Empty<float>();
-    private int[] _out = Array.Empty<int>();
+    private Thread? _thread;
+    private volatile bool _run;
+    private volatile int _fps;
+    private volatile int _mode;
+    private readonly AutoResetEvent _wake = new(false);
+    private readonly Action _blit;
 
-    public double Level;             // Lautstaerke 0..1 (Mikrofon oder Ausgabe)
-    public AssistantHub.Mode Mode;
+    /// Liefert die aktuelle Lautstaerke 0..1 (Mikrofon oder Ausgabe). Wird im Zeichen-Thread aufgerufen.
+    public Func<double>? LevelSource;
+
+    public AssistantHub.Mode Mode
+    {
+        get => (AssistantHub.Mode)_mode;
+        set => _mode = (int)value;
+    }
 
     public AuraSphere()
     {
@@ -45,7 +68,37 @@ internal sealed class AuraSphere : Image
         IsHitTestVisible = false;
         Stretch = Stretch.Fill;
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.Linear);
-        Loaded += (_, _) => EnsureBuffer();
+        _blit = Blit;
+        Loaded += (_, _) => { EnsureBuffer(); ApplyFps(); };
+        DpiChanged += (_, _) => { EnsureBuffer(); ApplyFps(); };
+    }
+
+    /// Bildrate setzen (0 = anhalten). Aufruf vom UI-Thread.
+    public void SetFps(int fps)
+    {
+        _fps = Math.Max(0, fps);
+        ApplyFps();
+    }
+
+    private void ApplyFps()
+    {
+        if (_wb == null) return;
+        if (_fps > 0 && _thread == null)
+        {
+            _run = true;
+            _thread = new Thread(Loop) { IsBackground = true, Name = "Athena-Kugel", Priority = ThreadPriority.AboveNormal };
+            _thread.Start();
+        }
+        _wake.Set();
+    }
+
+    /// Zeichen-Thread beenden (Fenster geschlossen).
+    public void Shutdown()
+    {
+        _run = false;
+        _wake.Set();
+        _thread?.Join(500);
+        _thread = null;
     }
 
     private void EnsureBuffer()
@@ -56,26 +109,81 @@ internal sealed class AuraSphere : Image
         double wd = double.IsNaN(Width) ? ActualWidth : Width, hd = double.IsNaN(Height) ? ActualHeight : Height;
         int w = Math.Max(16, (int)Math.Round(wd * scale)), h = Math.Max(16, (int)Math.Round(hd * scale));
         if (_wb != null && w == _w && h == _h) return;
+        Shutdown(); // Groesse aendert sich -> Thread mit den neuen Puffern neu starten
         _w = w; _h = h; _scale = scale;
         _r = new float[w * h]; _g = new float[w * h]; _b = new float[w * h];
-        _out = new int[w * h];
+        lock (_sync)
+        {
+            _shared = new int[w * h];
+            _dx1 = _dy1 = -1;
+            _posted = false;
+        }
+        _ox1 = _oy1 = -1;
         _wb = new WriteableBitmap(w, h, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null);
         Source = _wb;
     }
 
+    private void Loop()
+    {
+        using var clock = new FrameClock();
+        double last = clock.Now;
+        bool paused = true;
+        while (_run)
+        {
+            int fps = _fps;
+            if (fps <= 0)
+            {
+                paused = true;
+                _wake.WaitOne();
+                continue;
+            }
+            if (paused)
+            {
+                paused = false;
+                clock.Reset();
+                last = clock.Now;
+            }
+            double now = clock.WaitNext(fps);
+            if (!_run) break;
+            double dt = Math.Clamp(now - last, 0.001, 0.1);
+            last = now;
+            try { Frame(dt); }
+            catch (Exception ex)
+            {
+                Log.Error("KI-Kugel", ex);
+                Thread.Sleep(500);
+            }
+        }
+    }
+
+    private void Frame(double dt)
+    {
+        double level = 0;
+        try { level = LevelSource?.Invoke() ?? 0; } catch { }
+        _level += (level - _level) * (1 - Math.Exp(-dt * 20));
+        Step(dt);
+        Render();
+        bool post = false;
+        lock (_sync)
+        {
+            if (!_posted) { _posted = true; post = true; }
+        }
+        if (post) Dispatcher.BeginInvoke(_blit, DispatcherPriority.Render);
+    }
+
     /// Ein Animationsschritt (dt in Sekunden).
-    public void Step(double dt)
+    private void Step(double dt)
     {
         _t += dt;
         double targetAmp, spin, targetHue, targetEnergy;
         switch (Mode)
         {
             case AssistantHub.Mode.Listening:
-                targetAmp = 0.03 + Level * 0.24; spin = 0.6; targetHue = 0; targetEnergy = 0.75; break;
+                targetAmp = 0.03 + _level * 0.24; spin = 0.6; targetHue = 0; targetEnergy = 0.75; break;
             case AssistantHub.Mode.Thinking:
                 targetAmp = 0.07; spin = 2.4; targetHue = 1; targetEnergy = 0.9; break;
             case AssistantHub.Mode.Speaking:
-                targetAmp = 0.04 + Level * 0.22; spin = 0.9; targetHue = 2; targetEnergy = 1; break;
+                targetAmp = 0.04 + _level * 0.22; spin = 0.9; targetHue = 2; targetEnergy = 1; break;
             default:
                 targetAmp = 0.025 + 0.015 * Math.Sin(_t * 1.3); spin = 0.22; targetHue = 1; targetEnergy = 0.35; break;
         }
@@ -89,15 +197,29 @@ internal sealed class AuraSphere : Image
             _ripples[i] += dt * (0.5 + _energy * 0.7);
             if (_ripples[i] > 1) _ripples[i] -= 1;
         }
-        if (_wb == null) EnsureBuffer();
-        if (_wb == null) return;
-        Render();
-        _wb.WritePixels(new Int32Rect(0, 0, _w, _h), _out, _w * 4, 0);
+    }
+
+    /// UI-Thread: fertige Pixel des veraenderten Bereichs ins Bild uebertragen.
+    private void Blit()
+    {
+        var wb = _wb;
+        lock (_sync)
+        {
+            _posted = false;
+            if (wb == null || _dx1 < _dx0 || _dy1 < _dy0 || _shared.Length != _w * _h) return;
+            try
+            {
+                var rect = new Int32Rect(_dx0, _dy0, _dx1 - _dx0 + 1, _dy1 - _dy0 + 1);
+                wb.WritePixels(rect, _shared, _w * 4, _dx0, _dy0);
+            }
+            catch (Exception ex) { Log.Error("KI-Kugel.Bild", ex); }
+            _dx1 = _dy1 = -1;
+        }
     }
 
     private void Render()
     {
-        Array.Clear(_r); Array.Clear(_g); Array.Clear(_b);
+        _bx0 = _w; _by0 = _h; _bx1 = -1; _by1 = -1;
         double cx = _w / 2.0, cy = _h / 2.0, R = Math.Min(_w, _h) * 0.36, sc = _scale;
         var col = Lerp3(_hue);
         float cr = col.R / 255f, cg = col.G / 255f, cb = col.B / 255f;
@@ -140,16 +262,54 @@ internal sealed class AuraSphere : Image
             Dot(sx, sy, size, dr * alpha, dg * alpha, db * alpha);
         }
 
-        // in Pixel umwandeln (vormultipliziertes Alpha, Licht wird hell statt zu ueberlaufen)
-        var r = _r; var g = _g; var b = _b; var o = _out;
-        for (int i = 0; i < o.Length; i++)
+        // Umzuwandelnder Bereich: was jetzt leuchtet + was im vorigen Bild leuchtete (muss geloescht werden)
+        int ux0 = Math.Min(_bx0, _ox0), uy0 = Math.Min(_by0, _oy0), ux1 = Math.Max(_bx1, _ox1), uy1 = Math.Max(_by1, _oy1);
+        if (_ox1 < 0) { ux0 = _bx0; uy0 = _by0; ux1 = _bx1; uy1 = _by1; }
+        if (_bx1 < 0) { ux0 = _ox0; uy0 = _oy0; ux1 = _ox1; uy1 = _oy1; }
+        _ox0 = _bx0; _oy0 = _by0; _ox1 = _bx1; _oy1 = _by1;
+        if (ux1 < ux0 || uy1 < uy0) return;
+
+        // in Pixel umwandeln (vormultipliziertes Alpha, Licht wird hell statt zu ueberlaufen);
+        // die Licht-Summen werden dabei gleich wieder geleert -> kein eigenes Loeschen noetig
+        var r = _r; var g = _g; var b = _b;
+        lock (_sync)
         {
-            float rr = r[i], gg = g[i], bb = b[i];
-            if (rr + gg + bb < 0.004f) { o[i] = 0; continue; }
-            if (rr > 1) rr = 1; if (gg > 1) gg = 1; if (bb > 1) bb = 1;
-            float a = rr > gg ? (rr > bb ? rr : bb) : (gg > bb ? gg : bb);
-            o[i] = ((int)(a * 255) << 24) | ((int)(rr * 255) << 16) | ((int)(gg * 255) << 8) | (int)(bb * 255);
+            var o = _shared;
+            if (o.Length != r.Length) return;
+            for (int py = uy0; py <= uy1; py++)
+            {
+                int row = py * _w;
+                for (int i = row + ux0, end = row + ux1; i <= end; i++)
+                {
+                    float rr = r[i], gg = g[i], bb = b[i];
+                    if (rr + gg + bb < 0.004f)
+                    {
+                        o[i] = 0;
+                        if (rr != 0 || gg != 0 || bb != 0) { r[i] = 0; g[i] = 0; b[i] = 0; }
+                        continue;
+                    }
+                    r[i] = 0; g[i] = 0; b[i] = 0;
+                    if (rr > 1) rr = 1; if (gg > 1) gg = 1; if (bb > 1) bb = 1;
+                    float a = rr > gg ? (rr > bb ? rr : bb) : (gg > bb ? gg : bb);
+                    o[i] = ((int)(a * 255) << 24) | ((int)(rr * 255) << 16) | ((int)(gg * 255) << 8) | (int)(bb * 255);
+                }
+            }
+            if (_dx1 < 0) { _dx0 = ux0; _dy0 = uy0; _dx1 = ux1; _dy1 = uy1; }
+            else
+            {
+                _dx0 = Math.Min(_dx0, ux0); _dy0 = Math.Min(_dy0, uy0);
+                _dx1 = Math.Max(_dx1, ux1); _dy1 = Math.Max(_dy1, uy1);
+            }
         }
+    }
+
+    private void Touch(int x0, int y0, int x1, int y1)
+    {
+        if (x1 < x0 || y1 < y0) return;
+        if (x0 < _bx0) _bx0 = x0;
+        if (y0 < _by0) _by0 = y0;
+        if (x1 > _bx1) _bx1 = x1;
+        if (y1 > _by1) _by1 = y1;
     }
 
     /// Weicher Leuchthof (Helligkeit faellt zum Rand hin ab).
@@ -158,6 +318,7 @@ internal sealed class AuraSphere : Image
         if (rad < 0.5) return;
         int x0 = Math.Max(0, (int)(x - rad)), x1 = Math.Min(_w - 1, (int)(x + rad) + 1);
         int y0 = Math.Max(0, (int)(y - rad)), y1 = Math.Min(_h - 1, (int)(y + rad) + 1);
+        Touch(x0, y0, x1, y1);
         double inv = 1.0 / (rad * rad);
         for (int py = y0; py <= y1; py++)
         {
@@ -179,8 +340,10 @@ internal sealed class AuraSphere : Image
     {
         int x0 = Math.Max(0, (int)(x - rad - 1)), x1 = Math.Min(_w - 1, (int)(x + rad) + 1);
         int y0 = Math.Max(0, (int)(y - rad - 1)), y1 = Math.Min(_h - 1, (int)(y + rad) + 1);
+        Touch(x0, y0, x1, y1);
         // sehr kleine Punkte: Flaeche erhalten, damit sie nicht flackern
         double area = rad < 0.7 ? rad * rad / 0.49 : 1;
+        double rr = Math.Max(rad, 0.7) + 0.5;
         for (int py = y0; py <= y1; py++)
         {
             double dy = py + 0.5 - y;
@@ -189,7 +352,7 @@ internal sealed class AuraSphere : Image
             {
                 double dx = px + 0.5 - x;
                 double d = Math.Sqrt(dx * dx + dy * dy);
-                double v = Math.Max(rad, 0.7) + 0.5 - d;
+                double v = rr - d;
                 if (v <= 0) continue;
                 float f = (float)(Math.Min(1, v) * area);
                 _r[row + px] += cr * f; _g[row + px] += cg * f; _b[row + px] += cb * f;
@@ -204,6 +367,9 @@ internal sealed class AuraSphere : Image
         int n = Math.Max(24, (int)(circ / (0.9 * sc)));
         double cr0 = Math.Cos(rot), sr0 = Math.Sin(rot);
         double step = circ / n;
+        // umschliessendes Rechteck der (gedrehten) Ellipse
+        double hw = Math.Sqrt(rx * rx * cr0 * cr0 + ry * ry * sr0 * sr0) + 2, hh = Math.Sqrt(rx * rx * sr0 * sr0 + ry * ry * cr0 * cr0) + 2;
+        Touch(Math.Max(0, (int)(cx - hw)), Math.Max(0, (int)(cy - hh)), Math.Min(_w - 1, (int)(cx + hw) + 1), Math.Min(_h - 1, (int)(cy + hh) + 1));
         for (int i = 0; i < n; i++)
         {
             if (dash > 0 && (i * step) % dash > dash * 0.25) continue;
@@ -252,13 +418,12 @@ internal sealed class AuraWidgetWindow : GlassWindow
     private readonly WidgetManager _mgr;
     private readonly AuraSphere _sphere = new() { Width = W - 20, Height = 200 };
     private readonly TextBlock _name, _state, _caption;
-    private readonly DispatcherTimer _frame = new(DispatcherPriority.Render);
     private readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _captionTimer = new() { Interval = TimeSpan.FromSeconds(14) };
     private AudioSpectrum? _out;                 // Ausgabe-Pegel waehrend des Sprechens
-    private readonly float[] _bands = new float[28];
-    private DateTime _lastStep = DateTime.Now;
+    private readonly float[] _bands = new float[28];   // nur im Zeichen-Thread der Kugel benutzt
     private bool _covered;
+    private readonly long _demoStart = Environment.TickCount64;
 
     public static bool Demo;                      // Testlauf: Zustaende durchspielen
 
@@ -307,19 +472,20 @@ internal sealed class AuraWidgetWindow : GlassWindow
             ("Widget ausblenden", () => _mgr.SetAura(false)));
         MouseLeftButtonDown += OnMouseDown;
 
-        _frame.Tick += (_, _) => Frame();
+        _sphere.LevelSource = CurrentLevel;
+        if (Demo) _sphere.Mode = AssistantHub.Mode.Speaking;
         _watch.Tick += (_, _) => Watch();
         _captionTimer.Tick += (_, _) => { _captionTimer.Stop(); FadeCaption(); };
         AssistantHub.Changed += OnHub;
         IsVisibleChanged += (_, _) =>
         {
             if (IsVisible) { _watch.Start(); UpdateTimer(); }
-            else { _watch.Stop(); _frame.Stop(); }
+            else { _watch.Stop(); _sphere.SetFps(0); }
         };
         Closed += (_, _) =>
         {
             AssistantHub.Changed -= OnHub;
-            _frame.Stop();
+            _sphere.Shutdown();
             _watch.Stop();
             _out?.Dispose();
             _out = null;
@@ -330,7 +496,7 @@ internal sealed class AuraWidgetWindow : GlassWindow
     private void OnHub()
     {
         var m = AssistantHub.Current;
-        _sphere.Mode = m;
+        _sphere.Mode = Demo ? AssistantHub.Mode.Speaking : m;
         _name.Text = AssistantHub.Name.ToUpperInvariant();
         _state.Text = m switch
         {
@@ -356,14 +522,14 @@ internal sealed class AuraWidgetWindow : GlassWindow
     private void FadeCaption() =>
         _caption.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(600)));
 
-    /// Bildrate passend zum Zustand: aktiv fluessig, im Leerlauf sparsam, verdeckt gar nicht.
+    /// Bildrate passend zum Zustand: aktiv sehr fluessig, im Leerlauf gleichmaessig 30, verdeckt gar nicht.
+    /// (Der genaue Takt auf eigenem Thread macht 30 Bilder/s ruckelfrei – vorher waren es ungleichmaessige 10.)
     private void UpdateTimer()
     {
-        if (!IsVisible || _covered) { _frame.Stop(); return; }
+        if (!IsVisible || _covered) { _sphere.SetFps(0); return; }
         bool active = AssistantHub.Current != AssistantHub.Mode.Idle || Demo;
-        int fps = active ? (S.EcoMode ? 20 : 30) : (S.EcoMode ? 5 : 10);
-        _frame.Interval = TimeSpan.FromMilliseconds(1000.0 / fps);
-        if (!_frame.IsEnabled) { _lastStep = DateTime.Now; _frame.Start(); }
+        int fps = active ? (S.EcoMode ? 30 : 60) : (S.EcoMode ? 20 : 30);
+        _sphere.SetFps(fps);
     }
 
     private void Watch()
@@ -372,42 +538,29 @@ internal sealed class AuraWidgetWindow : GlassWindow
         if (covered != _covered) { _covered = covered; UpdateTimer(); }
     }
 
-    private bool IsCovered()
-    {
-        try
-        {
-            var fg = GetForegroundWindow();
-            if (fg == IntPtr.Zero || AppWindows.IsOwn(fg) || SystemActions.IsDesktopLike(fg) || IsIconic(fg)) return false;
-            if (!GetWindowRect(fg, out var r) || !GetWindowRect(Hwnd, out var me)) return false;
-            return r.Left <= me.Left + 20 && r.Top <= me.Top + 20 && r.Right >= me.Right - 20 && r.Bottom >= me.Bottom - 20;
-        }
-        catch { return false; }
-    }
+    /// Verdeckt? Prueft, ob an irgendeiner Stelle des Widgets ueberhaupt das Widget selbst oben liegt
+    /// (nicht nur, ob das Vordergrundfenster es abdeckt).
+    private bool IsCovered() => Occlusion.IsHidden(Hwnd, (ShadowMargin + 20) * Scale);
 
-    private double _demoT;
-
-    private void Frame()
+    /// Lautstaerke fuer die Kugel (laeuft im Zeichen-Thread der Kugel).
+    private double CurrentLevel()
     {
-        var now = DateTime.Now;
-        double dt = Math.Clamp((now - _lastStep).TotalSeconds, 0.001, 0.2);
-        _lastStep = now;
-        double level = 0;
         if (Demo)
         {
-            _demoT += dt;
-            _sphere.Mode = AssistantHub.Mode.Speaking;
-            level = 0.45 + 0.4 * Math.Abs(Math.Sin(_demoT * 6.5) * Math.Sin(_demoT * 2.1));
+            double t = (Environment.TickCount64 - _demoStart) / 1000.0;
+            return 0.45 + 0.4 * Math.Abs(Math.Sin(t * 6.5) * Math.Sin(t * 2.1));
         }
-        else if (AssistantHub.Current == AssistantHub.Mode.Listening) level = AssistantHub.MicLevel;
-        else if (AssistantHub.Current == AssistantHub.Mode.Speaking && _out != null && _out.HasSound)
+        var mode = AssistantHub.Current;
+        if (mode == AssistantHub.Mode.Listening) return AssistantHub.MicLevel;
+        var o = _out;
+        if (mode == AssistantHub.Mode.Speaking && o != null && o.HasSound)
         {
-            _out.GetBands(_bands);
+            o.GetBands(_bands);
             double sum = 0;
             for (int i = 2; i < 18; i++) sum += _bands[i];
-            level = Math.Clamp(sum / 16 * 1.4, 0, 1);
+            return Math.Clamp(sum / 16 * 1.4, 0, 1);
         }
-        _sphere.Level += (level - _sphere.Level) * 0.5;
-        _sphere.Step(dt);
+        return 0;
     }
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)

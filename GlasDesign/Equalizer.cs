@@ -341,18 +341,8 @@ internal sealed class EqualizerWidgetWindow : GlassWindow
         _status.Text = sound ? "Live" : "Kein Ton";
     }
 
-    /// Liegt ein maximiertes oder Vollbild-Fenster ueber dem Widget?
-    private bool IsCovered()
-    {
-        try
-        {
-            var fg = GetForegroundWindow();
-            if (fg == IntPtr.Zero || AppWindows.IsOwn(fg) || SystemActions.IsDesktopLike(fg) || IsIconic(fg)) return false;
-            if (!GetWindowRect(fg, out var r) || !GetWindowRect(Hwnd, out var me)) return false;
-            return r.Left <= me.Left + 20 && r.Top <= me.Top + 20 && r.Right >= me.Right - 20 && r.Bottom >= me.Bottom - 20;
-        }
-        catch { return false; }
-    }
+    /// Komplett verdeckt (von irgendeinem Fenster, nicht nur dem Vordergrundfenster)?
+    private bool IsCovered() => Occlusion.IsHidden(Hwnd, (ShadowMargin + 20) * Scale);
 
     private void Frame()
     {

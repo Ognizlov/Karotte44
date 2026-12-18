@@ -153,6 +153,56 @@ internal static class PcControl
         return $"{name} ist geschlossen.";
     }
 
+    public static bool IsProtected(string procName) => Protected.Contains(procName);
+
+    /// Alle Prozesse einer Programmdatei beenden (Rechtsklick -> Beenden im Hintergrund-Apps-Menue):
+    /// erst freundlich (wie Klick aufs X), laeuft es danach nur noch im Hintergrund weiter, ganz beenden.
+    public static async Task<string> CloseExeAsync(string exePath, string name)
+    {
+        var procName = Path.GetFileNameWithoutExtension(exePath);
+        if (Protected.Contains(procName)) return $"{name} gehört zu Windows und bleibt an.";
+        var pids = new List<int>();
+        foreach (var p in Process.GetProcesses())
+        {
+            try
+            {
+                if (p.Id == Environment.ProcessId) continue;
+                var path = Native.ProcessPath((uint)p.Id);
+                if (path != null && path.Equals(exePath, StringComparison.OrdinalIgnoreCase)) pids.Add(p.Id);
+            }
+            catch { }
+            finally { p.Dispose(); }
+        }
+        if (pids.Count == 0) return $"{name} läuft nicht mehr.";
+        var pidSet = pids.ToHashSet();
+        var wins = OpenWindows().Where(w => pidSet.Contains(w.Pid)).ToList();
+        foreach (var w in wins) PostMessage(w.Hwnd, 0x0010 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero);
+        if (wins.Count > 0)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                await Task.Delay(250);
+                if (!wins.Any(w => Native.IsWindow(w.Hwnd) && Native.IsWindowVisible(w.Hwnd))) break;
+            }
+            if (wins.Any(w => Native.IsWindow(w.Hwnd) && Native.IsWindowVisible(w.Hwnd)))
+                return $"{name} fragt gerade nach (z. B. „Speichern?“).";
+        }
+        int killed = 0;
+        foreach (var pid in pids)
+        {
+            try
+            {
+                using var p = Process.GetProcessById(pid);
+                if (p.HasExited) continue;
+                p.Kill(entireProcessTree: true);
+                killed++;
+            }
+            catch (Exception ex) { Log.Write($"Hintergrund-App {procName} ({pid}) nicht beendet: {ex.Message}"); }
+        }
+        await Task.Delay(300);
+        return pids.Any(Alive) ? $"{name} ließ sich nicht beenden (evtl. braucht es Adminrechte)." : $"{name} wurde beendet.";
+    }
+
     private static bool Alive(int pid)
     {
         try { using var p = Process.GetProcessById(pid); return !p.HasExited; }

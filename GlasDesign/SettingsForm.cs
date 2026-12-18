@@ -16,7 +16,10 @@ internal sealed class SettingsForm : Form
     private static readonly Color Dim = Color.FromArgb(160, 160, 170);
     private static readonly Color Accent = Color.FromArgb(96, 180, 255);
 
-    private readonly CheckBox _enabled = new();
+    private readonly Button _modeBtn = new();
+    private readonly Label _modeLabel = new();
+    private readonly Action<bool>? _setStandard;
+    private readonly Action<IWin32Window?>? _fullReset;
     private readonly ComboBox _taskbar = new();
     private readonly Button _color = new();
     private readonly TrackBar _opacity = new();
@@ -97,9 +100,12 @@ internal sealed class SettingsForm : Form
     private readonly TableLayoutPanel _root;
     private readonly Action? _showLock;
 
-    public SettingsForm(Settings s, Action onChanged, WidgetManager? widgets = null, Action? showLock = null, Func<string>? lockStatus = null)
+    public SettingsForm(Settings s, Action onChanged, WidgetManager? widgets = null, Action? showLock = null, Func<string>? lockStatus = null,
+                        Action<bool>? setStandard = null, Action<IWin32Window?>? fullReset = null)
     {
         _s = s;
+        _setStandard = setStandard;
+        _fullReset = fullReset;
         _onChanged = onChanged;
         _widgets = widgets;
         _applyDelay.Tick += (_, _) => ApplyNow();
@@ -150,9 +156,34 @@ internal sealed class SettingsForm : Form
         root.Controls.Add(title);
         root.Controls.Add(subtitle);
 
-        Check(_enabled, "Glas-Effekte aktiv");
-        _enabled.Font = new Font("Segoe UI Semibold", 11f);
-        root.Controls.Add(_enabled);
+        // --- Modus: GlasDesign <-> Windows-Standard (jederzeit hin und zurueck) ---
+        var mode = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 2) };
+        _modeLabel.AutoSize = true;
+        _modeLabel.Font = new Font("Segoe UI Semibold", 11f);
+        _modeLabel.Margin = new Padding(2, 9, 12, 0);
+        _modeBtn.FlatStyle = FlatStyle.Flat;
+        _modeBtn.ForeColor = Color.White;
+        _modeBtn.AutoSize = true;
+        _modeBtn.Font = new Font("Segoe UI Semibold", 10f);
+        _modeBtn.Padding = new Padding(10, 3, 10, 3);
+        _modeBtn.Margin = new Padding(0, 4, 8, 2);
+        _modeBtn.FlatAppearance.BorderSize = 0;
+        _modeBtn.Click += (_, _) =>
+        {
+            _applyDelay.Stop();
+            _setStandard?.Invoke(_s.Enabled);
+            RefreshMode();
+        };
+        var reset = SmallButton("Alles zurücksetzen …");
+        reset.Margin = new Padding(0, 4, 0, 2);
+        reset.Click += (_, _) => _fullReset?.Invoke(this);
+        mode.Controls.Add(_modeLabel);
+        mode.Controls.Add(_modeBtn);
+        mode.Controls.Add(reset);
+        root.Controls.Add(mode);
+        root.Controls.Add(Hint("Windows-Standard: Taskleiste, Startmenü, Desktop-Symbole, Hell/Dunkel und Ton wieder wie vor GlasDesign – " +
+                               "das Symbol unten rechts bleibt, damit du jederzeit zurückwechseln kannst. „Alles zurücksetzen“ macht dasselbe, " +
+                               "nimmt GlasDesign aus dem Autostart und beendet es."));
 
         // zwei Spalten, damit das Fenster nicht zu hoch wird
         var cols = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = Padding.Empty };
@@ -289,7 +320,7 @@ internal sealed class SettingsForm : Form
         _lockStatus.ForeColor = Accent;
         _lockStatus.Margin = new Padding(3, 8, 3, 0);
         ls.Controls.Add(_lockStatus);
-        _statusTimer.Tick += (_, _) => UpdateLockStatus();
+        _statusTimer.Tick += (_, _) => { UpdateLockStatus(); RefreshMode(); };
         _statusTimer.Start();
         UpdateLockStatus();
         ls.Controls.Add(Hint("Kein echtes Sperren: Maus bewegen oder eine Taste drücken blendet ihn wieder aus. " +
@@ -748,7 +779,7 @@ internal sealed class SettingsForm : Form
 
     private void LoadValues()
     {
-        _enabled.Checked = _s.Enabled;
+        RefreshMode();
         _taskbar.SelectedIndex = Array.FindIndex(TaskbarItems, i => i.v == _s.Taskbar);
         _windows.SelectedIndex = Array.FindIndex(WindowItems, i => i.v == _s.Windows);
         _opacity.Value = Math.Clamp(_s.TintOpacity, 0, 100);
@@ -794,7 +825,6 @@ internal sealed class SettingsForm : Form
 
     private void Wire()
     {
-        _enabled.CheckedChanged += (_, _) => { _s.Enabled = _enabled.Checked; Changed(); };
         _showDock.CheckedChanged += (_, _) => { _s.ShowDock = _showDock.Checked; Changed(); };
         _showWidgets.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowWidgets = _showWidgets.Checked; Changed(); };
         _equalizer.CheckedChanged += (_, _) => { if (_loading) return; _s.ShowEqualizer = _equalizer.Checked; Changed(); };
@@ -986,6 +1016,18 @@ internal sealed class SettingsForm : Form
         bool stored = AssistantKey.HasStoredKey;
         _keyStatus.Text = stored ? "✓ gespeichert" : AssistantKey.Available ? "aus Umgebungsvariable" : "fehlt noch";
         _keyStatus.ForeColor = stored || AssistantKey.Available ? Color.FromArgb(90, 220, 150) : Color.FromArgb(255, 170, 90);
+    }
+
+    /// Modus-Anzeige aktualisieren (auch wenn ueber das Tray-Menue oder das Dock gewechselt wurde).
+    public void RefreshMode()
+    {
+        bool glas = _s.Enabled;
+        string label = glas ? "Modus: GlasDesign" : "Modus: Windows-Standard";
+        string btn = glas ? "Zu Windows-Standard wechseln" : "Zu GlasDesign wechseln";
+        if (_modeLabel.Text != label) _modeLabel.Text = label;
+        if (_modeBtn.Text != btn) _modeBtn.Text = btn;
+        var bg = glas ? Color.FromArgb(70, 70, 80) : Color.FromArgb(10, 132, 255);
+        if (_modeBtn.BackColor != bg) _modeBtn.BackColor = bg;
     }
 
     private void UpdateGridLabel() => _gridSizeValue.Text = $"{_gridSize.Value * 10} px";

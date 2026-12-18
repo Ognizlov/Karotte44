@@ -116,6 +116,12 @@ jobs:
           Shot "assistant"
           Cmd 'assistant-hide'
           Start-Sleep 1
+          # Hintergrund-Apps (Pfeil im Dock)
+          Cmd 'overflow'
+          Start-Sleep 3
+          Shot "overflow"
+          Cmd 'overflow-hide'
+          Start-Sleep 1
           # Schliess-Animation (im Test 8x langsamer) mitten im Ablauf fotografieren
           Cmd 'close-demo'
           Start-Sleep -Milliseconds 1500
@@ -126,6 +132,14 @@ jobs:
           Start-Sleep 8
           Shot "perf"
           Cmd 'perf-close'
+          # Windows-Standard: alles wie vor GlasDesign (Taskleiste wieder da), dann zurueck zu GlasDesign
+          Start-Sleep 1
+          Cmd 'standard'
+          Start-Sleep 4
+          Shot "standard"
+          Cmd 'glas'
+          Start-Sleep 4
+          Shot "back"
           # Sperrbildschirm muss ~2 min nach dem Start (ohne echte Eingabe) von selbst erscheinen
           $log = "$env:APPDATA\GlasDesign\log.txt"
           $deadline = (Get-Date).AddSeconds(110)
@@ -143,6 +157,39 @@ jobs:
           Get-Content "$env:APPDATA\GlasDesign\log.txt" -ErrorAction SilentlyContinue
           Write-Output "===ENDLOG==="
           Stop-Process -Name GlasDesign -ErrorAction SilentlyContinue
+
+      - name: Leistungsvergleich (bisherige vs. neue Version)
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force oldver | Out-Null
+          gh release download glasdesign-latest -p "GlasDesignV*.exe" -D oldver --clobber 2>$null
+          $old = Get-ChildItem oldver\GlasDesignV*.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          $runs = @()
+          if ($old) { $runs += ,@($old.FullName, "alt ($($old.BaseName))") }
+          $runs += ,@((Resolve-Path out\GlasDesign.exe).Path, "neu")
+          function StopAll { Get-Process | Where-Object { $_.ProcessName -like 'GlasDesign*' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 2 }
+          function PerfRun($exe, $label, $argList, $secs) {
+            StopAll
+            Set-Content "$env:APPDATA\GlasDesign\settings.json" '{"LockScreenMinutes":60}'
+            $p = Start-Process $exe -ArgumentList $argList -PassThru
+            Start-Sleep 20
+            $p.Refresh(); $t0 = $p.TotalProcessorTime; $sw = [Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep $secs
+            $p.Refresh(); $t1 = $p.TotalProcessorTime
+            $ms = ($t1 - $t0).TotalMilliseconds
+            $pct = $ms / $sw.Elapsed.TotalMilliseconds * 100
+            $ws = [Math]::Round($p.WorkingSet64 / 1MB)
+            Write-Output ("PERF {0,-22} {1,-8}: {2,5:N1} % eines CPU-Kerns ({3:N0} ms CPU in {4:N0} s), RAM {5} MB" -f $label, $argList[-1], $pct, $ms, $sw.Elapsed.TotalSeconds, $ws)
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          }
+          foreach ($r in $runs) {
+            PerfRun $r[0] $r[1] @('--tray','ruhig') 30
+            PerfRun $r[0] $r[1] @('--tray','--demo-eq','animiert') 30
+          }
+          StopAll
 
       - name: Screenshot hochladen
         if: always()

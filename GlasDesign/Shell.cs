@@ -233,25 +233,44 @@ internal static class IconLoader
 
 internal sealed class TaskbarHider
 {
+    private readonly Settings _s;
     private bool _active;
-    private int _originalState = -1;
 
-    /// Taskleiste auf "automatisch ausblenden" stellen. Windows blendet sie dann selbst ein,
-    /// wenn man die Windows-Taste drueckt – mit funktionierenden Knoepfen und Startmenue an der richtigen Stelle.
+    public TaskbarHider(Settings s) => _s = s;
+
+    /// Windows-Taskleiste komplett ausblenden: auf "automatisch ausblenden" stellen (damit Fenster den ganzen
+    /// Bildschirm nutzen) UND das Fenster selbst verstecken – so faehrt sie auch beim Darueberfahren unten
+    /// nicht mehr heraus und es bleibt kein duenner Streifen am Rand.
     public void Hide()
     {
-        if (_active) return;
         var abd = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>() };
-        _originalState = (int)SHAppBarMessage(ABM_GETSTATE, ref abd);
-        abd.lParam = (IntPtr)ABS_AUTOHIDE;
-        SHAppBarMessage(ABM_SETSTATE, ref abd);
-        // Fenster, die aeltere Versionen versteckt hatten, wieder freigeben
-        foreach (var tb in Taskbars())
-            if (!IsWindowVisible(tb)) ShowWindow(tb, SW_SHOWNA);
+        int cur = (int)SHAppBarMessage(ABM_GETSTATE, ref abd);
+        if (_s.OriginalTaskbarState == null)
+        {
+            // Zustand von vor GlasDesign merken (fuer "Windows-Standard"). Steht sie bei einer schon laenger
+            // genutzten Installation auf "automatisch ausblenden", stammt das von GlasDesign -> Windows-Standard.
+            bool autohide = (cur & ABS_AUTOHIDE) != 0;
+            _s.OriginalTaskbarState = autohide && !Settings.FreshInstall ? ABS_ALWAYSONTOP : cur;
+            _s.Save();
+        }
+        if ((cur & ABS_AUTOHIDE) == 0)
+        {
+            abd.lParam = (IntPtr)ABS_AUTOHIDE;
+            SHAppBarMessage(ABM_SETSTATE, ref abd);
+        }
         _active = true;
+        Enforce();
     }
 
-    /// Ist die (automatisch ausgeblendete) Taskleiste gerade eingeblendet?
+    /// Versteckt halten (z. B. nach einem Neustart des Explorers taucht sie sonst wieder auf). Sehr guenstig.
+    public void Enforce()
+    {
+        if (!_active) return;
+        foreach (var tb in Taskbars())
+            if (IsWindowVisible(tb)) ShowWindow(tb, SW_HIDE);
+    }
+
+    /// Ist die Windows-Taskleiste gerade eingeblendet?
     public bool IsRevealed()
     {
         if (!_active) return false;
@@ -264,14 +283,24 @@ internal sealed class TaskbarHider
         return Math.Min(visible, visibleW) > 12;
     }
 
-    public void Restore()
+    /// Taskleiste wieder zeigen. force: auch ohne vorheriges Ausblenden in dieser Sitzung den Zustand
+    /// von vor GlasDesign wiederherstellen (Windows-Standard / Zuruecksetzen).
+    public void Restore(bool force = false)
     {
-        if (!_active) return;
+        bool was = _active;
         _active = false;
+        // versteckte Taskleisten immer wieder sichtbar machen (auch Reste nach einem Absturz)
+        foreach (var tb in Taskbars())
+            if (!IsWindowVisible(tb)) ShowWindow(tb, SW_SHOWNA);
+        if (!was && !force) return;
         var abd = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>() };
-        abd.lParam = (IntPtr)(_originalState < 0 ? ABS_ALWAYSONTOP : _originalState);
-        SHAppBarMessage(ABM_SETSTATE, ref abd);
-        foreach (var tb in Taskbars()) ShowWindow(tb, SW_SHOWNA);
+        int cur = (int)SHAppBarMessage(ABM_GETSTATE, ref abd);
+        int target = _s.OriginalTaskbarState ?? ABS_ALWAYSONTOP;
+        if ((cur & ABS_AUTOHIDE) != (target & ABS_AUTOHIDE))
+        {
+            abd.lParam = (IntPtr)target;
+            SHAppBarMessage(ABM_SETSTATE, ref abd);
+        }
     }
 
     private static IEnumerable<IntPtr> Taskbars()
@@ -473,8 +502,9 @@ internal static class SystemActions
         var fg = GetForegroundWindow();
         if (fg == IntPtr.Zero) return false;
         var cls = ClassName(fg);
-        if (cls is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "NotifyIconOverflowWindow"
-            or "TopLevelWindowForOverflowXamlIsland" or "XamlExplorerHostIslandWindow") return true;
+        // versteckte Taskleiste mit Fokus (z. B. nachdem alle Fenster minimiert wurden) zaehlt nicht
+        if (cls is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return IsWindowVisible(fg);
+        if (cls is "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland" or "XamlExplorerHostIslandWindow") return true;
         return ShellProcesses.Contains(ProcName(fg));
     }
 

@@ -92,6 +92,14 @@ public sealed class Settings
     public List<string> LauncherRecent { get; set; } = new();
     public string? PromotedTrayPath { get; set; }
 
+    // ---- Windows-Zustand von vor GlasDesign (fuer "Windows-Standard" und "Alles zuruecksetzen") ----
+    /// Taskleisten-Zustand (ABM_GETSTATE) bevor GlasDesign sie ausgeblendet hat
+    public int? OriginalTaskbarState { get; set; }
+    /// Hell/Dunkel bevor GlasDesign (Kontrollzentrum) es das erste Mal umgeschaltet hat
+    public bool? OriginalDarkMode { get; set; }
+    /// Hell/Dunkel, wie im Kontrollzentrum zuletzt gewaehlt (wird beim Zurueckwechseln zu GlasDesign wieder gesetzt)
+    public bool? ChosenDarkMode { get; set; }
+
     // ---- Sperrbildschirm ----
     public bool LockScreen { get; set; } = true;
     public int LockScreenMinutes { get; set; } = 5;
@@ -128,6 +136,10 @@ public sealed class Settings
     };
 
     public static bool Exists => File.Exists(FilePath);
+
+    /// true, wenn GlasDesign auf diesem PC zum ersten Mal laeuft (noch keine Einstellungsdatei).
+    [JsonIgnore]
+    public static bool FreshInstall { get; set; }
 
     public static Settings Load()
     {

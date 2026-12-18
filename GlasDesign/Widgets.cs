@@ -470,6 +470,17 @@ internal sealed class WidgetManager : IDisposable
         Changed();
     }
 
+    /// Windows-Standard: Desktop-Symbole wieder zeigen, falls GlasDesign sie ausgeblendet hat.
+    public void RestoreDesktopIcons()
+    {
+        try
+        {
+            if ((_weHidIcons || _s.HideDesktopIcons) && DesktopIcons.AreVisible() == false) DesktopIcons.SetVisible(true);
+            _weHidIcons = false;
+        }
+        catch (Exception ex) { Log.Error("Desktop-Symbole", ex); }
+    }
+
     private void ApplyIcons()
     {
         bool hide = _s.Enabled && _s.ShowWidgets && _s.HideDesktopIcons;

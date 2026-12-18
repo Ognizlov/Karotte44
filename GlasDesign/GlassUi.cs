@@ -228,6 +228,10 @@ internal class GlassWindow : Window
     private double _dimTarget = -1;
     private readonly bool _live;
     private readonly bool _snapshotOnly;
+    private TimeSpan _baseInterval;
+    private int _unchanged;          // so viele Aufnahmen in Folge ohne Aenderung
+    private Color _ambient;          // zuletzt gesetzte Schimmer-Farbe
+    private bool _hasAmbient;
 
     /// Mindest-Abdunklung (z. B. fuer das Kontrollzentrum).
     public double MinDim { get; set; }
@@ -306,9 +310,10 @@ internal class GlassWindow : Window
         base.Content = _root;
 
         _glass.SizeChanged += (_, _) => UpdateShape();
-        _timer.Interval = TimeSpan.FromMilliseconds(s.EcoMode ? 700 : s.BlurLevel >= 2 ? 150 : 250);
+        _baseInterval = TimeSpan.FromMilliseconds(s.EcoMode ? 700 : s.BlurLevel >= 2 ? 150 : 250);
+        _timer.Interval = _baseInterval;
         if (s.EcoMode) _ambientTimer.Interval = TimeSpan.FromSeconds(8);
-        _timer.Tick += (_, _) => UpdateBackdrop();
+        _timer.Tick += (_, _) => TimedBackdrop();
         IsVisibleChanged += (_, _) =>
         {
             if (!_live) return;
@@ -316,6 +321,8 @@ internal class GlassWindow : Window
             {
                 // erst nach dem Layout aufnehmen, damit Position und Groesse stimmen
                 Dispatcher.BeginInvoke(UpdateBackdrop, DispatcherPriority.Loaded);
+                _unchanged = 0;
+                _timer.Interval = _baseInterval;
                 if (!_snapshotOnly) _timer.Start();
             }
             else _timer.Stop();
@@ -329,6 +336,13 @@ internal class GlassWindow : Window
                 _ambientTimer.Start();
             }
             else _ambientTimer.Stop();
+        };
+        // verschoben (z. B. Widget ziehen) -> sofort wieder im normalen Takt aufnehmen
+        LocationChanged += (_, _) =>
+        {
+            if (_unchanged == 0 || !_timer.IsEnabled) return;
+            _unchanged = 0;
+            _timer.Interval = _baseInterval;
         };
         Closed += (_, _) => { _timer.Stop(); _ambientTimer.Stop(); _grabber.Dispose(); };
     }
@@ -419,6 +433,7 @@ internal class GlassWindow : Window
         try
         {
             if (!IsVisible || Hwnd == IntPtr.Zero || !GetWindowRect(Hwnd, out var r)) return;
+            if (_desktopLevel && Occlusion.IsHidden(Hwnd, (ShadowMargin + _radius) * Scale)) return; // verdeckt: sieht keiner
             var scr = System.Windows.Forms.Screen.FromHandle(Hwnd).Bounds;
             const int gap = 6, band = 12;
             var rects = new (int x, int y, int w, int h)[]
@@ -441,6 +456,11 @@ internal class GlassWindow : Window
             }
             if (sw <= 0) return;
             var c = AmbientColor.Vivid(sr / sw, sg / sw, sb / sw);
+            // Gleiche Farbe wie zuletzt -> keine Animation starten. (Vorher lief alle 3 s eine 1,2-s-Farbanimation,
+            // auch ohne sichtbaren Unterschied – und jedes Bild davon zeichnet das ganze Fenster neu.)
+            if (_hasAmbient && Math.Abs(c.R - _ambient.R) + Math.Abs(c.G - _ambient.G) + Math.Abs(c.B - _ambient.B) < 6) return;
+            _ambient = c;
+            _hasAmbient = true;
             AnimateColor(_glowA, Color.FromArgb(120, c.R, c.G, c.B));
             AnimateColor(_glowB, Color.FromArgb(36, c.R, c.G, c.B));
         }
@@ -471,6 +491,29 @@ internal class GlassWindow : Window
             Marshal.StructureToPtr(wp, lParam, false);
         }
         return IntPtr.Zero;
+    }
+
+    /// Regelmaessige Aufnahme, aber sparsam: Desktop-Widgets, die gerade komplett verdeckt sind, brauchen keine
+    /// (hinter ihnen liegt nur das Hintergrundbild); und solange sich hinter dem Glas nichts aendert,
+    /// wird seltener nachgesehen. Sobald sich etwas aendert, geht es sofort wieder im normalen Takt weiter.
+    private void TimedBackdrop()
+    {
+        if (_desktopLevel && Hwnd != IntPtr.Zero && Occlusion.IsHidden(Hwnd, (ShadowMargin + _radius) * Scale))
+        {
+            _timer.Interval = TimeSpan.FromMilliseconds(Math.Max(1000, _baseInterval.TotalMilliseconds * 2));
+            _unchanged = 0;
+            return;
+        }
+        UpdateBackdrop();
+        if (Backdrop.StaticMode || !_timer.IsEnabled) return;
+        if (_grabber.Changed) _unchanged = 0;
+        else _unchanged++;
+        // Desktop-Widgets: hinter ihnen liegt nur das Hintergrundbild -> bis 8x seltener;
+        // Dock & Co.: hoechstens doppelt so lange warten, damit Bewegungen dahinter flott nachgezogen werden
+        int maxFactor = _desktopLevel ? 8 : 2;
+        int factor = _unchanged < 3 ? 1 : Math.Min(maxFactor, 1 << Math.Min(4, (_unchanged - 2) / 2 + 1));
+        var want = TimeSpan.FromMilliseconds(_baseInterval.TotalMilliseconds * factor);
+        if (want != _timer.Interval) _timer.Interval = want;
     }
 
     private void UpdateBackdrop()

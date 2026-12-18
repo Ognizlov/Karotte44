@@ -58,7 +58,12 @@ internal sealed class ControlCenterWindow : GlassWindow
         });
         _dark = new RoundToggle("", "Dunkel", 50, () =>
         {
-            SystemActions.SetDarkMode(!SystemActions.IsDarkMode);
+            bool dark = SystemActions.IsDarkMode;
+            // Zustand von vor GlasDesign merken (fuer "Windows-Standard") und die eigene Wahl fuer spaeter
+            S.OriginalDarkMode ??= dark;
+            S.ChosenDarkMode = !dark;
+            S.Save();
+            SystemActions.SetDarkMode(!dark);
             UpdateToggles();
         });
         var lockBtn = new RoundToggle("", "Sperren", 50, () => { Hide(); SystemActions.Lock(); });

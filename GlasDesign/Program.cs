@@ -148,6 +148,10 @@ internal static class Program
             case "close-demo": tray.Shell.DemoCloseAnimation(); break;
             case "perf": tray.ShowPerformance(); break;
             case "perf-close": AdminMode.CloseMonitor(); break;
+            case "overflow": tray.Shell.ToggleOverflow(); break;
+            case "overflow-hide": tray.Shell.HideOverflow(); break;
+            case "standard": tray.SetWindowsStandard(true); break;
+            case "glas": tray.SetWindowsStandard(false); break;
             default: tray.ShowSettings(); break;
         }
     }
