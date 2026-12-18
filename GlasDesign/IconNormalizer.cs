@@ -56,6 +56,16 @@ internal static class IconNormalizer
         return min > 185 && max - min < 30;
     }
 
+    /// Farbig oder dunkel – also echter Bildinhalt, keine hellgraue Kontur.
+    private static bool Significant(byte[] px, int i)
+    {
+        int a = px[i + 3];
+        if (a < 128) return false;
+        int b = px[i] * 255 / a, g = px[i + 1] * 255 / a, r = px[i + 2] * 255 / a;
+        int max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+        return max - min >= 40 || (r * 3 + g * 6 + b) / 10 < 130;
+    }
+
     private static bool FindFramed(byte[] px, int w, int h, (int x, int y, int w, int h) bb, out (int x, int y, int w, int h) inner)
     {
         inner = bb;
@@ -75,7 +85,7 @@ internal static class IconNormalizer
 
         // was nicht nach Rahmen aussieht, ist das eigentliche Symbol
         int m = Math.Max(2, t / 2);
-        int x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1;
+        int x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1, significant = 0;
         for (int y = bb.y + m; y < bb.y + bb.h - m; y++)
             for (int x = bb.x + m; x < bb.x + bb.w - m; x++)
             {
@@ -83,8 +93,11 @@ internal static class IconNormalizer
                 if (PlateLike(px, i)) continue;
                 if (x < x0) x0 = x; if (x > x1) x1 = x;
                 if (y < y0) y0 = y; if (y > y1) y1 = y;
+                if (Significant(px, i)) significant++;
             }
         if (x1 < 0) return false;
+        // nur graue Linien uebrig (z. B. leeres weisses Dokument-Symbol)? Dann ist das Weisse das Symbol selbst.
+        if (significant < Math.Max(30, (x1 - x0 + 1) * (y1 - y0 + 1) * 0.08)) return false;
         int iw = x1 - x0 + 1, ih = y1 - y0 + 1;
         // nur wenn das Symbol deutlich kleiner als der Kasten ist (sonst ist es eine echte weisse Kachel)
         if (Math.Max(iw, ih) > Math.Max(bb.w, bb.h) * 0.75) return false;
