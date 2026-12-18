@@ -36,7 +36,8 @@ internal static class QuickCommands
     public static (string tool, Dictionary<string, JsonElement> input)? Match(string text)
     {
         var t = text.Trim().ToLowerInvariant();
-        t = Regex.Replace(t, @"[.!?,;:]+", " ").Trim();
+        t = Regex.Replace(t, @"[.!?,;:]+", " ");
+        t = Regex.Replace(t, @"\s+", " ").Trim();
         t = Regex.Replace(t, @"^(hey |hallo |ok |okay )?(" + Regex.Escape(AssistantHub.Name.ToLowerInvariant()) + @" )?", "");
         t = Regex.Replace(t, @"^(bitte |kannst du |könntest du |mach mal |mal )+", "").Trim();
         t = Regex.Replace(t, @" ?(bitte|mal|danke)$", "").Trim();
@@ -66,6 +67,31 @@ internal static class QuickCommands
         var vol = Regex.Match(t, @"^(stell )?(die )?lautstärke (auf )?(\d{1,3})( ?%| prozent)?( stellen)?$");
         if (vol.Success && int.TryParse(vol.Groups[4].Value, out int pct))
             return ("set_volume", In(("percent", Math.Clamp(pct, 0, 100))));
+        // --- PC-Steuerung ---
+        if (Regex.IsMatch(t, @"^((den |die )?(pc|computer|rechner|bildschirm) sperren|sperr(e)? (den |die )?(pc|computer|rechner|bildschirm))$"))
+            return ("power", In(("action", "lock")));
+        if (Regex.IsMatch(t, @"^((den )?(pc|computer|rechner) )?(herunterfahren|runterfahren|ausschalten)$") ||
+            Regex.IsMatch(t, @"^(fahr|schalt) (den )?(pc|computer|rechner) (herunter|runter|aus)$"))
+            return ("power", In(("action", "shutdown")));
+        if (Regex.IsMatch(t, @"^((den )?(pc|computer|rechner) )?(neu starten|neustarten|neustart)$") ||
+            Regex.IsMatch(t, @"^starte? (den )?(pc|computer|rechner) neu$"))
+            return ("power", In(("action", "restart")));
+        if (Regex.IsMatch(t, @"^((herunterfahren|neustart|ausschalten) )?(abbrechen|stopp|stop)$|^nicht (herunterfahren|neu starten|ausschalten)$") &&
+            (PcControl.PowerPending || !t.StartsWith("abbrechen") && !t.StartsWith("stop")))
+            return ("power", In(("action", "cancel")));
+        if (Regex.IsMatch(t, @"^(zeig (mir )?(den )?desktop|alle fenster minimieren|minimiere alle(s| fenster)?|alles minimieren)$"))
+            return ("window_control", In(("action", "minimize_all")));
+        var close = Regex.Match(t, @"^(schließ|schliess|schließe|schliesse|beende|mach) (das |den |die )?(\S+( \S+){0,2}?)( sofort| hart| komplett)?( zu| aus)?$");
+        static bool NotAnApp(string n) => Regex.IsMatch(n, @"\b(fenster|ton|musik|licht|lautstärke|pc|computer|bildschirm|alles|alle)\b");
+        if (close.Success && (close.Groups[1].Value != "mach" || close.Groups[6].Success) && !NotAnApp(close.Groups[3].Value))
+            return ("close_app", In(("name", close.Groups[3].Value), ("force", close.Groups[5].Value is " sofort" or " hart")));
+        var close2 = Regex.Match(t, @"^(\S+( \S+)?) (schließen|schliessen|beenden|zumachen)$");
+        if (close2.Success && !NotAnApp(close2.Groups[1].Value))
+            return ("close_app", In(("name", close2.Groups[1].Value), ("force", false)));
+        var folder = Regex.Match(t, @"^(öffne|oeffne|zeig( mir)?) (den |die |meine )?(downloads?|dokumente|bilder|fotos|musik|videos|desktop|papierkorb|dieser pc)( ordner)?$");
+        if (folder.Success)
+            return ("open_folder", In(("name", folder.Groups[4].Value)));
+
         var open = Regex.Match(t, @"^(öffne|oeffne|starte|start|öffnen|mach) (\S+( \S+){0,2}?)( auf| öffnen| starten)?$");
         if (open.Success && !open.Groups[2].Value.Contains(" und ") && open.Groups[1].Value != "mach" || 
             (open.Success && open.Groups[1].Value == "mach" && open.Groups[4].Value == " auf"))

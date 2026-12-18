@@ -378,6 +378,7 @@ internal sealed class GeminiBrain
                     new JsonObject
                     {
                         ["text"] = "Schreib wörtlich auf, was in dieser Aufnahme gesagt wird (meist Deutsch). " +
+                                   "Häufige Namen: " + AssistantHub.Name + ", Claude (nicht „Cloud“), Discord, Spotify, Steam, Chrome, YouTube. " +
                                    "Gib nur den gesprochenen Text zurück, ohne Anführungszeichen und ohne Kommentar. " +
                                    "Wenn nichts Verständliches gesagt wird, gib genau ein Minuszeichen zurück.",
                     }),
@@ -514,6 +515,23 @@ internal sealed class GeminiBrain
                 ["mute"] = new JsonObject { ["type"] = "boolean" },
             }),
         Fn("system_status", "Liefert den Zustand des PCs: Akku, CPU- und RAM-Auslastung, Netzwerk und Uhrzeit."),
+        Fn("close_app",
+            "Schließt ein offenes Programm (wie das X oben rechts; läuft es im Hintergrund weiter, wird es ganz beendet). " +
+            "force=true beendet sofort ohne Nachfrage – nur wenn der Nutzer das ausdrücklich will.",
+            new JsonObject { ["name"] = Str("Name des Programms, so wie der Nutzer es nennt"), ["force"] = new JsonObject { ["type"] = "boolean" } },
+            "name"),
+        Fn("list_open_apps", "Listet die gerade offenen Programme und Fenster auf."),
+        Fn("window_control",
+            "Fenster steuern: minimieren, maximieren, wiederherstellen, in den Vordergrund holen (focus) oder alle Fenster minimieren (minimize_all, dann ohne name).",
+            new JsonObject { ["name"] = Str("Programm/Fenster"), ["action"] = Str(null, "minimize", "maximize", "restore", "focus", "minimize_all") },
+            "action"),
+        Fn("open_folder",
+            "Öffnet einen Ordner im Explorer: Downloads, Dokumente, Bilder, Musik, Videos, Desktop, Papierkorb, Dieser PC oder einen vollständigen Pfad.",
+            new JsonObject { ["name"] = Str("Ordner") }, "name"),
+        Fn("power",
+            "PC sperren (lock), Energiesparmodus (sleep), herunterfahren (shutdown, nach 30 s), neu starten (restart, nach 30 s), " +
+            "abmelden (logoff, nach 20 s) oder geplantes Herunterfahren/Neustarten abbrechen (cancel).",
+            new JsonObject { ["action"] = Str(null, "lock", "sleep", "shutdown", "restart", "logoff", "cancel") }, "action"),
         Fn("glasdesign",
             "Steuert GlasDesign selbst (die Oberfläche, in der du läufst): Einstellungen öffnen, Sperrbildschirm zeigen, " +
             "Desktop aufräumen, Equalizer ein/aus, Kontrollzentrum öffnen.",

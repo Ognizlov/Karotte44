@@ -13,7 +13,8 @@ internal sealed class AssistantActions
 }
 
 /// Fuehrt die Werkzeuge des KI-Assistenten lokal aus. Laeuft auf dem UI-Thread.
-/// Bewusst nur harmlose Aktionen: nichts loeschen, keine Befehle ausfuehren, nur http(s)-Adressen.
+/// Programme oeffnen/schliessen, Fenster, Ordner, Musik, Lautstaerke, PC sperren/herunterfahren (mit 30 s zum Abbrechen).
+/// Nichts loeschen, keine beliebigen Befehle, nur http(s)-Adressen.
 internal static class AssistantTools
 {
     public static async Task<string> RunAsync(string name, IReadOnlyDictionary<string, JsonElement> input,
@@ -23,6 +24,22 @@ internal static class AssistantTools
         {
             case "open_app":
                 return await OpenAppAsync(Str(input, "name"));
+
+            case "close_app":
+                return await PcControl.CloseAppAsync(Str(input, "name"),
+                    input.TryGetValue("force", out var f) && f.ValueKind == JsonValueKind.True);
+
+            case "list_open_apps":
+                return PcControl.ListApps();
+
+            case "window_control":
+                return PcControl.WindowAction(Str(input, "name"), Str(input, "action"));
+
+            case "open_folder":
+                return PcControl.OpenFolder(Str(input, "name"));
+
+            case "power":
+                return PcControl.Power(Str(input, "action"));
 
             case "open_url":
             {
@@ -129,6 +146,7 @@ internal static class AssistantTools
     {
         query = query.Trim();
         if (query.Length == 0) return "Kein App-Name angegeben.";
+        query = Alias(query);
         if (AppCatalog.Apps.Count == 0)
         {
             AppCatalog.Refresh();
@@ -156,6 +174,12 @@ internal static class AssistantTools
             }
             if (bestScore >= 80) break;
         }
+        // "Claude" darf nie eine andere App treffen (frueher: Nextcloud, weil "Cloud" verstanden wurde)
+        if (IsClaude(query) && (best == null || !Norm(best.Name).Contains("claude")))
+        {
+            SystemActions.Launch("https://claude.ai/");
+            return "Claude im Browser geöffnet (claude.ai) – die Claude-App ist nicht installiert.";
+        }
         if (best != null && bestScore >= 45)
         {
             AppCatalog.Launch(best);
@@ -166,19 +190,35 @@ internal static class AssistantTools
         return $"Keine App „{query}“ gefunden. Ähnliche Apps: {string.Join(", ", similar)}.";
     }
 
-    private static string Norm(string s)
+    /// Spracherkennung macht aus "Claude" oft "Cloud", "Klod" o. Ae. -> immer Claude meinen.
+    internal static string Alias(string query)
+    {
+        query = System.Text.RegularExpressions.Regex.Replace(query.Trim(), @"^(den|die|das|dem|mein|meine|meinen)\s+", "",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var n = Norm(query);
+        return IsClaude(n) ? "Claude" : query;
+    }
+
+    private static bool IsClaude(string q) =>
+        Norm(q) is "claude" or "cloud" or "clod" or "klod" or "klot" or "clode" or "claud" or "klaud" or "claude ai"
+            or "claude app" or "die claude app" or "cloud app" or "cloud ki" or "claude ki" or "clout" or "klaut";
+
+    internal static bool IsGlasDesign(string q) => Norm(q) is "glasdesign" or "glas design" or "glass design";
+
+    internal static string Norm(string s)
     {
         var chars = s.ToLowerInvariant().Where(c => char.IsLetterOrDigit(c) || c == ' ').ToArray();
         return string.Join(' ', new string(chars).Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
-    private static int Score(string name, string q)
+    internal static int Score(string name, string q)
     {
         if (name.Length == 0 || q.Length == 0) return 0;
         if (name == q) return 100;
         if (name.StartsWith(q)) return 85;
         if (name.Split(' ').Any(w => w.StartsWith(q))) return 75;
-        if (name.Contains(q)) return 65;
+        // Treffer mitten im Wort nur bei laengeren Namen ("cloud" darf nicht "Nextcloud" oeffnen)
+        if (name.Contains(q)) return q.Length >= 6 ? 65 : 30;
         if (q.Contains(name) && name.Length >= 4) return 55;
         double sim = Similarity(name, q);
         return sim >= 0.78 ? 50 : (int)(sim * 40);

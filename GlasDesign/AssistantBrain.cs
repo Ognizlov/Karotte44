@@ -95,7 +95,7 @@ internal sealed class AssistantBrain
     private readonly ToolRunner _runTool;
     private readonly List<BetaMessageParam> _history = new();
     private readonly List<BetaToolUnion> _tools;
-    private string _system => BuildSystemPrompt(AssistantHub.Name + ", der KI-Assistent");
+    private string _system => BuildSystemPrompt(AssistantHub.Name + ", die KI-Assistentin");
     private AnthropicClient? _client;
     private string? _clientKey;
     private DateTime _lastUse = DateTime.MinValue;
@@ -106,7 +106,7 @@ internal sealed class AssistantBrain
     {
         _runTool = runTool;
         _tools = BuildTools();
-        _gemini = new GeminiBrain(runTool, () => BuildSystemPrompt(AssistantHub.Name + ", der KI-Assistent"));
+        _gemini = new GeminiBrain(runTool, () => BuildSystemPrompt(AssistantHub.Name + ", die KI-Assistentin"));
     }
 
     public int MessageCount => _history.Count;
@@ -295,6 +295,11 @@ internal sealed class AssistantBrain
         return name switch
         {
             "open_app" => $"App öffnen: {Arg("name")}",
+            "close_app" => $"Programm schließen: {Arg("name")}",
+            "list_open_apps" => "Offene Programme abgefragt",
+            "window_control" => $"Fenster: {Arg("name")} {Arg("action")}".Trim(),
+            "open_folder" => $"Ordner: {Arg("name")}",
+            "power" => "PC: " + Arg("action") switch { "lock" => "sperren", "sleep" => "Energiesparen", "shutdown" => "herunterfahren", "restart" => "neu starten", "logoff" => "abmelden", "cancel" => "abbrechen", var a => a },
             "open_url" => $"Webseite: {Arg("url")}",
             "media_control" => "Musik: " + Arg("action") switch { "next" => "nächstes Lied", "previous" => "vorheriges Lied", _ => "Play/Pause" },
             "now_playing" => "Musik abgefragt",
@@ -384,6 +389,66 @@ internal sealed class AssistantBrain
         },
         new BetaTool
         {
+            Name = "close_app",
+            Description = "Schließt ein offenes Programm (wie das X oben rechts; läuft es im Hintergrund weiter, wird es ganz beendet). " +
+                          "force=true beendet sofort ohne Nachfrage – nur wenn der Nutzer das ausdrücklich will.",
+            InputSchema = new InputSchema
+            {
+                Properties = new Dictionary<string, JsonElement>
+                {
+                    ["name"] = Prop(new { type = "string", description = "Name des Programms, so wie der Nutzer es nennt" }),
+                    ["force"] = Prop(new { type = "boolean" }),
+                },
+                Required = ["name"],
+            },
+        },
+        new BetaTool
+        {
+            Name = "list_open_apps",
+            Description = "Listet die gerade offenen Programme und Fenster auf.",
+            InputSchema = new InputSchema { Properties = new Dictionary<string, JsonElement>() },
+        },
+        new BetaTool
+        {
+            Name = "window_control",
+            Description = "Fenster steuern: minimieren, maximieren, wiederherstellen, in den Vordergrund holen (focus) " +
+                          "oder alle Fenster minimieren (minimize_all, dann ohne name).",
+            InputSchema = new InputSchema
+            {
+                Properties = new Dictionary<string, JsonElement>
+                {
+                    ["name"] = Prop(new { type = "string", description = "Programm/Fenster" }),
+                    ["action"] = Prop(new { type = "string", @enum = new[] { "minimize", "maximize", "restore", "focus", "minimize_all" } }),
+                },
+                Required = ["action"],
+            },
+        },
+        new BetaTool
+        {
+            Name = "open_folder",
+            Description = "Öffnet einen Ordner im Explorer: Downloads, Dokumente, Bilder, Musik, Videos, Desktop, Papierkorb, Dieser PC oder einen vollständigen Pfad.",
+            InputSchema = new InputSchema
+            {
+                Properties = new Dictionary<string, JsonElement> { ["name"] = Prop(new { type = "string" }) },
+                Required = ["name"],
+            },
+        },
+        new BetaTool
+        {
+            Name = "power",
+            Description = "PC sperren (lock), Energiesparmodus (sleep), herunterfahren (shutdown, nach 30 s), neu starten (restart, nach 30 s), " +
+                          "abmelden (logoff, nach 20 s) oder geplantes Herunterfahren/Neustarten abbrechen (cancel).",
+            InputSchema = new InputSchema
+            {
+                Properties = new Dictionary<string, JsonElement>
+                {
+                    ["action"] = Prop(new { type = "string", @enum = new[] { "lock", "sleep", "shutdown", "restart", "logoff", "cancel" } }),
+                },
+                Required = ["action"],
+            },
+        },
+        new BetaTool
+        {
             Name = "glasdesign",
             Description = "Steuert GlasDesign selbst (die Oberfläche, in der du läufst): Einstellungen öffnen, " +
                           "Sperrbildschirm zeigen, Desktop aufräumen, Equalizer ein/aus, Kontrollzentrum öffnen.",
@@ -418,6 +483,12 @@ internal sealed class AssistantBrain
             "- Wenn der Nutzer etwas am PC erledigt haben will (App öffnen, Musik, Lautstärke, Webseite), " +
             "benutze direkt das passende Werkzeug und sag danach kurz, was du gemacht hast.\n" +
             "- Für aktuelle Infos (Wetter, Nachrichten, Ergebnisse, Preise) nutze die Websuche.\n" +
+            "- Du hast die Kontrolle über den PC: Programme öffnen und schließen (close_app), Fenster minimieren/maximieren/" +
+            "in den Vordergrund holen, Ordner öffnen, PC sperren, Energiesparen, herunterfahren, neu starten. " +
+            "Schließen geht erst freundlich; force=true nur, wenn der Nutzer ausdrücklich sofort/hart/erzwingen sagt. " +
+            "Herunterfahren und Neustart nur, wenn der Nutzer das klar will (es gibt 30 Sekunden zum Abbrechen).\n" +
+            "- „Claude“ (in Spracheingaben oft als „Cloud“ oder „Klod“ verstanden) ist die Claude-App von Anthropic – " +
+            "öffne dafür open_app mit name „Claude“, niemals Nextcloud oder eine andere Cloud-App, außer der Nutzer sagt ausdrücklich „Nextcloud“.\n" +
             "- Wenn eine Sprach-Eingabe unklar oder verstümmelt wirkt, rate das Wahrscheinlichste oder frag kurz nach.\n\n" +
             $"Der PC steht in der Region: {region}. Die lokale Uhrzeit steht jeweils am Ende der Nutzer-Nachricht.";
     }
