@@ -411,12 +411,57 @@ internal sealed class AuraSphere : Image
         Color.FromRgb((byte)(a.R + (b.R - a.R) * f), (byte)(a.G + (b.G - a.G) * f), (byte)(a.B + (b.B - a.B) * f));
 }
 
+/// Eigenes kleines, durchsichtiges Fenster nur fuer die Kugel, genau ueber ihrem Platz im Widget.
+/// So wird pro Bild nur dieses kleine Fenster neu zusammengesetzt – das Glas-Widget darunter
+/// (Unschaerfe, Schatten, Texte) bleibt still. Klicks gehen hindurch aufs Widget.
+internal sealed class AuraSphereHost : Window
+{
+    private const int WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
+    private const uint NOSIZE = 0x1, NOZORDER = 0x4, NOACTIVATE = 0x10;
+    private IntPtr _hwnd;
+
+    public AuraSphereHost(AuraSphere sphere)
+    {
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        AllowsTransparency = true;
+        Background = Brushes.Transparent;
+        ShowInTaskbar = false;
+        ShowActivated = false;
+        Focusable = false;
+        IsHitTestVisible = false;
+        Title = "GlasDesign KI-Kugel";
+        Content = sphere;
+        SizeToContent = SizeToContent.WidthAndHeight;
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        _hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        long ex = GetWindowLongPtr(_hwnd, GWL_EXSTYLE).ToInt64();
+        ex |= WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        SetWindowLongPtr(_hwnd, GWL_EXSTYLE, (IntPtr)ex);
+        // wie das Widget selbst: nicht in Bildschirmaufnahmen (sonst saehe das Glas die Kugel im eigenen Hintergrund)
+        if (!Backdrop.StaticMode && !Backdrop.NoExclude) SetWindowDisplayAffinity(_hwnd, WDA_EXCLUDEFROMCAPTURE);
+    }
+
+    /// Auf Bildschirm-Pixel (links oben) setzen – ohne Z-Reihenfolge zu aendern.
+    public void MoveTo(int x, int y)
+    {
+        if (_hwnd != IntPtr.Zero) SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, NOSIZE | NOZORDER | NOACTIVATE);
+    }
+}
+
 /// Desktop-Widget des KI-Assistenten: Klick = sprechen, Doppelklick = Chat oeffnen.
 internal sealed class AuraWidgetWindow : GlassWindow
 {
     private const double W = 364, H = 300;   // gleich breit wie die anderen Widgets
     private readonly WidgetManager _mgr;
     private readonly AuraSphere _sphere = new() { Width = W - 20, Height = 200 };
+    // Platzhalter im Widget; die Kugel selbst liegt in einem eigenen kleinen Fenster darueber
+    private readonly Border _sphereSlot = new() { Width = W - 20, Height = 200, Background = Brushes.Transparent };
+    private AuraSphereHost? _host;
     private readonly TextBlock _name, _state, _caption;
     private readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _captionTimer = new() { Interval = TimeSpan.FromSeconds(14) };
@@ -454,7 +499,7 @@ internal sealed class AuraWidgetWindow : GlassWindow
         var bg = new RadialGradientBrush(Color.FromArgb(235, 14, 16, 34), Color.FromArgb(215, 6, 6, 14))
         { GradientOrigin = new Point(0.5, 0.36), Center = new Point(0.5, 0.36), RadiusX = 0.8, RadiusY = 0.7 };
         bg.Freeze();
-        root.Children.Add(_sphere);
+        root.Children.Add(_sphereSlot);
         root.Children.Add(_name);
         root.Children.Add(_state);
         root.Children.Add(_caption);
@@ -479,13 +524,18 @@ internal sealed class AuraWidgetWindow : GlassWindow
         AssistantHub.Changed += OnHub;
         IsVisibleChanged += (_, _) =>
         {
-            if (IsVisible) { _watch.Start(); UpdateTimer(); }
-            else { _watch.Stop(); _sphere.SetFps(0); }
+            if (IsVisible) { ShowSphere(); _watch.Start(); UpdateTimer(); }
+            else { _watch.Stop(); _sphere.SetFps(0); _host?.Hide(); }
         };
+        LocationChanged += (_, _) => PlaceSphere();
+        _sphereSlot.SizeChanged += (_, _) => PlaceSphere();
+        DpiChanged += (_, _) => Dispatcher.BeginInvoke(PlaceSphere, DispatcherPriority.Loaded);
         Closed += (_, _) =>
         {
             AssistantHub.Changed -= OnHub;
             _sphere.Shutdown();
+            _host?.Close();
+            _host = null;
             _watch.Stop();
             _out?.Dispose();
             _out = null;
@@ -517,6 +567,32 @@ internal sealed class AuraWidgetWindow : GlassWindow
         if (m == AssistantHub.Mode.Speaking) _out ??= new AudioSpectrum();
         else if (_out != null) { _out.Dispose(); _out = null; }
         UpdateTimer();
+    }
+
+    /// Kugel-Fenster anzeigen (gehoert zum Widget: liegt immer direkt darueber, auch ganz unten auf dem Desktop).
+    private void ShowSphere()
+    {
+        if (Hwnd == IntPtr.Zero) return;
+        try
+        {
+            _host ??= new AuraSphereHost(_sphere) { Owner = this };
+            PlaceSphere();
+            if (!_host.IsVisible) _host.Show();
+            PlaceSphere();
+        }
+        catch (Exception ex) { Log.Error("KI-Kugel.Fenster", ex); }
+    }
+
+    /// Kugel-Fenster genau auf den Platzhalter legen (in Bildschirm-Pixeln, damit nichts verrutscht).
+    private void PlaceSphere()
+    {
+        if (_host == null || !IsVisible || PresentationSource.FromVisual(_sphereSlot) == null) return;
+        try
+        {
+            var p = _sphereSlot.PointToScreen(new Point(0, 0));
+            _host.MoveTo((int)Math.Round(p.X), (int)Math.Round(p.Y));
+        }
+        catch { }
     }
 
     private void FadeCaption() =>

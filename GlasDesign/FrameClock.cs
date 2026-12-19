@@ -124,7 +124,8 @@ internal static class Occlusion
             {
                 if (x < scr.Left || y < scr.Top || x >= scr.Right || y >= scr.Bottom) continue;
                 var h = WindowFromPoint(new Native.POINT { X = x, Y = y });
-                if (h == hwnd || (h != IntPtr.Zero && Native.GetAncestor(h, Native.GA_ROOT) == hwnd)) return false;
+                if (h == hwnd || (h != IntPtr.Zero && (Native.GetAncestor(h, Native.GA_ROOT) == hwnd
+                    || Native.GetAncestor(h, 3 /* GA_ROOTOWNER */) == hwnd))) return false;
             }
             return true; // kein Punkt zeigt das Fenster (verdeckt oder ausserhalb des Bildschirms)
         }
