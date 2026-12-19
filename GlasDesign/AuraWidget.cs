@@ -509,7 +509,7 @@ internal sealed class AuraWidgetWindow : GlassWindow
 
         SetSurfaceSize(W, H);
         double x = S.AuraX ?? SystemParameters.WorkArea.Right - W - 60;
-        double y = S.AuraY ?? 280;
+        double y = S.AuraY ?? 320;
         SetSurfacePosition(x, y);
 
         ContextMenu = Glass.Menu(
