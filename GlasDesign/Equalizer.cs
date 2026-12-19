@@ -203,6 +203,10 @@ internal sealed class EqualizerWidgetWindow : GlassWindow
     private readonly TextBlock _bassLabel;
     private readonly DispatcherTimer _bassWrite = new() { Interval = TimeSpan.FromMilliseconds(120) };
     private bool _bassBusy;
+    private readonly Border _loudBtn;
+    private readonly BassSlider _loudSlider;
+    private readonly TextBlock _loudLabel;
+    private readonly DispatcherTimer _loudWrite = new() { Interval = TimeSpan.FromMilliseconds(40) };
 
     public static bool Demo; // Testlauf: Balken ohne echten Ton bewegen
 
@@ -295,9 +299,43 @@ internal sealed class EqualizerWidgetWindow : GlassWindow
         bassRow.Children.Add(_bassLabel);
         _bassSlider.Margin = new Thickness(10, 0, 6, 0);
         bassRow.Children.Add(_bassSlider);
+        // --- Lautstaerke-Booster (direkt unter dem Bass) ---
+        _loudBtn = new Border
+        {
+            Width = 54, Height = 24, CornerRadius = new CornerRadius(12),
+            Background = Glass.Solid(Glass.W(0.12)),
+            Child = new TextBlock
+            {
+                Text = "LAUT", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Brushes.White,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            },
+            ToolTip = "Lautstärke-Booster an/aus: macht den ganzen PC-Ton lauter als 100 %, ohne zu übersteuern",
+            Cursor = Cursors.Hand,
+        };
+        _loudBtn.MouseLeftButtonDown += (_, e) => { e.Handled = true; _ = ToggleLoudAsync(); };
+        _loudSlider = new BassSlider(S.LoudGain / LoudBoost.MaxGain, Mix(palette, 0.0), Mix(palette, 1.0));
+        _loudSlider.Changed += v => OnLoudChanged(v);
+        _loudSlider.Released += () => S.Save();
+        _loudLabel = Glass.Text("", 11.5, FontWeights.SemiBold, 0.9);
+        _loudLabel.Width = 62;
+        _loudLabel.TextAlignment = TextAlignment.Right;
+        _loudLabel.VerticalAlignment = VerticalAlignment.Center;
+        var loudRow = new DockPanel { Margin = new Thickness(0, 8, 0, 0), Height = 26 };
+        DockPanel.SetDock(_loudBtn, Dock.Left);
+        DockPanel.SetDock(_loudLabel, Dock.Right);
+        loudRow.Children.Add(_loudBtn);
+        loudRow.Children.Add(_loudLabel);
+        _loudSlider.Margin = new Thickness(10, 0, 6, 0);
+        loudRow.Children.Add(_loudSlider);
+        _loudWrite.Tick += (_, _) => { _loudWrite.Stop(); LoudBoost.WriteLevel(S.LoudGain); };
+
+        // unten zuerst andocken: LAUT ganz unten, BASS direkt darueber
+        DockPanel.SetDock(loudRow, Dock.Bottom);
+        root.Children.Add(loudRow);
         DockPanel.SetDock(bassRow, Dock.Bottom);
         root.Children.Add(bassRow);
         UpdateBassUi();
+        UpdateLoudUi();
 
         root.Children.Add(canvas);
         GlassContent = root;
@@ -305,7 +343,7 @@ internal sealed class EqualizerWidgetWindow : GlassWindow
         ContextMenu = Menu();
         MouseLeftButtonDown += (_, e) => { if (!e.Handled) StartDrag(e); };
 
-        SetSurfaceSize(canvas.Width + Pad * 2, 30 + 6 + BarMaxH + 6 + 36 + Pad + 10);
+        SetSurfaceSize(canvas.Width + Pad * 2, 30 + 6 + BarMaxH + 6 + 36 + 34 + Pad + 10);
         double x = S.EqualizerX ?? SystemParameters.WorkArea.Right - (canvas.Width + Pad * 2) - 60;
         double y = S.EqualizerY ?? 60;
         SetSurfacePosition(x, y);
@@ -441,7 +479,7 @@ internal sealed class EqualizerWidgetWindow : GlassWindow
     private void BassWriteTick(object? sender, EventArgs e)
     {
         _bassWrite.Stop();
-        BassBoost.Write(S.BassBoost, S.BassGain);
+        BassBoost.Write(S.BassBoost, S.BassGain, S.LoudBoost);
     }
 
     private async Task ToggleBassAsync(bool forceOn = false)
@@ -451,9 +489,83 @@ internal sealed class EqualizerWidgetWindow : GlassWindow
         if (want && !await EnsureBassReadyAsync()) { UpdateBassUi(); return; }
         S.BassBoost = want;
         if (want && S.BassGain < 1) { S.BassGain = 8; _bassSlider.SetValue(S.BassGain / BassBoost.MaxGain); }
-        BassBoost.Write(S.BassBoost, S.BassGain);
+        BassBoost.Write(S.BassBoost, S.BassGain, S.LoudBoost);
         S.Save();
         UpdateBassUi();
+    }
+
+    // ------------------------------------------------------------------
+    // Lautstaerke-Booster
+    // ------------------------------------------------------------------
+
+    private void UpdateLoudUi()
+    {
+        double db = Math.Round(S.LoudGain);
+        _loudLabel.Text = S.LoudBoost ? (db >= 18 ? $"+{db:0} dB 🔥" : $"+{db:0} dB") : "aus";
+        _loudLabel.Foreground = S.LoudBoost && db >= 16 ? Glass.Solid(Color.FromRgb(255, 120, 90)) : Brushes.White;
+        _loudBtn.Background = S.LoudBoost
+            ? new LinearGradientBrush(Color.FromRgb(255, 150, 60), Color.FromRgb(255, 70, 150), 0)
+            : Glass.Solid(Glass.W(0.12));
+        _loudSlider.Opacity = S.LoudBoost ? 1 : 0.45;
+    }
+
+    private void OnLoudChanged(double v)
+    {
+        S.LoudGain = Math.Round(v * LoudBoost.MaxGain * 2) / 2;
+        if (!S.LoudBoost)
+        {
+            _ = ToggleLoudAsync(true);
+            return;
+        }
+        UpdateLoudUi();
+        // sofort hoerbar: nur die kleine Wert-Datei, Equalizer APO muss nichts neu laden
+        if (!_loudWrite.IsEnabled) _loudWrite.Start();
+    }
+
+    private async Task ToggleLoudAsync(bool forceOn = false)
+    {
+        if (_bassBusy) return;
+        bool want = forceOn || !S.LoudBoost;
+        if (want && !await EnsureLoudReadyAsync()) { UpdateLoudUi(); return; }
+        S.LoudBoost = want;
+        if (want && S.LoudGain < 1) { S.LoudGain = 10; _loudSlider.SetValue(S.LoudGain / LoudBoost.MaxGain); }
+        if (want) LoudBoost.WriteLevel(S.LoudGain);   // erst den Wert, dann den Baustein einschalten
+        BassBoost.Write(S.BassBoost, S.BassGain, S.LoudBoost);
+        S.Save();
+        UpdateLoudUi();
+    }
+
+    private async Task<bool> EnsureLoudReadyAsync()
+    {
+        if (LoudBoost.Ready) return true;
+        if (!LoudBoost.Bundled)
+        {
+            System.Windows.MessageBox.Show("Der Lautstärke-Booster ist in dieser Version nicht enthalten.",
+                "GlasDesign – Lautstärke-Booster", MessageBoxButton.OK, MessageBoxImage.Information);
+            return false;
+        }
+        if (!BassBoost.Installed || !BassBoost.Ready)
+        {
+            // gleiche Einrichtung wie beim Bass (Equalizer APO + einmalig Admin) – richtet beides ein
+            if (!await EnsureBassReadyAsync()) return false;
+            if (LoudBoost.Ready) return true;
+        }
+        _bassBusy = true;
+        try
+        {
+            var ok = System.Windows.MessageBox.Show(
+                "GlasDesign richtet den Lautstärke-Booster jetzt einmalig ein – Windows fragt dafür nach " +
+                "Administrator-Rechten. Danach geht der Regler ohne Nachfrage.\n\nJetzt einrichten?",
+                "GlasDesign – Lautstärke-Booster", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (ok != MessageBoxResult.Yes) return false;
+            await Task.Run(BassBoost.RunSetupElevated);
+            bool ready = LoudBoost.Ready;
+            if (!ready)
+                System.Windows.MessageBox.Show("Die Einrichtung hat nicht geklappt (Admin-Rechte abgelehnt?). Versuch es noch einmal.",
+                    "GlasDesign – Lautstärke-Booster", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return ready;
+        }
+        finally { _bassBusy = false; }
     }
 
     private async Task<bool> EnsureBassReadyAsync()

@@ -26,6 +26,13 @@ internal static class Program
             Environment.ExitCode = BassBoost.SetupMain();
             return;
         }
+        // Testlauf: Lautstaerke-Baustein pruefen
+        int lt = Array.FindIndex(args, a => a.Equals("--loud-selftest", StringComparison.OrdinalIgnoreCase));
+        if (lt >= 0 && lt + 1 < args.Length)
+        {
+            Environment.ExitCode = LoudSelfTest.Run(args[lt + 1]);
+            return;
+        }
         bool trayOnly = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         bool demoCc = args.Any(a => a.Equals("--demo-cc", StringComparison.OrdinalIgnoreCase));
         bool demoTidy = args.Any(a => a.Equals("--demo-tidy", StringComparison.OrdinalIgnoreCase));

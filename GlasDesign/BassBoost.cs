@@ -61,7 +61,7 @@ internal static class BassBoost
     }
 
     /// Filter-Text fuer die gewuenschte Verstaerkung.
-    public static string BuildConfig(bool on, double gain)
+    public static string BuildConfig(bool on, double gain, bool loud = false)
     {
         var inv = CultureInfo.InvariantCulture;
         var lines = new List<string> { "# GlasDesign Bass-Booster – wird automatisch geschrieben, bitte nicht von Hand ändern" };
@@ -79,17 +79,21 @@ internal static class BassBoost
             lines.Add(string.Format(inv, "Filter: ON LSC Fc 90 Hz Gain {0:0.0} dB Q 0.71", gain));
             if (punch > 0) lines.Add(string.Format(inv, "Filter: ON PK Fc 50 Hz Gain {0:0.0} dB Q 1.4", punch));
         }
+        // Lautstaerke-Booster ganz am Ende: hebt alles an und haelt jede Spitze sauber unter der Grenze
+        // (die Staerke liest er selbst laufend aus LoudBoost.LevelFile)
+        if (loud && LoudBoost.DllPath is string dll && File.Exists(dll))
+            lines.Add($"VSTPlugin: Library \"{dll}\"");
         return string.Join(Environment.NewLine, lines) + Environment.NewLine;
     }
 
     /// Schreibt die aktuellen Werte (ohne Admin-Rechte, sobald eingerichtet).
-    public static bool Write(bool on, double gain)
+    public static bool Write(bool on, double gain, bool loud = false)
     {
         var dir = ConfigDir;
         if (dir == null) return false;
         try
         {
-            File.WriteAllText(Path.Combine(dir, FileName), BuildConfig(on, gain));
+            File.WriteAllText(Path.Combine(dir, FileName), BuildConfig(on, gain, loud));
             return true;
         }
         catch (Exception ex)
@@ -156,6 +160,8 @@ internal static class BassBoost
                 UseShellExecute = false,
             };
             Process.Start(psi)?.WaitForExit(10000);
+            try { LoudBoost.Install(); }
+            catch (Exception ex) { Log.Error("Lautstärke-Booster Einrichtung", ex); }
             return 0;
         }
         catch (Exception ex)
@@ -163,5 +169,109 @@ internal static class BassBoost
             Log.Error("Bass-Booster SetupMain", ex);
             return 1;
         }
+    }
+}
+
+/// Lautstaerke-Booster: eigener kleiner Audio-Baustein (VST) hinter dem Bass in Equalizer APO.
+/// Hebt den ganzen PC-Ton an und schaut dabei 5 ms voraus: jede Spitze, die uebersteuern wuerde, wird
+/// vorher weich heruntergeregelt -> viel lauter, aber kein Klirren. Die Staerke steht in einer kleinen
+/// Datei, die der Baustein laufend liest (Regler wirkt sofort, ohne Aussetzer).
+internal static class LoudBoost
+{
+    public const double MaxGain = 24;
+    private const string DllName = "GlasDesignLaut64-v1.dll";   // neue Version -> neuer Name (alte DLL kann in Benutzung sein)
+    private const string Resource = "glasloud64.dll";
+
+    /// Programmordner von Equalizer APO.
+    private static string? InstallDir
+    {
+        get
+        {
+            try
+            {
+                foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+                {
+                    using var hk = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+                    using var k = hk.OpenSubKey(@"SOFTWARE\EqualizerAPO");
+                    if (k?.GetValue("InstallPath") is string ip && Directory.Exists(ip)) return ip;
+                }
+                var cfg = BassBoost.ConfigDir;
+                return cfg == null ? null : Path.GetDirectoryName(cfg.TrimEnd('\\'));
+            }
+            catch { return null; }
+        }
+    }
+
+    public static string? DllPath => InstallDir is string d ? Path.Combine(d, "VSTPlugins", "GlasDesign", DllName) : null;
+
+    public static string LevelDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "GlasDesign");
+    public static string LevelFile => Path.Combine(LevelDir, "loud.txt");
+
+    /// In dieser GlasDesign-Version enthalten?
+    public static bool Bundled
+    {
+        get
+        {
+            using var s = typeof(LoudBoost).Assembly.GetManifestResourceStream(Resource);
+            return s != null;
+        }
+    }
+
+    /// Eingerichtet (Baustein liegt bei Equalizer APO, Wert-Datei beschreibbar)?
+    public static bool Ready
+    {
+        get
+        {
+            try
+            {
+                if (!BassBoost.Ready || DllPath is not string dll || !File.Exists(dll)) return false;
+                if (!File.Exists(LevelFile)) return false;
+                using (new FileStream(LevelFile, FileMode.Open, FileAccess.Write, FileShare.ReadWrite)) { }
+                return true;
+            }
+            catch { return false; }
+        }
+    }
+
+    /// Staerke setzen (0..24 dB). Ersetzt die Datei in einem Schritt, damit der Baustein nie halbe Werte liest.
+    public static void WriteLevel(double db)
+    {
+        try
+        {
+            db = Math.Clamp(db, 0, MaxGain);
+            var tmp = LevelFile + ".neu";
+            File.WriteAllText(tmp, db.ToString("0.0", CultureInfo.InvariantCulture));
+            File.Move(tmp, LevelFile, true);
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Lautstärke-Booster: schreiben fehlgeschlagen (" + ex.GetType().Name + ")");
+        }
+    }
+
+    /// Laeuft im Admin-Prozess der Einrichtung: Baustein zu Equalizer APO kopieren, Wert-Datei anlegen.
+    public static void Install()
+    {
+        var dll = DllPath;
+        if (dll == null) return;
+        using (var src = typeof(LoudBoost).Assembly.GetManifestResourceStream(Resource))
+        {
+            if (src == null) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
+            using var ms = new MemoryStream();
+            src.CopyTo(ms);
+            var bytes = ms.ToArray();
+            if (!File.Exists(dll) || !File.ReadAllBytes(dll).AsSpan().SequenceEqual(bytes))
+                File.WriteAllBytes(dll, bytes);
+        }
+        Directory.CreateDirectory(LevelDir);
+        if (!File.Exists(LevelFile)) File.WriteAllText(LevelFile, "0.0");
+        // Gruppe "Benutzer" darf im Ordner Dateien aendern/ersetzen (Regler ohne Admin-Rechte)
+        var psi = new ProcessStartInfo("icacls.exe", $"\"{LevelDir}\" /grant *S-1-5-32-545:(OI)(CI)M")
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false,
+        };
+        Process.Start(psi)?.WaitForExit(10000);
     }
 }

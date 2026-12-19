@@ -81,6 +81,9 @@ public sealed class Settings
     /// Bass-Booster (ueber Equalizer APO): an/aus und Verstaerkung in dB
     public bool BassBoost { get; set; } = false;
     public double BassGain { get; set; } = 8;
+    /// Lautstaerke-Booster (hinter dem Bass): an/aus und Anhebung in dB (Begrenzer verhindert Uebersteuern)
+    public bool LoudBoost { get; set; } = false;
+    public double LoudGain { get; set; } = 10;
     public bool AssistantSpeak { get; set; } = true;
     /// Eigene Hinweistoene beim Zuhoeren (statt Windows-Sound)
     public bool AssistantSounds { get; set; } = true;

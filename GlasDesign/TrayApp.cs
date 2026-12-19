@@ -250,7 +250,12 @@ internal sealed class TrayApp
         catch (Exception ex) { Log.Error("Hell/Dunkel", ex); }
         try
         {
-            if (_settings.BassBoost && BassBoost.Ready) BassBoost.Write(true, _settings.BassGain);
+            if ((_settings.BassBoost || _settings.LoudBoost) && BassBoost.Ready)
+            {
+                bool loud = _settings.LoudBoost && LoudBoost.Ready;
+                if (loud) LoudBoost.WriteLevel(_settings.LoudGain);
+                BassBoost.Write(_settings.BassBoost, _settings.BassGain, loud);
+            }
         }
         catch (Exception ex) { Log.Error("Bass-Booster", ex); }
     }

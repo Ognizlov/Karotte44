@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using System.Windows.Media.Animation;
 
 namespace GlasDesign;
@@ -21,6 +22,7 @@ internal sealed class StartMenuWindow : GlassWindow
     private readonly ScaleTransform _openScale = new(1, 1);
     private List<AppInfo> _shown = new();
 
+    private bool _menuOpen;
     public DateTime LastHidden { get; private set; } = DateTime.MinValue;
 
     public StartMenuWindow(Settings s) : base(s, snapshotOnly: true)
@@ -83,7 +85,7 @@ internal sealed class StartMenuWindow : GlassWindow
         AnimationRoot.RenderTransform = _openScale;
         AnimationRoot.RenderTransformOrigin = new Point(0.5, 1);
 
-        Deactivated += (_, _) => Close2();
+        Deactivated += (_, _) => { if (!_menuOpen) Close2(); };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close2(); };
         IsVisibleChanged += (_, _) => { if (!IsVisible) LastHidden = DateTime.Now; };
         AppCatalog.Changed += OnCatalogChanged;
@@ -294,17 +296,55 @@ internal sealed class StartMenuWindow : GlassWindow
             Glass.Hover(st, tt, false);
         };
         Glass.Clickable(cell, () => Start(app));
+        cell.MouseRightButtonUp += (_, e) => { e.Handled = true; ShowAppMenu(cell, app); };
         return cell;
+    }
+
+    /// Rechtsklick auf eine App – wie im Windows-Startmenue.
+    private void ShowAppMenu(FrameworkElement target, AppInfo app)
+    {
+        var items = new List<(string, Action)> { ("Öffnen", () => Start(app)) };
+        string? exe = AppActions.TargetPath(app);
+        if (!AppActions.IsStoreApp(app))
+            items.Add(("Als Administrator ausführen", () => { Remember(app); Close2(); AppActions.RunAsAdmin(app); }));
+        if (exe != null)
+            items.Add(("Dateispeicherort öffnen", () => { Close2(); AppActions.OpenLocation(exe); }));
+        items.Add(("-", () => { }));
+        if (exe != null && exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            S.Pinned ??= Pins.Defaults();
+            bool pinned = S.Pinned.Contains(exe, StringComparer.OrdinalIgnoreCase);
+            items.Add(pinned
+                ? ("Aus dem Dock entfernen", () => { S.Pinned!.RemoveAll(p => p.Equals(exe, StringComparison.OrdinalIgnoreCase)); S.Save(); })
+                : ("Im Dock anheften", () => { S.Pinned!.Insert(Math.Max(0, S.Pinned.Count - 1), exe); S.Save(); }));
+        }
+        items.Add(("Deinstallieren …", () => { Close2(); SystemActions.Launch("ms-settings:appsfeatures"); }));
+        var menu = Glass.Menu(items.ToArray());
+        menu.PlacementTarget = target;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        menu.Opened += (_, _) => _menuOpen = true;
+        menu.Closed += (_, _) =>
+        {
+            _menuOpen = false;
+            // ausserhalb geklickt, waehrend das Menue offen war -> Startmenue wie gewohnt schliessen
+            Dispatcher.BeginInvoke(() => { if (IsVisible && !IsActive) Close2(); }, DispatcherPriority.Input);
+        };
+        menu.IsOpen = true;
+    }
+
+    private void Remember(AppInfo app)
+    {
+        S.LauncherRecent.RemoveAll(p => p.Equals(app.ParsingName, StringComparison.OrdinalIgnoreCase));
+        S.LauncherRecent.Insert(0, app.ParsingName);
+        if (S.LauncherRecent.Count > 12) S.LauncherRecent.RemoveRange(12, S.LauncherRecent.Count - 12);
+        S.Save();
     }
 
     private void Start(AppInfo app)
     {
         Close2();
         AppCatalog.Launch(app);
-        S.LauncherRecent.RemoveAll(p => p.Equals(app.ParsingName, StringComparison.OrdinalIgnoreCase));
-        S.LauncherRecent.Insert(0, app.ParsingName);
-        if (S.LauncherRecent.Count > 12) S.LauncherRecent.RemoveRange(12, S.LauncherRecent.Count - 12);
-        S.Save();
+        Remember(app);
     }
 
     private void OnSearchKey(object sender, KeyEventArgs e)

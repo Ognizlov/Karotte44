@@ -20,8 +20,31 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Lautstaerke-Baustein bauen (Native/glasloud.c)
+        shell: pwsh
+        run: |
+          $src = "GlasDesign\Native\glasloud.c"; $dll = "GlasDesign\Native\glasloud64.dll"
+          $gcc = Get-Command gcc -ErrorAction SilentlyContinue
+          if (-not $gcc -and (Test-Path "C:\mingw64\bin\gcc.exe")) { $env:PATH = "C:\mingw64\bin;$env:PATH"; $gcc = Get-Command gcc }
+          if ($gcc) {
+            Write-Output "Compiler: $($gcc.Source)"
+            gcc -O2 -Wall -shared -static-libgcc -o $dll $src
+          } else {
+            Write-Output "Compiler: clang (statische Laufzeit)"
+            clang -O2 -Wall -shared -fms-runtime-lib=static -o $dll $src
+          }
+          if (-not (Test-Path $dll)) { throw "Baustein wurde nicht gebaut" }
+          Write-Output ("Baustein: {0:N0} Bytes" -f (Get-Item $dll).Length)
+
       - name: Bauen (eine einzelne .exe)
         run: dotnet publish GlasDesign/GlasDesign.csproj -c Release -o out
+
+      - name: Lautstaerke-Baustein pruefen
+        shell: pwsh
+        run: |
+          $p = Start-Process out\GlasDesign.exe -ArgumentList '--loud-selftest', "$env:RUNNER_TEMP\loud.txt" -PassThru -Wait
+          Get-Content "$env:RUNNER_TEMP\loud.txt"
+          if ($p.ExitCode -ne 0) { throw "Lautstaerke-Baustein: Test fehlgeschlagen" }
 
       - name: Als Download bereitstellen
         uses: actions/upload-artifact@v4
