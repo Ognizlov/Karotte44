@@ -126,6 +126,7 @@ internal sealed class AuraSphere : Image
     private void Loop()
     {
         using var clock = new FrameClock();
+        Log.Write($"KI-Kugel: Zeichen-Thread gestartet ({_w}x{_h})");
         double last = clock.Now;
         bool paused = true;
         while (_run)
@@ -527,6 +528,7 @@ internal sealed class AuraWidgetWindow : GlassWindow
             if (IsVisible) { ShowSphere(); _watch.Start(); UpdateTimer(); }
             else { _watch.Stop(); _sphere.SetFps(0); _host?.Hide(); }
         };
+        Loaded += (_, _) => ShowSphere();
         LocationChanged += (_, _) => PlaceSphere();
         _sphereSlot.SizeChanged += (_, _) => PlaceSphere();
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(PlaceSphere, DispatcherPriority.Loaded);
@@ -572,13 +574,21 @@ internal sealed class AuraWidgetWindow : GlassWindow
     /// Kugel-Fenster anzeigen (gehoert zum Widget: liegt immer direkt darueber, auch ganz unten auf dem Desktop).
     private void ShowSphere()
     {
-        if (Hwnd == IntPtr.Zero) return;
+        if (!IsVisible) return;
+        if (Hwnd == IntPtr.Zero || PresentationSource.FromVisual(this) == null)
+        {
+            // Fenster noch nicht ganz fertig -> gleich nach dem Aufbau nochmal
+            Dispatcher.BeginInvoke(ShowSphere, DispatcherPriority.Loaded);
+            return;
+        }
         try
         {
+            bool created = _host == null;
             _host ??= new AuraSphereHost(_sphere) { Owner = this };
             PlaceSphere();
             if (!_host.IsVisible) _host.Show();
             PlaceSphere();
+            if (created) Log.Write("KI-Kugel: eigenes Zeichenfenster aktiv");
         }
         catch (Exception ex) { Log.Error("KI-Kugel.Fenster", ex); }
     }
