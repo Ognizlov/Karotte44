@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile Apps 12.7: Lernkarten</title>
+<meta name="claude:search" content="Lernseite zu den 15 Lernkarten „Mobile Apps“ (Kapitel 12.7): Besonderheiten mobiler Anwendungen, Smartphone-Funktionen, App-Berechtigungen, Mobile UX, Energieverbrauch, Datenschutz und Datensicherheit, Testen, Verbindungsabbruch, Flutter, Positionsverlust, Ein- und Ausgabe, Streaming. Man lernt mit einer Lernkartei in drei Fächern, schreibt eigene Antworten und lässt Stichwörter prüfen, übt in einem endlosen Quiz und liest eine Übersicht mit Operatoren wie Nenne, Beschreibe, Erläutere. Gestaltet in Meerblau, Papierweiß und Magenta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sea:light-dark(#bfe3ee,#123341);--land:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#132a35);
+--ink:light-dark(#13242e,#e6f0f2);--soft:light-dark(#4b5d66,#a9bcc4);--line:light-dark(#d6dccf,#24404d);
+--brown:light-dark(#a8551b,#e39a5f);--mag:light-dark(#d6127e,#ff5fb0);--ok:light-dark(#1d7a3a,#5fd38a);--bad:light-dark(#c0271a,#ff7a6b);
+--okbg:light-dark(#e3f4e7,#143524);--badbg:light-dark(#fbe5e2,#3d1a17);--midbg:light-dark(#fdf1dc,#3a2a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--land);color:var(--ink);font:17px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(30px,5vw,48px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+p{margin:0 0 1em;max-width:70ch}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+header{background:var(--sea);padding:30px 0 0}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:18px}
+.tab{flex:none;font:inherit;font-weight:800;font-size:16px;min-height:48px;padding:10px 18px;border:0;border-radius:10px 10px 0 0;background:transparent;color:var(--ink);cursor:pointer}
+.tab.on{background:var(--land)}
+.tab:hover:not(.on){background:color-mix(in srgb,var(--land) 50%,transparent)}
+main{padding:28px 0 48px}
+.view{display:none}.view.on{display:block}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--mag);outline-offset:2px}
+.btn{font:inherit;font-weight:800;font-size:16px;min-height:46px;padding:8px 18px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--land);cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:hover:not(:disabled){filter:brightness(1.1)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:24px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:2px solid var(--ink);border-radius:12px;padding:14px 16px}
+.small{font-size:14px;color:var(--soft)}
+kbd{font:700 13px Overpass,sans-serif;border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--panel)}
+.op{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:12px;background:var(--mag);color:#fff}
+
+/* Leitner */
+.boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fach{border:2px solid var(--ink);border-radius:10px;padding:10px;text-align:center;background:var(--land)}
+.fach b{display:block;font-size:30px;line-height:1.1}
+.fach span{font-size:13px}
+.fach.f1{border-color:var(--bad)}.fach.f2{border-color:var(--brown)}.fach.f3{border-color:var(--ok)}
+.cardwrap{perspective:1400px}
+.fc{position:relative;width:100%;min-height:360px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s;border:0;padding:0;background:none;font:inherit;color:inherit;display:block;text-align:left}
+.fc.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:3px solid var(--ink);border-radius:16px;padding:24px;display:flex;flex-direction:column;overflow:auto}
+.front{background:var(--panel)}
+.back{background:var(--land);transform:rotateY(180deg);border-color:var(--mag)}
+.face .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800;color:var(--brown)}
+.front .q{font-size:clamp(21px,2.8vw,28px);font-weight:800;line-height:1.3;margin:auto 0}
+.back .a{font-size:18px;margin:auto 0}
+.back ul{margin:.3em 0 0;padding-left:1.2em}
+.face .hint{font-size:13px;color:var(--soft);margin-top:10px}
+@media(max-width:600px){.fc{min-height:430px}.face{padding:18px}}
+
+/* Schreiben */
+textarea{width:100%;min-height:150px;font:inherit;font-size:17px;padding:12px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);color:var(--ink);resize:vertical}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.kw span{font-size:14px;font-weight:700;padding:4px 10px;border-radius:14px;border:2px solid var(--line)}
+.kw .hit{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.kw .miss{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.verdict{padding:12px 14px;border-radius:10px;margin:10px 0;font-weight:800}
+.verdict.good{background:var(--okbg);color:var(--ok)}.verdict.mid{background:var(--midbg);color:var(--brown)}.verdict.nope{background:var(--badbg);color:var(--bad)}
+.model{background:var(--panel);border-left:6px solid var(--mag);padding:12px 16px;border-radius:0 10px 10px 0;margin:10px 0}
+
+/* Quiz */
+.tq{background:var(--panel);border:3px solid var(--ink);border-radius:14px;padding:22px}
+.tq .qq{font-size:21px;font-weight:800;line-height:1.3;margin:6px 0 16px}
+.opts{display:grid;gap:8px}
+.opts button{font:inherit;text-align:left;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:8px;background:var(--land);color:var(--ink);cursor:pointer;display:flex;gap:12px;align-items:center}
+.opts button:hover:not(:disabled){border-color:var(--ink)}
+.opts button kbd{flex:none;width:28px;height:28px;display:grid;place-items:center;background:var(--sea);border:0;color:var(--ink)}
+.opts button.sel{border-color:var(--mag);background:color-mix(in srgb,var(--mag) 12%,var(--land))}
+.opts button.r{border-color:var(--ok);background:var(--okbg)}
+.opts button.w{border-color:var(--bad);background:var(--badbg)}
+.opts button.m{border-color:var(--ok);border-style:dashed}
+.fb{display:none;margin-top:12px;padding:10px 14px;border-radius:8px}
+.fb.show{display:block}.fb.good{background:var(--okbg);color:var(--ok)}.fb.nope{background:var(--badbg);color:var(--bad)}
+.fb p{color:var(--ink);margin:.3em 0 0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--panel);border:2px solid var(--ink);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:30px;line-height:1.1}
+.stat span{font-size:14px;color:var(--soft)}
+.stat.hot b{color:var(--mag)}
+
+/* Übersicht */
+.ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:26px}
+.ops div{background:var(--panel);border:2px solid var(--ink);border-radius:10px;padding:12px 14px}
+.ops b{display:block;color:var(--mag);font-size:18px}
+.list{display:grid;gap:12px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.item h3{margin:.2em 0 .4em}
+.item ul{margin:.2em 0;padding-left:1.2em}
+footer{background:var(--ink);color:var(--land);padding:22px 0;font-size:14px}
+footer p{margin:0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Mobile Apps 12.7: Lernkarten</h1>
+<p>Deine 15 Fragen mit Musterantworten, auf vier Arten zum Lernen. <b>Tipp:</b> Erst <b>Karteikarten</b>, bis alle im grünen Fach sind. Dann <b>Schreiben</b>, damit du die Antworten auch selbst formulieren kannst. Zum Schluss das <b>Quiz</b>.</p>
+<div class="tabs" role="tablist">
+<button class="tab on" data-v="karten" role="tab">Karteikarten</button>
+<button class="tab" data-v="schreiben" role="tab">Schreiben &amp; prüfen</button>
+<button class="tab" data-v="quiz" role="tab">Quiz</button>
+<button class="tab" data-v="uebersicht" role="tab">Übersicht &amp; Operatoren</button>
+</div>
+</div></header>
+
+<main><div class="wrap">
+
+<!-- Karteikarten -->
+<section class="view on" id="v-karten">
+<div class="grid">
+<div>
+<div class="cardwrap">
+<button class="fc" id="fc" aria-label="Karte umdrehen">
+<div class="face front"><div class="top"><span id="fTop"></span><span class="op" id="fOp"></span></div><div class="q" id="fQ"></div><div class="hint">Erst selbst überlegen, dann klicken oder <kbd>Leertaste</kbd></div></div>
+<div class="face back"><div class="top"><span>Musterantwort</span><span class="op" id="bOp"></span></div><div class="a" id="bA"></div><div class="hint">Ehrlich bewerten: Wusstest du das Wesentliche?</div></div>
+</button>
+</div>
+<div class="row" style="margin-top:14px">
+<button class="btn" id="kFlip">Umdrehen</button>
+<button class="btn no" id="kNo" disabled>✗ Wusste ich nicht</button>
+<button class="btn ok" id="kOk" disabled>✓ Wusste ich</button>
+</div>
+<p class="small" style="margin-top:10px">Tastatur: <kbd>Leertaste</kbd> umdrehen · <kbd>J</kbd> wusste ich · <kbd>N</kbd> wusste ich nicht</p>
+</div>
+<div style="display:grid;gap:12px">
+<div class="box">
+<h3>Deine Lernkartei</h3>
+<div class="boxes">
+<div class="fach f1"><b id="b1">0</b><span>Fach 1<br>neu / falsch</span></div>
+<div class="fach f2"><b id="b2">0</b><span>Fach 2<br>1× gewusst</span></div>
+<div class="fach f3"><b id="b3">0</b><span>Fach 3<br>sitzt</span></div>
+</div>
+<p class="small" style="margin:10px 0 0">„Wusste ich“ schiebt die Karte ein Fach weiter. „Wusste ich nicht“ schickt sie zurück in Fach 1. Karten aus Fach 1 kommen am häufigsten dran.</p>
+</div>
+<div class="box"><span class="small">Diese Runde</span><b style="display:block;font-size:26px" id="kRound">0 richtig · 0 falsch</b></div>
+<div class="box"><button class="btn alt" id="kReset">Kartei zurücksetzen</button></div>
+</div>
+</div>
+</section>
+
+<!-- Schreiben -->
+<section class="view" id="v-schreiben">
+<div class="grid">
+<div>
+<div class="row" style="justify-content:space-between"><span class="small" id="sPos"></span><span class="op" id="sOp"></span></div>
+<h2 id="sQ" style="margin-top:8px"></h2>
+<p class="small" id="sOpHint"></p>
+<label for="sIn" class="small">Deine Antwort (in Stichpunkten oder ganzen Sätzen):</label>
+<textarea id="sIn" placeholder="Schreib hier, was du weißt …"></textarea>
+<div class="row" style="margin-top:10px"><button class="btn" id="sCheck">Prüfen</button><button class="btn alt" id="sShow">Nur Musterantwort zeigen</button><button class="btn alt" id="sNext">Nächste Frage →</button></div>
+<div id="sRes"></div>
+</div>
+<div class="box">
+<h3>So funktioniert's</h3>
+<p class="small" style="margin:0">Schreib deine Antwort, dann klick auf „Prüfen“. Die Seite schaut, welche <b>wichtigen Stichwörter</b> aus der Musterantwort in deinem Text vorkommen. Grün = drin, rot = fehlt.</p>
+<p class="small" style="margin:.6em 0 0">Das ist nur eine Hilfe: Eine gute Antwort mit anderen Wörtern kann trotzdem richtig sein. Vergleich am Ende immer selbst mit der Musterantwort.</p>
+</div>
+</div>
+</section>
+
+<!-- Quiz -->
+<section class="view" id="v-quiz">
+<div class="grid">
+<div class="tq">
+<div class="small" id="qTag" style="font-weight:800;color:var(--brown)"></div>
+<div class="qq" id="qQ"></div>
+<div class="opts" id="qOpts"></div>
+<div class="row" style="margin-top:14px"><button class="btn" id="qGo">Prüfen</button></div>
+<div class="fb" id="qFb"></div>
+</div>
+<div>
+<div class="stats">
+<div class="stat"><b id="qOk">0</b><span>richtig</span></div>
+<div class="stat"><b id="qBad">0</b><span>falsch</span></div>
+<div class="stat hot"><b id="qStreak">0</b><span>Serie</span></div>
+<div class="stat"><b id="qRate">–</b><span>Trefferquote</span></div>
+</div>
+<p class="small" style="margin-top:12px">Endlos: Fragen und Richtig-oder-falsch-Aussagen zu allen 15 Karten, immer neu gemischt. Bei „mehrere richtig“ alle passenden anklicken, dann „Prüfen“. Tasten <kbd>1</kbd>–<kbd>6</kbd> wählen, <kbd>Enter</kbd> prüft bzw. geht weiter.</p>
+<button class="btn alt" id="qReset">Zähler zurücksetzen</button>
+</div>
+</div>
+</section>
+
+<!-- Übersicht -->
+<section class="view" id="v-uebersicht">
+<h2>Operatoren: Was will die Frage von dir?</h2>
+<p>Das Wort am Anfang der Frage sagt dir, <b>wie ausführlich</b> du antworten musst. Darauf achten Lehrkräfte bei der Bewertung.</p>
+<div class="ops">
+<div><b>Nenne</b>Nur aufzählen, ohne Erklärung. Stichpunkte reichen. Auf die Anzahl achten („vier“ = vier Stück).</div>
+<div><b>Ordne zu</b>Begriffe richtig in Gruppen sortieren, z. B. Eingabe und Ausgabe.</div>
+<div><b>Beschreibe</b>Mit eigenen Worten in ganzen Sätzen darstellen, <i>was</i> ist oder passiert.</div>
+<div><b>Erläutere</b>Beschreiben <b>und</b> begründen oder ein Beispiel geben: <i>warum</i> bzw. <i>wozu</i>. Am ausführlichsten.</div>
+<div><b>Unterscheide</b>Klar herausarbeiten, worin sich zwei Dinge unterscheiden. Beide Seiten erklären.</div>
+<div><b>Vergleiche</b>Zwei Dinge nach einem Kriterium nebeneinanderstellen: Gemeinsamkeiten und Unterschiede.</div>
+</div>
+<h2>Alle 15 Karten auf einen Blick</h2>
+<div class="list" id="list"></div>
+</section>
+
+</div></main>
+<footer><div class="wrap"><p>Inhalte: deine Lernkarten „Mobile Apps“ (12.7, 15 Fragen mit Musterantworten). Fortschritt wird nur in diesem Browser gespeichert.</p></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* f: Frage, b: Musterantwort (HTML), op: Operator, k: Stichwortgruppen [Anzeige, Suchwörter...], need: wie viele Stichwörter für „gut“ */
+const C=[
+{op:'Beschreibe',f:'Beschreibe vier Besonderheiten mobiler Anwendungen.',b:'Mögliche Antworten (vier genügen):<ul><li>Touch-Bedienung</li><li>wechselnde Internetverbindungen</li><li>begrenzte Akkulaufzeit</li><li>verschiedene Displaygrößen</li><li>Sensoren</li><li>Unterbrechungen durch Anrufe</li><li>begrenzte Ressourcen</li></ul>',need:4,
+ k:[['Touch','touch','berühr','tipp'],['Internetverbindung','internet','verbindung','netz','empfang'],['Akku','akku','energie','batterie','strom'],['Displaygrößen','display','bildschirm'],['Sensoren','sensor'],['Unterbrechungen/Anrufe','anruf','unterbrech'],['begrenzte Ressourcen','ressourc','speicher','leistung','rechenleistung']]},
+{op:'Nenne',f:'Nenne vier Smartphone-Funktionen, die Apps nutzen können.',b:'Mögliche Antworten (vier genügen):<ul><li>Kamera</li><li>Mikrofon</li><li>GPS/Standort</li><li>Bluetooth</li><li>Gyroskop</li><li>Beschleunigungssensor</li><li>NFC</li><li>Vibration</li><li>Lautsprecher</li><li>biometrische Erkennung</li></ul>',need:4,
+ k:[['Kamera','kamera'],['Mikrofon','mikro'],['GPS/Standort','gps','standort','ortung','position'],['Bluetooth','bluetooth'],['Gyroskop','gyro'],['Beschleunigungssensor','beschleunig'],['NFC','nfc'],['Vibration','vibra'],['Lautsprecher','lautsprecher'],['Biometrie','biometr','fingerabdruck','gesicht','face']]},
+{op:'Erläutere',f:'Erläutere die Bedeutung von App-Berechtigungen.',b:'Sie regeln, auf welche <b>geschützten Funktionen und Daten</b> eine App <b>zugreifen darf</b>.',need:3,
+ k:[['regeln / erlauben','regel','erlaub','festleg','bestimm','entscheid'],['Zugriff','zugr','zugreif','darf'],['geschützte Funktionen','funktion','geschützt','kamera','mikro','standort'],['Daten','daten','kontakt','foto']]},
+{op:'Erläutere',f:'Erläutere eine Besonderheit bei der Darstellung von Apps auf mobilen Endgeräten.',b:'Die Benutzeroberfläche muss an <b>unterschiedliche Bildschirmgrößen und Auflösungen angepasst</b> werden. Dabei müssen die Inhalte <b>übersichtlich, gut lesbar und einfach bedienbar</b> bleiben.',need:3,
+ k:[['Bildschirmgrößen','bildschirm','display','größe'],['Auflösungen','auflösung'],['anpassen','anpass','passt sich','responsive','skalier'],['übersichtlich/lesbar/bedienbar','übersicht','lesbar','bedienbar','bedienung']]},
+{op:'Erläutere',f:'Erläutere den Begriff Mobile UX (User Experience).',b:'Mobile UX beschreibt das <b>Nutzungserlebnis</b>. Die Bedienung sollte <b>vertraute Strukturen und Gesten</b> nutzen und möglichst <b>intuitiv</b> sein.',need:3,
+ k:[['Nutzungserlebnis','erlebnis','erfahrung','nutzungs'],['vertraute Strukturen','vertraut','gewohnt','bekannt','struktur'],['Gesten','geste','wisch'],['intuitiv','intuitiv','einfach','leicht']]},
+{op:'Erläutere',f:'Erläutere, weshalb der Energieverbrauch bei mobilen Apps wichtig ist.',b:'Hoher Energieverbrauch <b>verkürzt die Akkulaufzeit</b> und damit die <b>Nutzungsdauer</b>.',need:2,
+ k:[['Akku','akku','batterie'],['kürzere Laufzeit/Nutzungsdauer','laufzeit','nutzungsdauer','kürzer','verkürz','leer','hält']]},
+{op:'Unterscheide',f:'Unterscheide Datenschutz und Datensicherheit.',b:'<b>Datenschutz</b> betrifft den Umgang mit <b>personenbezogenen Daten</b> und deren <b>zulässige Nutzung</b>.<br><b>Datensicherheit</b> schützt Daten bei <b>Speicherung und Übertragung</b> und sorgt für ihre <b>Verfügbarkeit</b>.',need:4,
+ k:[['personenbezogene Daten','personenbezogen','persönlich','person'],['zulässige Nutzung/Umgang','zulässig','umgang','nutzung','erlaubt'],['Speicherung','speicher'],['Übertragung','übertrag'],['Verfügbarkeit','verfügbar']]},
+{op:'Beschreibe',f:'Beschreibe, weshalb Apps auf unterschiedlichen Smartphones getestet werden müssen.',b:'Mögliche Unterschiede:<ul><li>Displaygröße</li><li>Betriebssystemversion</li><li>Prozessorleistung</li><li>Arbeitsspeicher</li><li>Sensoren</li><li>Gerätefunktionen</li></ul>Daher ist ein Test auf mehreren Geräten sinnvoll.',need:3,
+ k:[['Displaygröße','display','bildschirm'],['Betriebssystemversion','betriebssystem','version','android','ios'],['Prozessorleistung','prozessor','cpu','leistung'],['Arbeitsspeicher','arbeitsspeicher','ram'],['Sensoren','sensor'],['Gerätefunktionen','gerätefunktion','funktion']]},
+{op:'Beschreibe',f:'Beschreibe, wie eine App auf einen Verbindungsabbruch reagieren sollte.',b:'Sie kann<ul><li>den Nutzer <b>informieren</b>,</li><li>Daten vorübergehend <b>puffern</b> und</li><li>nach Wiederherstellung der Verbindung <b>weiterarbeiten</b>.</li></ul>',need:3,
+ k:[['Nutzer informieren','inform','hinweis','meld','benachrichtig','anzeig'],['Daten puffern','puffer','zwischenspeicher','speicher','cache'],['danach weiterarbeiten','weiter','wiederher','fortsetz','synchron','nachhol']]},
+{op:'Erläutere',f:'Erläutere, welches Problem Flutter bei der plattformübergreifenden Entwicklung lösen soll.',b:'Mit Flutter lässt sich eine App aus einer <b>gemeinsamen Codebasis</b> für <b>mehrere Plattformen</b> entwickeln.',need:2,
+ k:[['gemeinsame Codebasis','gemeinsam','eine codebasis','einmal','ein code','einen code','derselbe'],['mehrere Plattformen','plattform','android','ios','mehrere']]},
+{op:'Beschreibe',f:'Beschreibe eine Möglichkeit, wie eine App bei Positionsverlust weiterarbeiten kann.',b:'Die App kann den <b>zuletzt bekannten Standort</b> verwenden und anhand der bisherigen <b>Bewegungsrichtung und Geschwindigkeit</b> die aktuelle Position <b>abschätzen</b>. Alternativ kann sie eine <b>manuelle Standorteingabe</b> ermöglichen. Die geschätzte Position wird mit der Zeit <b>ungenauer</b>.',need:3,
+ k:[['letzter bekannter Standort','zuletzt','letzte'],['Bewegungsrichtung','richtung'],['Geschwindigkeit','geschwindigkeit','tempo'],['abschätzen','schätz','berechn','hochrechn'],['manuelle Eingabe','manuell','selbst eingeben','eingabe'],['wird ungenauer','ungenau']]},
+{op:'Erläutere',f:'Erläutere einen Vorteil von Flutter gegenüber getrennter Entwicklung.',b:'<b>Gemeinsamer Code</b> für <b>Android und iOS</b> kann <b>Entwicklungs- und Wartungsaufwand verringern</b>.',need:3,
+ k:[['gemeinsamer Code','gemeinsam','ein code','einen code','einmal'],['Android und iOS','android','ios','plattform'],['weniger Aufwand','aufwand','kosten','zeit','weniger','spar','verring'],['Wartung','wartung','pflege','update']]},
+{op:'Ordne zu',f:'Ordne jeweils zwei Eingabe- und Ausgabemöglichkeiten eines Smartphones zu.',b:'<b>Eingabe:</b> z. B. Touchscreen, Mikrofon, Kamera.<br><b>Ausgabe:</b> z. B. Display, Lautsprecher, Vibration, LED.',need:4,
+ k:[['Touchscreen (E)','touch'],['Mikrofon (E)','mikro'],['Kamera (E)','kamera'],['Display (A)','display','bildschirm'],['Lautsprecher (A)','lautsprecher'],['Vibration (A)','vibra'],['LED (A)','led']]},
+{op:'Erläutere',f:'Erläutere eine Möglichkeit, wie beim Video-Streaming Unterbrechungen durch schwankende Internetverbindungen vermieden werden können.',b:'Durch das <b>Zwischenspeichern (Puffern)</b> von Videodaten kann die Wiedergabe auch bei <b>kurzzeitigen Verbindungsschwankungen</b> möglichst <b>unterbrechungsfrei fortgesetzt</b> werden.',need:2,
+ k:[['Puffern/Zwischenspeichern','puffer','zwischenspeicher','vorlad','cache','speicher'],['bei Schwankungen','schwank','verbindung','kurz'],['ohne Unterbrechung weiter','unterbrechungsfrei','ohne unterbrech','weiter','fortgesetzt','fortsetz','flüssig']]},
+{op:'Vergleiche',f:'Vergleiche eine Taschenlampen-App mit einer Streaming-App hinsichtlich ihrer Internetverbindung.',b:'Die <b>Taschenlampe</b> funktioniert normalerweise <b>ohne Internet</b>. Zum Laden neuer Videos <b>benötigt</b> eine <b>Streaming-App eine Internetverbindung</b>.',need:2,
+ k:[['Taschenlampe ohne Internet','ohne internet','kein internet','offline','nicht nötig','braucht kein','ohne verbindung'],['Streaming braucht Internet','benötig','braucht','notwendig','angewiesen','erforder'],['neue Videos laden','video','lad']]}
+];
+const plain=h=>h.replace(/<li>/g,'• ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+
+/* Speicher */
+const KEY='mobapps127';let S={box:{},q:{ok:0,bad:0,streak:0}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const boxOf=i=>S.box[i]||1;
+
+/* Tabs */
+document.querySelector('.tabs').addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t.dataset.v));
+ if(t.dataset.v==='schreiben')$('sIn').focus();});
+const active=v=>$('v-'+v).classList.contains('on');
+
+/* ===== Karteikarten (Leitner) ===== */
+let cur=-1,last=-1,flipped=false,rOk=0,rBad=0;
+function counts(){const c=[0,0,0,0];C.forEach((_,i)=>c[boxOf(i)]++);$('b1').textContent=c[1];$('b2').textContent=c[2];$('b3').textContent=c[3];}
+function pick(){const w=C.map((_,i)=>i===last?0:[0,6,3,1][boxOf(i)]);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<C.length;i++){r-=w[i];if(r<=0)return i}return 0}
+function showCard(){
+  cur=pick();last=cur;flipped=false;$('fc').classList.remove('flip');
+  const c=C[cur];
+  $('fTop').textContent=`Karte ${cur+1} von ${C.length} · Fach ${boxOf(cur)}`;$('fOp').textContent=c.op;$('bOp').textContent=c.op;
+  $('fQ').textContent=c.f;$('bA').innerHTML=c.b;
+  $('kOk').disabled=$('kNo').disabled=true;counts();
+}
+function flip(){flipped=!flipped;$('fc').classList.toggle('flip',flipped);if(flipped)$('kOk').disabled=$('kNo').disabled=false;}
+function rate(ok){if(!flipped)return;S.box[cur]=ok?Math.min(3,boxOf(cur)+1):1;ok?rOk++:rBad++;save();$('kRound').textContent=`${rOk} richtig · ${rBad} falsch`;
+  if(C.every((_,i)=>boxOf(i)===3)){counts();$('fc').classList.remove('flip');flipped=false;$('fQ').textContent='🎉 Alle 15 Karten sind in Fach 3! Wechsle jetzt zu „Schreiben & prüfen“ oder setze die Kartei zurück.';$('bA').textContent='';$('kOk').disabled=$('kNo').disabled=true;return}
+  showCard();}
+$('fc').onclick=flip;$('kFlip').onclick=flip;$('kOk').onclick=()=>rate(true);$('kNo').onclick=()=>rate(false);
+$('kReset').onclick=()=>{S.box={};rOk=rBad=0;save();$('kRound').textContent='0 richtig · 0 falsch';showCard()};
+
+/* ===== Schreiben ===== */
+const OPH={Nenne:'Nenne = nur aufzählen, Stichpunkte reichen.',Beschreibe:'Beschreibe = in eigenen Worten darstellen, was ist oder passiert.',Erläutere:'Erläutere = beschreiben und begründen (warum/wozu), ganze Sätze.',Unterscheide:'Unterscheide = beide Begriffe erklären und den Unterschied klar machen.',Vergleiche:'Vergleiche = beide nach dem Kriterium nebeneinanderstellen.','Ordne zu':'Ordne zu = richtig in die Gruppen sortieren.'};
+let sOrder=[],sPos=0;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function sShow(){if(!sOrder.length||sPos>=sOrder.length){sOrder=shuf(C.map((_,i)=>i));sPos=0}
+  const c=C[sOrder[sPos]];$('sPos').textContent=`Frage ${sPos+1} von ${C.length}`;$('sOp').textContent=c.op;$('sQ').textContent=c.f;$('sOpHint').textContent=OPH[c.op]||'';$('sIn').value='';$('sRes').innerHTML='';}
+function sCheck(only){
+  const c=C[sOrder[sPos]],t=$('sIn').value.toLowerCase();
+  let html='';
+  if(!only){
+    if(!t.trim()){$('sRes').innerHTML='<div class="verdict nope">Schreib erst etwas hin – auch Stichpunkte zählen.</div>';return}
+    const hits=c.k.map(g=>g.slice(1).some(w=>t.includes(w)));const n=hits.filter(Boolean).length;
+    const lvl=n>=c.need?'good':n>=Math.ceil(c.need/2)?'mid':'nope';
+    const msg={good:`Stark! ${n} wichtige Stichwörter gefunden (gebraucht: ${c.need}).`,mid:`Teilweise: ${n} von ${c.need} nötigen Stichwörtern. Schau, was fehlt.`,nope:`Da fehlt noch einiges: ${n} von ${c.need} nötigen Stichwörtern.`}[lvl];
+    html+=`<div class="verdict ${lvl}">${msg}</div><div class="kw">${c.k.map((g,i)=>`<span class="${hits[i]?'hit':'miss'}">${hits[i]?'✓':'✗'} ${g[0]}</span>`).join('')}</div>`;
+    if(c.k.length>c.need)html+=`<p class="small">Hier gibt es mehr Möglichkeiten als nötig. ${c.need} davon genügen.</p>`;
+  }
+  html+=`<div class="model"><b>Musterantwort:</b><br>${c.b}</div>`;
+  $('sRes').innerHTML=html;
+}
+$('sCheck').onclick=()=>sCheck(false);$('sShow').onclick=()=>sCheck(true);$('sNext').onclick=()=>{sPos++;sShow();$('sIn').focus()};
+
+/* ===== Quiz ===== */
+/* t: Frage, o: Optionen, a: richtige Indizes, e: Erklärung, c: Karte */
+const Q=[
+{c:1,t:'Welche sind Besonderheiten mobiler Anwendungen? (mehrere richtig)',o:['Touch-Bedienung','wechselnde Internetverbindungen','begrenzte Akkulaufzeit','unbegrenzte Rechenleistung','immer gleiche Bildschirmgröße','Unterbrechungen durch Anrufe'],a:[0,1,2,5],e:'Mobile Geräte haben begrenzte Ressourcen und verschiedene Displaygrößen.'},
+{c:2,t:'Welche Smartphone-Funktionen können Apps nutzen? (mehrere richtig)',o:['GPS/Standort','NFC','Gyroskop','Diskettenlaufwerk','Beschleunigungssensor','CD-Brenner'],a:[0,1,2,4],e:'Dazu kommen Kamera, Mikrofon, Bluetooth, Vibration, Lautsprecher und biometrische Erkennung.'},
+{c:3,t:'Was regeln App-Berechtigungen?',o:['auf welche geschützten Funktionen und Daten eine App zugreifen darf','wie viel eine App im Store kostet','wie schnell eine App startet','welche Farbe die App hat'],a:[0],e:'Berechtigungen = Zugriff auf geschützte Funktionen (z. B. Kamera) und Daten (z. B. Kontakte).'},
+{c:4,t:'Was ist eine Besonderheit bei der Darstellung von Apps?',o:['Die Oberfläche muss an verschiedene Bildschirmgrößen und Auflösungen angepasst werden','Apps sehen auf jedem Gerät pixelgenau gleich aus','Apps brauchen keine Schrift','Apps werden immer im Querformat angezeigt'],a:[0],e:'Dabei müssen Inhalte übersichtlich, gut lesbar und einfach bedienbar bleiben.'},
+{c:5,t:'Was beschreibt Mobile UX?',o:['das Nutzungserlebnis: vertraute Strukturen und Gesten, intuitive Bedienung','die Akkulaufzeit','die Programmiersprache der App','die Größe der App in MB'],a:[0],e:'UX = User Experience = Nutzungserlebnis.'},
+{c:6,t:'Warum ist der Energieverbrauch einer App wichtig?',o:['Hoher Verbrauch verkürzt die Akkulaufzeit und damit die Nutzungsdauer','Weil Apps sonst nicht installiert werden können','Weil das Display sonst heller wird','Er ist egal'],a:[0],e:'Akku leer = Gerät nicht mehr nutzbar.'},
+{c:7,t:'Was betrifft der Datenschutz?',o:['den Umgang mit personenbezogenen Daten und deren zulässige Nutzung','den Schutz der Daten bei Speicherung und Übertragung','die Verfügbarkeit von Servern','die Akkulaufzeit'],a:[0],e:'Datenschutz = personenbezogene Daten, zulässige Nutzung. Speicherung/Übertragung/Verfügbarkeit = Datensicherheit.'},
+{c:7,t:'Was gehört zur Datensicherheit? (mehrere richtig)',o:['Schutz bei der Speicherung','Schutz bei der Übertragung','Verfügbarkeit der Daten','Regeln, ob personenbezogene Daten genutzt werden dürfen'],a:[0,1,2],e:'Die Frage, ob personenbezogene Daten genutzt werden dürfen, ist Datenschutz.'},
+{c:8,t:'Warum muss man Apps auf unterschiedlichen Smartphones testen? (mehrere richtig)',o:['unterschiedliche Displaygrößen','unterschiedliche Betriebssystemversionen','unterschiedliche Prozessorleistung und Arbeitsspeicher','weil jedes Handy eine andere App-Sprache spricht'],a:[0,1,2],e:'Auch Sensoren und Gerätefunktionen unterscheiden sich.'},
+{c:9,t:'Wie sollte eine App auf einen Verbindungsabbruch reagieren? (mehrere richtig)',o:['den Nutzer informieren','Daten vorübergehend puffern','nach Wiederherstellung weiterarbeiten','sofort alle Daten löschen','abstürzen'],a:[0,1,2],e:'Informieren – puffern – weiterarbeiten.'},
+{c:10,t:'Welches Problem soll Flutter lösen?',o:['eine App aus einer gemeinsamen Codebasis für mehrere Plattformen entwickeln','den Akku schneller laden','Viren entfernen','das Internet beschleunigen'],a:[0],e:'Plattformübergreifend: ein Code für Android und iOS.'},
+{c:12,t:'Was ist ein Vorteil von Flutter gegenüber getrennter Entwicklung?',o:['weniger Entwicklungs- und Wartungsaufwand durch gemeinsamen Code','die App funktioniert ohne Strom','man braucht keine Tests mehr','die App ist automatisch kostenlos'],a:[0],e:'Ein gemeinsamer Code für Android und iOS spart Arbeit bei Entwicklung und Wartung.'},
+{c:11,t:'Wie kann eine App bei Positionsverlust weiterarbeiten? (mehrere richtig)',o:['zuletzt bekannten Standort verwenden','Position aus Richtung und Geschwindigkeit abschätzen','manuelle Standorteingabe ermöglichen','die geschätzte Position wird mit der Zeit immer genauer'],a:[0,1,2],e:'Die geschätzte Position wird mit der Zeit UNgenauer.'},
+{c:13,t:'Welche sind Ausgabemöglichkeiten eines Smartphones? (mehrere richtig)',o:['Display','Lautsprecher','Vibration','Mikrofon','Kamera','LED'],a:[0,1,2,5],e:'Mikrofon und Kamera sind Eingabe (wie der Touchscreen).'},
+{c:13,t:'Welche sind Eingabemöglichkeiten eines Smartphones? (mehrere richtig)',o:['Touchscreen','Mikrofon','Kamera','Lautsprecher','Vibration'],a:[0,1,2],e:'Lautsprecher und Vibration sind Ausgabe.'},
+{c:14,t:'Wie vermeidet man beim Video-Streaming Unterbrechungen durch schwankendes Internet?',o:['Videodaten zwischenspeichern (puffern)','Video in Schwarz-Weiß zeigen','Lautstärke verringern','App neu installieren'],a:[0],e:'Durch den Puffer läuft das Video bei kurzen Schwankungen weiter.'},
+{c:15,t:'Vergleich Taschenlampen-App und Streaming-App: Was stimmt?',o:['Taschenlampe ohne Internet, Streaming braucht Internet für neue Videos','beide brauchen immer Internet','beide funktionieren komplett ohne Internet','Taschenlampe braucht Internet, Streaming nicht'],a:[0],e:'Die Taschenlampe nutzt nur das Gerät selbst (LED).'}
+];
+const TF=[
+['Eine Taschenlampen-App braucht normalerweise eine Internetverbindung.',0,15],['Datenschutz betrifft den Umgang mit personenbezogenen Daten.',1,7],['Datensicherheit sorgt auch für die Verfügbarkeit von Daten.',1,7],
+['Datenschutz und Datensicherheit bedeuten genau dasselbe.',0,7],['Mit Flutter schreibt man eine gemeinsame Codebasis für mehrere Plattformen.',1,10],['Mit Flutter muss man für Android und iOS komplett getrennten Code schreiben.',0,12],
+['Hoher Energieverbrauch verkürzt die Akkulaufzeit.',1,6],['Bei Positionsverlust wird eine geschätzte Position mit der Zeit genauer.',0,11],['Puffern hilft beim Streaming gegen kurze Verbindungsschwankungen.',1,14],
+['Die Vibration ist eine Eingabemöglichkeit.',0,13],['Das Mikrofon ist eine Eingabemöglichkeit.',1,13],['App-Berechtigungen regeln den Zugriff auf geschützte Funktionen und Daten.',1,3],
+['Mobile UX meint das Nutzungserlebnis mit vertrauten Gesten und intuitiver Bedienung.',1,5],['Es reicht, eine App auf einem einzigen Smartphone zu testen.',0,8],['Bei einem Verbindungsabbruch sollte die App den Nutzer informieren.',1,9],
+['Mobile Geräte haben unbegrenzte Ressourcen.',0,1],['NFC und Gyroskop sind Smartphone-Funktionen, die Apps nutzen können.',1,2],['Die Oberfläche einer App muss an verschiedene Bildschirmgrößen angepasst werden.',1,4]
+];
+let qc=null,qDone=false,sel=new Set(),lastQ=-1;
+function qNext(){
+  let item,id;do{id=Math.floor(Math.random()*(Q.length+TF.length))}while(id===lastQ);lastQ=id;
+  if(id<Q.length){const q=Q[id];const idx=shuf(q.o.map((_,i)=>i));item={c:q.c,t:q.t,o:idx.map(i=>q.o[i]),a:q.a.map(a=>idx.indexOf(a)),e:q.e}}
+  else{const s=TF[id-Q.length];item={c:s[2],t:'Richtig oder falsch? „'+s[0]+'“',o:['Richtig','Falsch'],a:[s[1]?0:1],e:s[1]?'Die Aussage stimmt.':'Die Aussage ist falsch.'}}
+  item.multi=item.a.length>1;qc=item;qDone=false;sel=new Set();
+  $('qTag').textContent=`Karte ${item.c} · ${C[item.c-1].op}`+(item.multi?' · mehrere richtig':'');$('qQ').textContent=item.t;
+  $('qOpts').innerHTML=item.o.map((o,i)=>`<button data-i="${i}"><kbd>${i+1}</kbd><span></span></button>`).join('');
+  [...$('qOpts').children].forEach((b,i)=>b.querySelector('span').textContent=item.o[i]);
+  $('qFb').className='fb';$('qGo').textContent='Prüfen';$('qGo').style.display=item.multi?'':'none';
+}
+function qSel(i){if(qDone||i>=qc.o.length)return;if(qc.multi){sel.has(i)?sel.delete(i):sel.add(i);[...$('qOpts').children].forEach((b,j)=>b.classList.toggle('sel',sel.has(j)))}else{sel=new Set([i]);qCheck()}}
+function qCheck(){
+  if(qDone){qNext();return}if(!sel.size)return;qDone=true;
+  const ok=sel.size===qc.a.length&&[...sel].every(i=>qc.a.includes(i));
+  [...$('qOpts').children].forEach((b,j)=>{b.disabled=true;b.classList.remove('sel');const c=qc.a.includes(j),s=sel.has(j);if(c&&s)b.classList.add('r');else if(s)b.classList.add('w');else if(c)b.classList.add('m')});
+  const T=S.q;if(ok){T.ok++;T.streak++}else{T.bad++;T.streak=0}save();qStats();
+  const fb=$('qFb');fb.className='fb show '+(ok?'good':'nope');
+  fb.innerHTML=`<b>${ok?'Richtig!':'Leider falsch.'}</b>${ok?'':qc.multi?' Grün gestrichelt = hättest du auch wählen müssen.':''}<p></p><p class="small"></p>`;
+  fb.querySelectorAll('p')[0].textContent=qc.e;fb.querySelectorAll('p')[1].textContent='Musterantwort Karte '+qc.c+': '+plain(C[qc.c-1].b);
+  $('qGo').style.display='';$('qGo').textContent='Weiter';$('qGo').focus();
+}
+function qStats(){const T=S.q;$('qOk').textContent=T.ok;$('qBad').textContent=T.bad;$('qStreak').textContent=T.streak;$('qRate').textContent=T.ok+T.bad?Math.round(T.ok/(T.ok+T.bad)*100)+' %':'–'}
+$('qOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)qSel(+b.dataset.i)});
+$('qGo').onclick=qCheck;$('qReset').onclick=()=>{S.q={ok:0,bad:0,streak:0};save();qStats()};
+
+/* ===== Übersicht ===== */
+$('list').innerHTML=C.map((c,i)=>`<div class="item"><span class="op">${c.op}</span> <span class="small">Karte ${i+1}</span><h3>${c.f}</h3><div>${c.b}</div></div>`).join('');
+
+/* Tastatur */
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea'))return;
+  if(active('karten')){if(e.key===' '){e.preventDefault();flip()}else if(e.key==='j'||e.key==='J')rate(true);else if(e.key==='n'||e.key==='N')rate(false)}
+  else if(active('quiz')){if(/^[1-6]$/.test(e.key))qSel(+e.key-1);else if(e.key==='Enter'&&e.target!==$('qGo')){e.preventDefault();qCheck()}}
+});
+
+showCard();sShow();qNext();qStats();
+}
+</script>
+</body>
+</html>
