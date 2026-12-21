@@ -5,7 +5,8 @@ import { MODES } from './questions.js';
 
 const MAX_PLAYERS = 20;
 const STALE_MS = 12 * 3600 * 1000;
-const maxImp = n => Math.max(1, Math.floor((n - 1) / 2));
+const maxImp = n => Math.max(1, Math.floor(n / 2));
+const ROUND_OPTS = [5, 10, 20, 25, 50];
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clean = (v, max) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -90,12 +91,18 @@ export class Lobby extends DurableObject {
         if (MODES[m.mode]) s.mode = m.mode;
         if (m.imp === 'r') s.imp = 'r';
         else if (Number.isInteger(m.imp) && m.imp >= 1 && m.imp <= 10) s.imp = m.imp;
+        if (Number.isInteger(m.rounds) && m.rounds >= 0 && m.rounds <= 999) s.rounds = m.rounds;
         break;
       case 'start':
-        if (!host || s.phase !== 'lobby' || !this.newRound()) return;
+        if (!host || s.phase !== 'lobby') return;
+        if (!this.newRound(true)) return;
         break;
       case 'next':
-        if (!host || s.phase !== 'result' || !this.newRound()) return;
+        if (!host || s.phase !== 'result' || (s.rounds && r.no >= s.rounds) || !this.newRound(false)) return;
+        break;
+      case 'final':
+        if (!host || s.phase !== 'result') return;
+        s.phase = 'final';
         break;
       case 'answer': {
         if (s.phase !== 'answer' || !r.parts.includes(id)) return;
@@ -109,10 +116,15 @@ export class Lobby extends DurableObject {
         if (!host || s.phase !== 'answer') return;
         s.phase = 'vote';
         break;
-      case 'vote':
+      case 'vote': {
         if (s.phase !== 'vote' || !r.parts.includes(id) || !r.parts.includes(m.target) || m.target === id) return;
-        r.votes[id] = m.target;
+        const k = r.imps.length, mine = Array.isArray(r.votes[id]) ? r.votes[id] : [];
+        if (mine.includes(m.target)) r.votes[id] = mine.filter(x => x !== m.target);
+        else if (mine.length < k) r.votes[id] = [...mine, m.target];
+        else return;
+        if (r.parts.every(p => (r.votes[p] || []).length >= k)) this.resolve();
         break;
+      }
       case 'resolve':
         if (!host || s.phase !== 'vote') return;
         this.resolve();
@@ -166,7 +178,7 @@ export class Lobby extends DurableObject {
       const others = this.onlineIds(ws);
       others.delete(id);
       if (s && others.size) return this.fail(ws, 'taken');
-      this.s = { code: att.code, hostId: id, phase: 'lobby', mode: 'klassisch', imp: 'r', players: [{ id, name, score: 0 }], roundNo: 0, used: {}, round: null };
+      this.s = { code: att.code, hostId: id, phase: 'lobby', mode: 'klassisch', imp: 'r', rounds: 10, players: [{ id, name, score: 0 }], roundNo: 0, used: {}, round: null };
     } else {
       if (!s) return this.fail(ws, 'notfound');
       const p = s.players.find(p => p.id === id);
@@ -181,8 +193,9 @@ export class Lobby extends DurableObject {
     await this.commit();
   }
 
-  newRound() {
+  newRound(fresh) {
     const s = this.s, on = this.onlineIds();
+    if (fresh) { s.roundNo = 0; for (const p of s.players) { p.score = 0; p.st = { correct: 0, escapes: 0, imp: 0, fooled: 0 }; } }
     s.players = s.players.filter(p => !p.left);
     const parts = s.players.filter(p => on.has(p.id)).map(p => p.id);
     if (parts.length < 3) return false;
@@ -200,18 +213,27 @@ export class Lobby extends DurableObject {
   }
 
   resolve() {
-    const s = this.s, r = s.round;
+    const s = this.s, r = s.round, k = r.imps.length;
     const counts = {};
-    for (const t of Object.values(r.votes)) counts[t] = (counts[t] || 0) + 1;
-    const mx = Math.max(0, ...Object.values(counts));
-    const top = mx ? Object.keys(counts).filter(k => counts[k] === mx) : [];
+    for (const list of Object.values(r.votes)) for (const t of list || []) counts[t] = (counts[t] || 0) + 1;
+    // Erwischt ist, wer zu den k meistgewählten gehört (Gleichstand an der Grenze zählt als erwischt).
+    const sorted = Object.values(counts).sort((a, b) => b - a);
+    const thr = sorted.length >= k ? sorted[k - 1] : 1;
+    const top = Object.keys(counts).filter(x => counts[x] > 0 && counts[x] >= thr);
     const gained = {};
     for (const p of r.parts) {
-      let g = 0;
-      if (r.imps.includes(p)) { if (!top.includes(p)) g = 2; }
-      else if (r.imps.includes(r.votes[p])) g = 1;
-      gained[p] = g;
       const pl = s.players.find(x => x.id === p);
+      const st = pl && (pl.st = pl.st || { correct: 0, escapes: 0, imp: 0, fooled: 0 });
+      let g = 0;
+      if (r.imps.includes(p)) {
+        if (st) st.imp++;
+        if (!top.includes(p)) { g = 2; if (st) st.escapes++; }
+      } else {
+        const hits = (r.votes[p] || []).filter(t => r.imps.includes(t)).length;
+        g = hits;
+        if (st) { st.correct += hits; if ((r.votes[p] || []).length > hits) st.fooled += (r.votes[p] || []).length - hits; }
+      }
+      gained[p] = g;
       if (pl) pl.score += g;
     }
     r.result = { counts, top, gained };
@@ -223,18 +245,20 @@ export class Lobby extends DurableObject {
     const n = s.players.filter(p => on.has(p.id)).length;
     const v = {
       t: 'state', you: id, code: s.code, phase: s.phase, host: s.hostId, hostOnline: on.has(s.hostId),
-      mode: s.mode, imp: s.imp, maxImp: maxImp(Math.max(n, 3)),
-      players: s.players.filter(p => !p.left || (r && r.parts.includes(p.id))).map(p => ({ id: p.id, name: p.name, score: p.score, online: on.has(p.id), left: !!p.left }))
+      mode: s.mode, imp: s.imp, maxImp: maxImp(Math.max(n, 3)), rounds: s.rounds ?? 10,
+      players: s.players.filter(p => !p.left || (r && r.parts.includes(p.id))).map(p => ({ id: p.id, name: p.name, score: p.score, online: on.has(p.id), left: !!p.left, st: p.st || null }))
     };
     if (r) {
       const pair = MODES[r.mode].pairs[r.pair], inR = r.parts.includes(id);
       const R = v.round = {
-        no: r.no, mode: r.mode, inRound: inR, parts: r.parts, answered: Object.keys(r.answers), voted: Object.keys(r.votes),
-        impCount: r.fixed ? r.imps.length : null, starter: r.starter, myAnswer: r.answers[id] || ''
+        no: r.no, mode: r.mode, inRound: inR, parts: r.parts, answered: Object.keys(r.answers),
+        voted: r.parts.filter(p => (r.votes[p] || []).length >= r.imps.length),
+        impCount: (r.fixed || s.phase !== 'answer') ? r.imps.length : null, starter: r.starter, myAnswer: r.answers[id] || '',
+        last: !!(s.rounds && r.no >= s.rounds)
       };
       if (inR) R.q = pair[r.imps.includes(id) ? 1 : 0];
-      if (s.phase !== 'answer') { R.realQ = pair[0]; R.answers = r.parts.map(p => [p, r.answers[p] ?? null]); R.myVote = r.votes[id] ?? null; }
-      if (s.phase === 'result') { R.impQ = pair[1]; R.imps = r.imps; R.counts = r.result.counts; R.gained = r.result.gained; R.top = r.result.top; }
+      if (s.phase !== 'answer') { R.realQ = pair[0]; R.answers = r.parts.map(p => [p, r.answers[p] ?? null]); R.myVotes = r.votes[id] || []; }
+      if (s.phase === 'result' || s.phase === 'final') { R.impQ = pair[1]; R.imps = r.imps; R.counts = r.result.counts; R.gained = r.result.gained; R.top = r.result.top; }
     }
     return v;
   }
