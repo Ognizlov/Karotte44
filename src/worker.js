@@ -8,6 +8,9 @@ const STALE_MS = 12 * 3600 * 1000;
 // Imposter können sich nicht selbst wählen: sie haben eine Stimme weniger.
 const need = (r, p) => r.imps.length - (r.imps.includes(p) ? 1 : 0);
 const maxImp = n => Math.max(1, Math.floor(n / 2));
+// Rundenlimit (0 = endlos); fehlender Wert zählt als 10
+const lim = s => Number.isInteger(s.rounds) ? s.rounds : 10;
+const isLast = (s, r) => lim(s) > 0 && r.no >= lim(s);
 const ROUND_OPTS = [5, 10, 20, 25, 50];
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -34,7 +37,9 @@ export class Lobby extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.s = null;
-    ctx.blockConcurrencyWhile(async () => { this.s = (await ctx.storage.get('s')) || null; });
+    ctx.blockConcurrencyWhile(async () => { this.s = (await ctx.storage.get('s')) || null;
+      // Ältere Lobbys hatten noch keine Rundenzahl gespeichert: Standard 10 nachtragen
+      if (this.s && !Number.isInteger(this.s.rounds)) this.s.rounds = 10; });
   }
 
   async fetch(req) {
@@ -100,7 +105,7 @@ export class Lobby extends DurableObject {
         if (!this.newRound(true)) return;
         break;
       case 'next':
-        if (!host || s.phase !== 'result' || (s.rounds && r.no >= s.rounds) || !this.newRound(false)) return;
+        if (!host || s.phase !== 'result' || isLast(s, r) || !this.newRound(false)) return;
         break;
       case 'final':
         if (!host || s.phase !== 'result') return;
@@ -250,7 +255,7 @@ export class Lobby extends DurableObject {
     const n = s.players.filter(p => on.has(p.id)).length;
     const v = {
       t: 'state', you: id, code: s.code, phase: s.phase, host: s.hostId, hostOnline: on.has(s.hostId),
-      mode: s.mode, imp: s.imp, maxImp: maxImp(Math.max(n, 3)), rounds: s.rounds ?? 10,
+      mode: s.mode, imp: s.imp, maxImp: maxImp(Math.max(n, 3)), rounds: lim(s),
       players: s.players.filter(p => !p.left || (r && r.parts.includes(p.id))).map(p => ({ id: p.id, name: p.name, score: p.score, online: on.has(p.id), left: !!p.left, st: p.st || null }))
     };
     if (r) {
@@ -259,7 +264,7 @@ export class Lobby extends DurableObject {
         no: r.no, mode: r.mode, inRound: inR, parts: r.parts, answered: Object.keys(r.answers),
         voted: r.parts.filter(p => (r.votes[p] || []).length >= need(r, p)), myNeed: inR ? need(r, id) : 0,
         impCount: (r.fixed || s.phase !== 'answer') ? r.imps.length : null, starter: r.starter, myAnswer: r.answers[id] || '',
-        last: !!(s.rounds && r.no >= s.rounds)
+        last: isLast(s, r)
       };
       if (inR) R.q = pair[r.imps.includes(id) ? 1 : 0];
       if (s.phase !== 'answer') { R.realQ = pair[0]; R.answers = r.parts.map(p => [p, r.answers[p] ?? null]); R.myVotes = r.votes[id] || []; }
