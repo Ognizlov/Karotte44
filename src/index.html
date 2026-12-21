@@ -51,7 +51,14 @@ ul{list-style:none;padding:0;margin:12px 0 0}
 .tag{display:inline-block;background:var(--ink);color:var(--bg);font-weight:900;font-size:14px;border-radius:99px;padding:3px 12px}
 .tag.hot{background:var(--hot);color:#fff}
 .ans{display:grid;gap:10px;margin-top:12px}
-.ans div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:3px dashed light-dark(#e3d8bf,#433b68);padding:8px 2px}
+.ans div{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:3px dashed light-dark(#e3d8bf,#433b68);padding:8px 2px}
+.ans div.sel{background:color-mix(in srgb,var(--hot) 14%,transparent);border-radius:12px}
+.ans div span{flex:1}
+.cbx{flex:none;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;border:3px solid var(--ink);background:var(--card);color:#fff;font-size:26px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:none}
+.cbx[aria-pressed=true]{background:var(--hot);border-color:var(--hot)}
+.cbx:disabled{opacity:.35}
+.cbx.ph{border:0;background:none;opacity:0}
+.vinfo{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
 .ans b{font-size:16px;color:var(--soft)}
 .ans span{font-size:22px;font-weight:900;text-align:end;overflow-wrap:anywhere}
 .ans .none{color:var(--soft);font-size:16px;font-style:italic}
@@ -295,19 +302,15 @@ function answerView(s){
 }
 
 function voteView(s){
-  const r=s.round,h=isHost(s),n=r.voted.length,t=r.parts.length;
+  const r=s.round,h=isHost(s),n=r.voted.length,t=r.parts.length,k=r.myNeed,mv=r.myVotes,full=mv.length>=k;
+  const canVote=r.inRound&&k>0;
   return `${head(s)}${hostBar(s)}
   <div class="card"><p class="sub">Die Frage für (fast) alle war:</p><p class="q">${esc(r.realQ)}</p>
-  <div class="ans">${r.answers.map(([id,a])=>`<div><b>${esc(nameOf(id))}</b>${a==null?'<span class="none">keine Antwort</span>':`<span>${esc(a)}</span>`}</div>`).join('')}</div></div>
-  <div class="card"><h2>Wer war's?</h2>
-  <p class="q" style="margin:6px 0">${r.impCount===1?'Es gibt 1 Imposter.':`Es gibt ${r.impCount} Imposter.`}</p>
-  <p class="sub">${esc(nameOf(r.starter))} fängt mit der Diskussion an. ${r.impCount>1?`Du hast ${r.impCount} Stimmen.`:'Du hast 1 Stimme.'}</p>
-  ${r.inRound?`<div class="vote">${r.parts.filter(id=>id!==s.you).map(id=>`<button type="button" data-v="${esc(id)}" aria-pressed="${r.myVotes.includes(id)}">${esc(nameOf(id))}</button>`).join('')}</div>
-  <p style="margin-top:12px"><span class="tag ${r.myVotes.length>=r.impCount?'hot':''}">Stimmen abgegeben: ${r.myVotes.length} von ${r.impCount}</span></p>
-  <p class="small">${r.myVotes.length>=r.impCount?'Fertig. Sobald alle abgestimmt haben, wird automatisch aufgelöst. Tippe nochmal auf einen Namen, um die Stimme zurückzunehmen.':'Tippe auf deine Verdächtigen. Nochmal tippen nimmt die Stimme zurück.'}</p>`:'<p>Du schaust diese Runde nur zu.</p>'}
-  </div>
+  <p class="vinfo"><span class="tag">${r.impCount===1?'1 Imposter':`${r.impCount} Imposter`}</span>${canVote?` <span class="tag ${full?'hot':''}">Stimmen: ${mv.length} von ${k}</span>`:''}</p>
+  <p class="small">${!r.inRound?'Du schaust diese Runde nur zu.':k===0?'Du kannst dich nicht selbst wählen, also hast du diese Runde keine Stimme. Bluff dich durch!':full?'Fertig. Sobald alle abgestimmt haben, wird automatisch aufgelöst.':`Hak rechts an, wer ${k===1?'der Imposter ist':'die Imposter sind'}. ${esc(nameOf(r.starter))} fängt mit der Diskussion an.`}</p>
+  <div class="ans">${r.answers.map(([id,a])=>{const me=id===s.you,on=mv.includes(id),dis=!canVote||me||(full&&!on);
+    return `<div class="${on?'sel':''}"><b>${esc(nameOf(id))}${me?' (du)':''}</b>${a==null?'<span class="none">keine Antwort</span>':`<span>${esc(a)}</span>`}${me||!r.inRound?'<i class="cbx ph"></i>':`<button type="button" class="cbx" data-v="${esc(id)}" aria-pressed="${on}" aria-label="${esc(nameOf(id))} ist Imposter"${dis?' disabled':''}>${on?'✓':''}</button>`}</div>`}).join('')}</div></div>
   <div class="card"><h2>Abgestimmt: ${n} von ${t}</h2>${prog(s,r.voted,'hat gewählt')}
-  <p class="small" style="margin-top:10px">Wenn alle ihre Stimmen abgegeben haben, wird automatisch aufgelöst.</p>
   ${h&&n<t?`<p style="margin-top:10px"><button id="resolve" class="wide alt">Jetzt schon auflösen (${n}/${t})</button></p>`:''}</div>`;
 }
 

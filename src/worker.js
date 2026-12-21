@@ -5,6 +5,8 @@ import { MODES } from './questions.js';
 
 const MAX_PLAYERS = 20;
 const STALE_MS = 12 * 3600 * 1000;
+// Imposter können sich nicht selbst wählen: sie haben eine Stimme weniger.
+const need = (r, p) => r.imps.length - (r.imps.includes(p) ? 1 : 0);
 const maxImp = n => Math.max(1, Math.floor(n / 2));
 const ROUND_OPTS = [5, 10, 20, 25, 50];
 const rnd = n => Math.floor(Math.random() * n);
@@ -118,11 +120,11 @@ export class Lobby extends DurableObject {
         break;
       case 'vote': {
         if (s.phase !== 'vote' || !r.parts.includes(id) || !r.parts.includes(m.target) || m.target === id) return;
-        const k = r.imps.length, mine = Array.isArray(r.votes[id]) ? r.votes[id] : [];
+        const k = need(r, id), mine = Array.isArray(r.votes[id]) ? r.votes[id] : [];
         if (mine.includes(m.target)) r.votes[id] = mine.filter(x => x !== m.target);
         else if (mine.length < k) r.votes[id] = [...mine, m.target];
         else return;
-        if (r.parts.every(p => (r.votes[p] || []).length >= k)) this.resolve();
+        if (r.parts.every(p => (r.votes[p] || []).length >= need(r, p))) this.resolve();
         break;
       }
       case 'resolve':
@@ -252,7 +254,7 @@ export class Lobby extends DurableObject {
       const pair = MODES[r.mode].pairs[r.pair], inR = r.parts.includes(id);
       const R = v.round = {
         no: r.no, mode: r.mode, inRound: inR, parts: r.parts, answered: Object.keys(r.answers),
-        voted: r.parts.filter(p => (r.votes[p] || []).length >= r.imps.length),
+        voted: r.parts.filter(p => (r.votes[p] || []).length >= need(r, p)), myNeed: inR ? need(r, id) : 0,
         impCount: (r.fixed || s.phase !== 'answer') ? r.imps.length : null, starter: r.starter, myAnswer: r.answers[id] || '',
         last: !!(s.rounds && r.no >= s.rounds)
       };
