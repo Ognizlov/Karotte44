@@ -264,7 +264,7 @@ function lobbyView(s){
   <p class="small">Die anderen öffnen diese Seite und geben den Code unter „Beitreten“ ein.</p></div>
   ${hostBar(s)}
   <div class="card"><h2>Spieler (${s.players.length})</h2>
-  <ul>${s.players.map(p=>`<li class="chip ${p.online?'':'off'}"><span><i class="dot" aria-label="${p.online?'online':'offline'}"></i>${esc(p.name)}${p.id===s.host?' <span class="tag hot">Host</span>':''}${p.id===s.you?' <span class="tag">du</span>':''}${p.score?` <span class="small">${p.score} P.</span>`:''}</span>
+  <ul>${s.players.map(p=>`<li class="chip ${p.online?'':'off'}"><span><i class="dot" aria-label="${p.online?'online':'offline'}"></i>${esc(p.name)}${p.id===s.host?' <span class="tag hot">Host</span>':''}${p.id===s.you?' <span class="tag">du</span>':''}</span>
   ${h&&p.id!==s.you?`<button type="button" data-kick="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">×</button>`:''}</li>`).join('')}</ul></div>
   ${h?`<div class="card"><h2>Modus</h2>
     <div class="modes">${Object.entries(MODES).map(([k,x])=>`<button type="button" data-m="${k}" aria-pressed="${k===s.mode}" style="--mc:${x.col}"><span class="big">${esc(x.name)}</span><small>${esc(x.desc)}</small></button>`).join('')}</div></div>
@@ -411,7 +411,7 @@ function localSetup(){
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;store.set('ff-mode',mode);
     app.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{players.splice(+b.dataset.del,1);store.set('ff-players',players);localSetup()});
-  document.getElementById('go').onclick=()=>{scores=Object.fromEntries(players.map(p=>[p,scores[p]||0]));roundNo=0;newRound()};
+  document.getElementById('go').onclick=()=>{scores=Object.fromEntries(players.map(p=>[p,0]));roundNo=0;newRound()};
 }
 
 function newRound(){

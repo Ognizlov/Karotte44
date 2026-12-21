@@ -136,6 +136,9 @@ export class Lobby extends DurableObject {
         s.phase = 'lobby';
         s.round = null;
         s.players = s.players.filter(p => !p.left);
+        // Zurück in der Lobby: alte Punkte und Statistiken löschen
+        s.roundNo = 0;
+        for (const p of s.players) { p.score = 0; p.st = null; }
         break;
       case 'kick': {
         if (!host || m.target === id) return;
