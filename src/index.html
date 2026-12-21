@@ -339,13 +339,13 @@ function finalView(s){
   const rank=p=>1+ranked.filter(x=>x.score>p.score).length;
   const pod=(p,cls)=>p?`<div class="pod ${cls}">${cls==='p1'?'<div class="crown">Sieg!</div>':''}<div class="av" style="background:${avColor(p.id)}">${initial(p.name)}</div><div class="nm">${esc(p.name)}</div><div class="pt">${p.score} P.</div><div class="blk">${rank(p)}</div></div>`:'<div></div>';
   const best=(f,min=1)=>{const c=s.players.filter(p=>p.st&&f(p.st)>=min).sort((a,b)=>f(b.st)-f(a.st));return c[0]?[c[0],f(c[0].st)]:null};
-  const aw=[['Meisterdetektiv',best(x=>x.correct),'Imposter enttarnt'],['Bester Bluffer',best(x=>x.escapes),'mal als Imposter entkommen'],['Leichtgläubig',best(x=>x.fooled),'Stimmen daneben']].filter(a=>a[1]);
+  const aw=[['Meisterdetektiv',best(x=>x.correct),'Imposter enttarnt'],['Bester Bluffer',best(x=>x.escapes),'mal als Imposter entkommen'],['Leichtgläubig',best(x=>x.fooled),['Stimme daneben','Stimmen daneben']]].filter(a=>a[1]);
   const played=s.round?s.round.no:0;
   return `<div class="final"><span class="tag">${played} ${played===1?'Runde':'Runden'} · ${esc(MODES[s.mode].name)}</span>
   <h1>Endstand</h1>
   <div class="podium">${pod(ranked[1],'p2')}${pod(ranked[0],'p1')}${pod(ranked[2],'p3')}</div>
   ${ranked.length>3?`<ol class="rest">${ranked.slice(3).map((p,i)=>`<li style="animation-delay:${2.8+i*.12}s"><span>${rank(p)}. ${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ol>`:''}
-  ${aw.length?`<div class="card"><h2>Auszeichnungen</h2><div class="awards">${aw.map(([t,[p,v],u])=>`<div><small>${t}</small><strong>${esc(p.name)}</strong><small>${v} ${u}</small></div>`).join('')}</div></div>`:''}
+  ${aw.length?`<div class="card"><h2>Auszeichnungen</h2><div class="awards">${aw.map(([t,[p,v],u])=>`<div><small>${t}</small><strong>${esc(p.name)}</strong><small>${v} ${Array.isArray(u)?u[v===1?0:1]:u}</small></div>`).join('')}</div></div>`:''}
   ${h?`<button id="tolobby" class="wide">Neues Spiel</button>`:`<p class="wait">${esc(nameOf(s.host))} kann ein neues Spiel starten.</p>`}</div>`;
 }
 function confetti(){
