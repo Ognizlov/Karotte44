@@ -72,8 +72,10 @@ REG['bg:a-aurora'].update(bg=lambda X,Y,t:aubg(X,Y,t))
 def aubg(X,Y,t):
     sky=lg(Y,[(-.6,'#4a2a7a'),(0,'#1a1450'),(1,'#050520')]); stars(sky,X,Y,t,560,6,-.6,.75); sky+=curtain(X,Y,t,7,1.9,.5,('#3affd0','#4a8aff','#c83aff','#ff4aa8'),k=1.25,w1=.28); sky+=curtain(X*-1,Y,t+.35,11,1.3,.4,('#ff5ad0','#a04aff','#5a4aff'),k=.55); return meteor(sky,X,Y,t,1.2,.9,-1.3,-.35,.45,.15)
 WV=waves(34,2.6,.09,.0105,1.45,.55,3)
-def seashade(X,Y,t,W,ch,pitch,f,sky,sunv,deep,scat,sunc,far=70,fogc=None,fogk=.03,sp=900,sk=1.0,foam=0):
-    o=sea(X,Y,W,t,ch,pitch,f,far); s,nx,ny,nz,e=[o[...,i] for i in range(5)]; dx,dy,dz=rays(X,Y,f,pitch); d=dx*nx+dy*ny+dz*nz; rx,ry,rz=dx-2*d*nx,dy-2*d*ny,dz-2*d*nz; rz=np.abs(rz); F=.02+.98*np.clip(1+d,0,1)**5; w=s>0; hx,hy,hz=sunv; sd=np.clip(rx*hx+ry*hy+rz*hz,0,1); r=sky(rx,ry,rz); sss=np.clip(.35+e*3.2,0,1.6)*np.clip(1-nz*.55,0,1); c=r*F[...,None]+(H(deep)*(1-F[...,None])+H(scat)*(sss*(1-F))[...,None]); c=c+((sd**sp)*22*sk+sd**(sp/9)*.8*sk)[...,None]*H(sunc)
+def seashade(X,Y,t,W,ch,pitch,f,sky,sunv,deep,scat,sunc,far=70,fogc=None,fogk=.03,sp=900,sk=1.0,foam=0,glatt=0):   # glatt: Abstand, ab dem die Wellen geglättet werden (gegen Flimmern in der Ferne)
+    o=sea(X,Y,W,t,ch,pitch,f,far); s,nx,ny,nz,e=[o[...,i] for i in range(5)]
+    if glatt: q_=1/(1+np.clip(s/glatt,0,99)**1.5); nx,ny=nx*q_,ny*q_; l_=np.sqrt(nx*nx+ny*ny+nz*nz)+1e-9; nx,ny,nz=nx/l_,ny/l_,nz/l_
+    dx,dy,dz=rays(X,Y,f,pitch); d=dx*nx+dy*ny+dz*nz; rx,ry,rz=dx-2*d*nx,dy-2*d*ny,dz-2*d*nz; rz=np.abs(rz); F=.02+.98*np.clip(1+d,0,1)**5; w=s>0; hx,hy,hz=sunv; sd=np.clip(rx*hx+ry*hy+rz*hz,0,1); r=sky(rx,ry,rz); sss=np.clip(.35+e*3.2,0,1.6)*np.clip(1-nz*.55,0,1); c=r*F[...,None]+(H(deep)*(1-F[...,None])+H(scat)*(sss*(1-F))[...,None]); c=c+((sd**sp)*22*sk+sd**(sp/9)*.8*sk)[...,None]*H(sunc)
     if foam: n=fx.fbm((dx*s)*1.6+30,(dy*s)*1.6+30,t*3,(64,64,3),4,4); q=smooth(.05,.2,e+n*.12)*smooth(.0,.35,n+.1)*foam; c=c*(1-q[...,None])+H('#ffffff')*.9*q[...,None]
     g=1-np.exp(-np.maximum(s,0)*fogk); bgc=sky(dx,dy,np.maximum(dz,.0)); c=c*(1-g[...,None])+(bgc if fogc is None else H(fogc))*g[...,None]; return np.where(w[...,None],c,bgc),w,s
 @bg('ocean',n=72,crf=2)

@@ -138,7 +138,7 @@ def stormbg(X,Y,t):
         for k in(18,40,66,90): Q=bolt(P[k],P[k]+np.array((rg.uniform(-.32,.32),-rg.uniform(.12,.34))),rg,.22,5); b+=draw_line(X,Y,Q,.0026)*2.6+draw_line(X,Y,Q,.015,1.1)*.25
         im+=(b*v)[...,None]*H('#dcd4ff')
     def sky(x,y,z): return fx.ramp(z,[(0,'#5a5e90'),(.3,'#30346a'),(1,'#12142e')])*(1+F_*1.3)
-    sv=np.array((-.12,.95,.22)); se,w,s=seashade(X,Y,t,SW,1.35,pit,f,sky,sv/np.linalg.norm(sv),'#06101f','#1a4a5a','#c8c8ff',70,'#3a3e68',.018,180,.05+F_*.4,1.1); return np.where(w[...,None],se,im)
+    sv=np.array((-.12,.95,.22)); se,w,s=seashade(X,Y,t,SW,1.35,pit,f,sky,sv/np.linalg.norm(sv),'#06101f','#1a4a5a','#c8c8ff',70,'#3a3e68',.022,90,.04+F_*.22,1.1,4); return np.where(w[...,None],se,im)
 def stormpost(o,X,Y,t):
     x,y,_=proj([kit.LH]); x,y=x[0],y[0]; F_=sum(pulse(t,a,w) for a,_,_,w,_ in FL); o['c']=o['c']*(1+.9*F_)+o['a']*H('#8a8ae0')*.10*F_; b=np.zeros(X.shape); hz=.75+.8*fx.fbm(X*2+20,Y*2+20,t*2,(64,64,2),4,3)
     for k in(0,.5): 
