@@ -2,6 +2,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import HTML from './index.html';
 import { MODES } from './questions.js';
+import PROFIL from './profil.txt';
+import PV from './profil-version.js';
+import { login, award } from './konto.js';
 
 const MAX_PLAYERS = 20;
 const STALE_MS = 12 * 3600 * 1000;
@@ -24,12 +27,15 @@ export default {
         headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }
       });
     }
+    if (url.pathname === '/profil.js') {
+      return new Response(PROFIL, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable' } });
+    }
     const m = url.pathname.match(/^\/ws\/(\d{4})$/);
     if (m) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket erwartet', { status: 426 });
       return env.LOBBY.get(env.LOBBY.idFromName(m[1])).fetch(req);
     }
-    return new Response(HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+    return new Response(HTML.replace('__PV__', PV), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
   }
 };
 
@@ -37,8 +43,10 @@ export class Lobby extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.s = null;
+    this.av = {};   // Profilbilder: Spieler-ID → Avatar-Text
     ctx.blockConcurrencyWhile(async () => { this.s = (await ctx.storage.get('s')) || null;
       // Ältere Lobbys hatten noch keine Rundenzahl gespeichert: Standard 10 nachtragen
+      for (const [k, v] of await ctx.storage.list({ prefix: 'av:' })) this.av[k.slice(3)] = v;
       if (this.s && !Number.isInteger(this.s.rounds)) this.s.rounds = 10; });
   }
 
@@ -68,8 +76,58 @@ export class Lobby extends DurableObject {
 
   async commit(except) {
     if (this.s) { this.s.at = Date.now(); await this.ctx.storage.put('s', this.s); }
-    else await this.ctx.storage.deleteAll();
+    else { this.av = {}; await this.ctx.storage.deleteAll(); }
     this.broadcast(except);
+  }
+
+  sendTo(id, msg) {
+    const t = JSON.stringify(msg);
+    for (const w of this.ctx.getWebSockets()) if (this.idOf(w) === id) { try { w.send(t); } catch (e) {} }
+  }
+
+  // Profilbild merken und an alle schicken (getrennt vom Spielstand, weil Fotos groß sind)
+  async setAv(id, a) {
+    if ((this.av[id] || null) === (a || null)) return;
+    if (a) { this.av[id] = a; await this.ctx.storage.put('av:' + id, a); }
+    else { delete this.av[id]; await this.ctx.storage.delete('av:' + id); }
+    const t = JSON.stringify({ t: 'av', m: { [id]: a || null } });
+    for (const w of this.ctx.getWebSockets()) if (this.idOf(w)) { try { w.send(t); } catch (e) {} }
+  }
+
+  // XP und Münzen gutschreiben; Gäste gehen leer aus
+  async pay(key, rows) {
+    const s = this.s, gid = s.gid;
+    if (!gid) return;
+    const list = rows.filter(r => r.p.acc && (r.xp || r.coins)).map(({ p, ...r }) => ({ acc: p.acc, ...r }));
+    const res = await award(this.env, 'ff', gid + ':' + key, list);
+    let changed = false;
+    for (const p of this.s ? this.s.players : []) {
+      const r = p.acc && res[p.acc];
+      if (!r) continue;
+      if (p.lv !== r.level) { p.lv = r.level; changed = true; }
+      this.sendTo(p.id, { t: 'xp', r });
+    }
+    if (changed) await this.commit();
+  }
+
+  payRound() {
+    const s = this.s, r = s.round, rows = [];
+    for (const id of r.parts) {
+      const p = s.players.find(x => x.id === id);
+      if (!p || !(id in r.answers)) continue;
+      const imp = r.imps.includes(id), esc = imp && !r.result.top.includes(id), hits = imp ? 0 : r.result.gained[id];
+      // 12 XP pro beantworteter Frage, 10 pro enttarntem Imposter, 20 fürs Entkommen
+      rows.push({ p, xp: Math.min(200, 12 + hits * 10 + (esc ? 20 : 0)), coins: Math.min(40, hits * 4 + (esc ? 6 : 0)), rounds: 1, hits });
+    }
+    return this.pay('r' + r.no, rows);
+  }
+
+  payFinal() {
+    const s = this.s, n = s.roundNo, f = Math.min(1, n / 10), ps = s.players.filter(p => p.st);
+    return this.pay('end', ps.map(p => {
+      const place = 1 + ps.filter(x => x.score > p.score).length, b = [20, 12, 6][place - 1] || 0;
+      return { p, xp: Math.round(2 * b * f) + (n >= 5 ? 20 : 0), coins: Math.round(b * f) + (n >= 5 ? 5 : 0), games: 1, wins: place === 1 && n >= 5 ? 1 : 0 };
+    }));
   }
 
   broadcast(except) {
@@ -91,6 +149,7 @@ export class Lobby extends DurableObject {
     const s = this.s, id = this.idOf(ws);
     if (!s || !id || !s.players.some(p => p.id === id)) return;
     const host = s.hostId === id, r = s.round;
+    let after = null;
 
     switch (m.t) {
       case 'settings':
@@ -110,6 +169,7 @@ export class Lobby extends DurableObject {
       case 'final':
         if (!host || s.phase !== 'result') return;
         s.phase = 'final';
+        after = () => this.payFinal();
         break;
       case 'answer': {
         if (s.phase !== 'answer' || !r.parts.includes(id)) return;
@@ -129,12 +189,13 @@ export class Lobby extends DurableObject {
         if (mine.includes(m.target)) r.votes[id] = mine.filter(x => x !== m.target);
         else if (mine.length < k) r.votes[id] = [...mine, m.target];
         else return;
-        if (r.parts.every(p => (r.votes[p] || []).length >= need(r, p))) this.resolve();
+        if (r.parts.every(p => (r.votes[p] || []).length >= need(r, p))) { this.resolve(); after = () => this.payRound(); }
         break;
       }
       case 'resolve':
         if (!host || s.phase !== 'vote') return;
         this.resolve();
+        after = () => this.payRound();
         break;
       case 'lobby':
         if (!host || s.phase === 'lobby') return;
@@ -151,6 +212,11 @@ export class Lobby extends DurableObject {
         else s.players = s.players.filter(p => p.id !== m.target);
         for (const w of this.ctx.getWebSockets()) if (this.idOf(w) === m.target) this.fail(w, 'kicked');
         break;
+      }
+      case 'prof': {   // Profilbild oder Rahmen wurde mitten im Spiel geändert
+        const p = s.players.find(p => p.id === id), a = p.acc && await login(this.env, m.tok);
+        if (a && a.id === p.acc) await this.setAv(id, a.avatar);
+        return;
       }
       case 'claim':
         if (this.onlineIds().has(s.hostId)) return;
@@ -175,37 +241,56 @@ export class Lobby extends DurableObject {
         return;
     }
     await this.commit();
+    if (after) await after();
   }
 
   async hello(ws, m) {
-    const id = clean(m.id, 64), name = clean(m.name, 18);
+    let id = clean(m.id, 64), name = clean(m.name, 20), acc = null;
+    if (m.tok) {
+      const a = await login(this.env, m.tok);
+      if (a.gone) return this.fail(ws, 'login');
+      if (a.id) { acc = a; name = a.username; }
+    }
     const att = ws.deserializeAttachment() || {};
     if (!id || !name) return this.fail(ws, 'badname');
     let s = this.s;
     if (s && Date.now() - (s.at || 0) > STALE_MS && !this.onlineIds(ws).size) s = this.s = null;
 
+    // Gleiches Konto auf einem zweiten Gerät übernimmt den Platz; fremde Konto-Plätze kann niemand übernehmen
+    if (s && !m.create) {
+      const mine = acc && s.players.find(p => p.acc === acc.id), other = s.players.find(p => p.id === id);
+      if (mine) id = mine.id;
+      else if (other && other.acc) id = crypto.randomUUID();
+    }
     if (m.create) {
       const others = this.onlineIds(ws);
       others.delete(id);
       if (s && others.size) return this.fail(ws, 'taken');
-      this.s = { code: att.code, hostId: id, phase: 'lobby', mode: 'klassisch', imp: 'r', rounds: 10, players: [{ id, name, score: 0 }], roundNo: 0, used: {}, round: null };
+      for (const k of Object.keys(this.av)) await this.setAv(k, null);
+      this.s = { code: att.code, hostId: id, phase: 'lobby', mode: 'klassisch', imp: 'r', rounds: 10, players: [{ id, name, score: 0, acc: acc && acc.id, lv: acc ? acc.level : 0 }], roundNo: 0, used: {}, round: null };
     } else {
       if (!s) return this.fail(ws, 'notfound');
       const p = s.players.find(p => p.id === id);
-      if (p) p.left = false;
-      else {
-        if (s.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return this.fail(ws, 'name');
+      const twin = s.players.find(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase());
+      if (twin && acc && !twin.acc) twin.name = twin.name.slice(0, 13) + ' (Gast)';
+      if (p) {
+        p.left = false;
+        if (acc) { p.acc = acc.id; p.lv = acc.level; p.name = name; }
+      } else {
+        if (twin && (!acc || twin.acc)) return this.fail(ws, 'name');
         if (s.players.length >= MAX_PLAYERS) return this.fail(ws, 'full');
-        s.players.push({ id, name, score: 0 });
+        s.players.push({ id, name, score: 0, acc: acc && acc.id, lv: acc ? acc.level : 0 });
       }
     }
     ws.serializeAttachment({ code: att.code, id });
+    if (acc) await this.setAv(id, acc.avatar);
+    try { ws.send(JSON.stringify({ t: 'av', m: this.av })); } catch (e) {}
     await this.commit();
   }
 
   newRound(fresh) {
     const s = this.s, on = this.onlineIds();
-    if (fresh) { s.roundNo = 0; for (const p of s.players) { p.score = 0; p.st = { correct: 0, escapes: 0, imp: 0, fooled: 0 }; } }
+    if (fresh) { s.gid = crypto.randomUUID(); s.roundNo = 0; for (const p of s.players) { p.score = 0; p.st = { correct: 0, escapes: 0, imp: 0, fooled: 0 }; } }
     s.players = s.players.filter(p => !p.left);
     const parts = s.players.filter(p => on.has(p.id)).map(p => p.id);
     if (parts.length < 3) return false;
@@ -256,7 +341,7 @@ export class Lobby extends DurableObject {
     const v = {
       t: 'state', you: id, code: s.code, phase: s.phase, host: s.hostId, hostOnline: on.has(s.hostId),
       mode: s.mode, imp: s.imp, maxImp: maxImp(Math.max(n, 3)), rounds: lim(s),
-      players: s.players.filter(p => !p.left || (r && r.parts.includes(p.id))).map(p => ({ id: p.id, name: p.name, score: p.score, online: on.has(p.id), left: !!p.left, st: p.st || null }))
+      players: s.players.filter(p => !p.left || (r && r.parts.includes(p.id))).map(p => ({ id: p.id, name: p.name, score: p.score, online: on.has(p.id), left: !!p.left, st: p.st || null, lv: p.lv || 0 }))
     };
     if (r) {
       const pair = MODES[r.mode].pairs[r.pair], inR = r.parts.includes(id);

@@ -53,20 +53,20 @@ ul{list-style:none;padding:0;margin:12px 0 0}
 .ans{display:grid;gap:10px;margin-top:12px}
 .ans div{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:3px dashed light-dark(#e3d8bf,#433b68);padding:8px 2px}
 .ans div.sel{background:color-mix(in srgb,var(--hot) 14%,transparent);border-radius:12px}
-.ans div span{flex:1}
+.ans div>span{flex:1}
 .cbx{flex:none;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;border:3px solid var(--ink);background:var(--card);color:#fff;font-size:26px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:none}
 .cbx[aria-pressed=true]{background:var(--hot);border-color:var(--hot)}
 .cbx:disabled{opacity:.35}
 .cbx.ph{border:0;background:none;opacity:0}
 .vinfo{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
-.ans b{font-size:16px;color:var(--soft)}
-.ans span{font-size:22px;font-weight:900;text-align:end;overflow-wrap:anywhere}
-.ans .none{color:var(--soft);font-size:16px;font-style:italic}
+.ans div>b{font-size:16px;color:var(--soft)}
+.ans div>span{font-size:22px;font-weight:900;text-align:end;overflow-wrap:anywhere}
+.ans div>.none{color:var(--soft);font-size:16px;font-style:italic}
 .vote,.modes,.opts{display:grid;gap:10px;margin-top:10px}
 .vote{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .vote button,.opts button{background:var(--card);color:var(--ink)}
 .vote button[aria-pressed=true],.opts button[aria-pressed=true]{background:var(--hot);color:#fff}
-.opts{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.opts{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}.opts button{padding:10px 4px}
 
 .modes{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .modes button{background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:2px;padding:12px 14px}
@@ -92,17 +92,27 @@ ul{list-style:none;padding:0;margin:12px 0 0}
 .banner .big{font-size:clamp(30px,8vw,44px);overflow-wrap:anywhere}
 .small{font-size:14px;color:var(--soft)}
 .err{color:var(--hot);font-weight:800;min-height:1.5em}
+wl-bar{margin:0 0 14px}
+.chip{position:relative}.chip wl-av{width:40px;height:40px;margin:4px 6px 4px 0}.chip>span,.chip>button{position:relative;z-index:1}
+.chip wl-bg{border-radius:11px}.chip.wlHasBg{color:#fff;border-color:#0d0b18;text-shadow:0 1px 3px #000,0 0 8px #000}.chip.wlHasBg button{color:#fff}.chip.wlHasBg .tag{text-shadow:none}
+.lv{display:inline-block;font-size:13px;font-weight:900;border-radius:99px;padding:1px 9px;color:#fff;background:linear-gradient(120deg,#2563eb,#7c3aed);text-shadow:none;white-space:nowrap}
+.who{vertical-align:middle;display:inline-flex;align-items:center;gap:10px}.who wl-av{flex:none;width:30px;height:30px;margin:2px 4px}
+.mecard{position:relative;display:flex;align-items:center;gap:18px;padding:18px;border:3px solid var(--line);border-radius:18px;margin-bottom:14px;overflow:hidden;background:light-dark(#fff,#211c3b)}
+.mecard wl-av{flex:none;width:72px;height:72px;margin:10px}.mecard>div{position:relative}.mecard b{display:block;font-size:22px;overflow-wrap:anywhere}
+.mecard.wlHasBg{color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000}
+.mecard .lnk{min-height:44px;padding:4px 14px;font-size:15px;box-shadow:none;margin-top:6px}
+.guest{margin:14px 0 0}
 .wait{font-weight:800;color:var(--soft);text-align:center;margin:18px 0}
 /* Siegerehrung */
 .final h1{text-align:center;margin:8px 0 4px}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:28px 0 8px;min-height:330px}
 .pod{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
-.pod .av{width:clamp(54px,17vw,76px);aspect-ratio:1;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font-family:"Luckiest Guy",sans-serif;font-size:clamp(24px,7vw,34px);color:#fff;box-shadow:3px 3px 0 var(--line)}
+.pod .av{width:clamp(50px,15vw,70px);aspect-ratio:1;margin:16px 0 12px}
 .pod .nm{font-weight:900;overflow-wrap:anywhere;line-height:1.15}
 .pod .pt{font-family:"Luckiest Guy",sans-serif;font-size:20px}
 .pod .blk{width:100%;border:3px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;display:grid;place-items:start center;padding-top:10px;font-family:"Luckiest Guy",sans-serif;font-size:clamp(38px,12vw,58px);color:#fff;-webkit-text-stroke:2px var(--line)}
 .p1 .blk{height:190px;background:#ffc21a}.p2 .blk{height:140px;background:#c9d1d9}.p3 .blk{height:100px;background:#e08b4f}
-.p1 .av{width:clamp(66px,21vw,92px)}
+.p1 .av{width:clamp(62px,19vw,88px)}
 .crown{font-family:"Luckiest Guy",sans-serif;color:#ffc21a;-webkit-text-stroke:2px var(--line);font-size:26px;line-height:1}
 .rest{margin:0;padding:0}
 .rest li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:3px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;background:var(--card);font-weight:800}
@@ -136,6 +146,7 @@ ul{list-style:none;padding:0;margin:12px 0 0}
 <div id="net" role="status">Verbindung weg – verbinde neu …</div>
 <main id="app"><h1>Falsche Frage</h1><p class="sub">Lädt …</p></main>
 
+<script src="/profil.js?v=__PV__"></script>
 <script src="/questions.js"></script>
 <script>
 {
@@ -148,6 +159,10 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36);
 let myId=store.get('ff-id',null);if(!myId){myId=uid();store.set('ff-id',myId)}
 let myName=store.get('ff-name','');
+const nowName=()=>WLP.account?WLP.account.username:myName;
+const face=p=>`<wl-av p="${esc(p.id)}" n="${esc(p.name)}"></wl-av>`;
+const who=id=>`<span class="who"><wl-av p="${esc(id)}" n="${esc(nameOf(id))}"></wl-av>${esc(nameOf(id))}</span>`;
+const lvTag=p=>p.lv?` <span class="lv">Lv ${p.lv}</span>`:'';
 
 const hero=`<svg class="hero" viewBox="0 0 400 210" role="img" aria-label="Vier Blob-Figuren, eine davon verkleidet mit Brille und Schnurrbart und einer kleinen Pupswolke">
 <ellipse cx="200" cy="196" rx="190" ry="10" fill="#0003"/>
@@ -174,9 +189,11 @@ const net={ws:null,code:null,create:false,want:false,tries:0,timer:null,state:nu
   open(){
     let ws;try{ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/${this.code}`)}catch(e){home('Online-Lobbys gehen nur auf der Spielseite selbst.');return}
     this.ws=ws;
-    ws.onopen=()=>{this.tries=0;ws.send(JSON.stringify({t:'hello',id:myId,name:myName,create:this.create}))};
+    ws.onopen=()=>{this.tries=0;ws.send(JSON.stringify({t:'hello',id:myId,name:nowName(),tok:WLP.token||undefined,create:this.create}))};
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
       if(m.t==='state'){this.create=false;this.createTries=0;this.state=m;netBar.classList.remove('on');store.set('ff-session',{code:this.code,at:Date.now()});render()}
+      else if(m.t==='av')WLP.avatars(m.m);
+      else if(m.t==='xp')onXp(m.r);
       else if(m.t==='error')onError(m.code)};
     ws.onclose=()=>{if(this.ws!==ws)return;this.ws=null;if(!this.want)return;this.tries++;
       if(this.tries>2)netBar.classList.add('on');
@@ -187,24 +204,38 @@ const net={ws:null,code:null,create:false,want:false,tries:0,timer:null,state:nu
 };
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&net.want&&!net.ws){clearTimeout(net.timer);net.open()}});
 
+/* XP kommt beim Auflösen: Punkte erst wirken lassen, dann feiern */
+function onXp(r){WLP.reward({...r,level:r.from});if(r.level>r.from)setTimeout(()=>WLP.reward(r,true),2600)}
+WLP.on(w=>{
+  if(w==='avatar'&&net.ws)net.send({t:'prof',tok:WLP.token});
+  if(w==='login'){if(net.ws&&net.state)net.ws.close();else if(atHome)home()}
+  if(w==='logout'){if(net.want){net.send({t:'leave'});store.del('ff-session');setTimeout(home,150)}else if(atHome)home()}
+});
+
 const newCode=()=>String(1000+rnd(9000));
 function onError(code){
   const c=net.code;net.stop();
   if(code==='taken'&&net.createTries++<8){net.start(newCode(),true);return}
   store.del('ff-session');
+  if(code==='login'){WLP.drop();home('Deine Anmeldung ist abgelaufen. Melde dich bitte nochmal an.');return}
   home({notfound:`Es gibt keine offene Lobby mit dem Code ${c}.`,name:'Der Name ist in dieser Lobby schon vergeben. Nimm einen anderen.',full:'Die Lobby ist voll (max. 20).',kicked:'Der Host hat dich aus der Lobby entfernt.',badname:'Bitte gib einen Namen ein.',taken:'Konnte keine Lobby erstellen. Versuch es nochmal.'}[code]||'Etwas ist schiefgelaufen.');
 }
 
 /* ---------------- Start ---------------- */
+let atHome=false;
 function home(msg=''){
-  net.stop();
-  app.innerHTML=`<div class="pop">
+  net.stop();atHome=true;const acc=WLP.account;
+  app.innerHTML=`<div class="pop"><wl-bar></wl-bar>
   <h1>Falsche Frage</h1>
   <p class="sub">Alle kriegen dieselbe Frage. Bis auf den Imposter. Und der weiß es nicht mal.</p>
   ${hero}
   <div class="card">
+    ${acc?`<div class="mecard"><wl-bg me></wl-bg><wl-av me></wl-av><div><b>${esc(acc.username)}</b><button type="button" class="alt lnk" id="prof">Profil und Level</button></div></div>`
+    :`<h2>Anmelden</h2><p>Mit deinem Who-Liked-Account behältst du Münzen, Items und Level und sammelst hier weiter.</p>
+    <div class="row"><button type="button" id="login" class="sea">Anmelden</button><button type="button" id="signup" class="alt">Neuer Account</button></div>
+    <div class="or">oder als Gast, ohne XP und Münzen</div>
     <label class="lbl" for="nm">Dein Name</label>
-    <input id="nm" maxlength="18" value="${esc(myName)}" placeholder="Name eingeben" autocomplete="off">
+    <input id="nm" maxlength="18" value="${esc(myName)}" placeholder="Name eingeben" autocomplete="off">`}
     <p class="err" id="err">${esc(msg)}</p>
     <button id="create" class="wide">Lobby erstellen</button>
     <div class="or">oder mit Code beitreten</div>
@@ -220,7 +251,9 @@ function home(msg=''){
   </div>
   <p class="center"><button id="local" class="alt">Nur ein Handy? Lokal spielen</button></p></div>`;
   const nm=document.getElementById('nm'),err=document.getElementById('err'),code=document.getElementById('code');
-  const name=()=>{const v=nm.value.replace(/\s+/g,' ').trim();if(!v){err.textContent='Bitte gib zuerst deinen Namen ein.';nm.focus();return false}myName=v;store.set('ff-name',v);return true};
+  const name=()=>{if(WLP.account)return true;const v=nm.value.replace(/\s+/g,' ').trim();if(!v){err.textContent='Bitte gib zuerst deinen Namen ein.';nm.focus();return false}myName=v;store.set('ff-name',v);return true};
+  const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+  on('login',()=>WLP.openLogin());on('signup',()=>WLP.openLogin('signup'));on('prof',()=>WLP.openProfile());
   code.oninput=()=>{code.value=code.value.replace(/\D/g,'').slice(0,4)};
   document.getElementById('create').onclick=()=>{if(name()){net.createTries=0;net.start(newCode(),true)}};
   document.getElementById('joinf').onsubmit=e=>{e.preventDefault();if(!name())return;
@@ -239,6 +272,7 @@ let customOpen=false;
 const roundSel=s=>s.rounds===0?0:ROUND_VALS.includes(s.rounds)?s.rounds:'c';
 
 function render(){
+  atHome=false;
   const s=net.state,r=s.round;
   const key=s.phase+(r?r.no:'')+(s.phase==='answer'&&r&&r.myAnswer&&!editing?'a':'');
   const pop=key!==lastKey;lastKey=key;
@@ -263,12 +297,12 @@ const hostBar=s=>!s.hostOnline&&!isHost(s)?`<div class="card center"><p><b>${esc
 function lobbyView(s){
   const h=isHost(s),on=s.players.filter(p=>p.online).length,m=MODES[s.mode];
   const opts=['r',...Array.from({length:s.maxImp},(_,i)=>i+1)];
-  return `<span class="tag">Lobby</span>
+  return `<wl-bar></wl-bar><span class="tag">Lobby</span>
   <div class="card center"><p class="sub">Lobbycode</p><div class="code">${esc(s.code)}</div>
   <p class="small">Die anderen öffnen diese Seite und geben den Code unter „Beitreten“ ein.</p></div>
   ${hostBar(s)}
   <div class="card"><h2>Spieler (${s.players.length})</h2>
-  <ul>${s.players.map(p=>`<li class="chip ${p.online?'':'off'}"><span><i class="dot" aria-label="${p.online?'online':'offline'}"></i>${esc(p.name)}${p.id===s.host?' <span class="tag hot">Host</span>':''}${p.id===s.you?' <span class="tag">du</span>':''}</span>
+  <ul>${s.players.map(p=>`<li class="chip ${p.online?'':'off'}"><wl-bg p="${esc(p.id)}"></wl-bg><span>${face(p)}<i class="dot" aria-label="${p.online?'online':'offline'}"></i>${esc(p.name)}${lvTag(p)}${p.id===s.host?' <span class="tag hot">Host</span>':''}${p.id===s.you?' <span class="tag">du</span>':''}</span>
   ${h&&p.id!==s.you?`<button type="button" data-kick="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">×</button>`:''}</li>`).join('')}</ul></div>
   ${h?`<div class="card"><h2>Modus</h2>
     <div class="modes">${Object.entries(MODES).map(([k,x])=>`<button type="button" data-m="${k}" aria-pressed="${k===s.mode}" style="--mc:${x.col}"><span class="big">${esc(x.name)}</span><small>${esc(x.desc)}</small></button>`).join('')}</div></div>
@@ -313,7 +347,7 @@ function voteView(s){
   <p class="vinfo"><span class="tag">${r.impCount===1?'1 Imposter':`${r.impCount} Imposter`}</span>${canVote?` <span class="tag ${full?'hot':''}">Stimmen: ${mv.length} von ${k}</span>`:''}</p>
   <p class="small">${!r.inRound?'Du schaust diese Runde nur zu.':k===0?'Du kannst dich nicht selbst wählen, also hast du diese Runde keine Stimme. Bluff dich durch!':full?'Fertig. Sobald alle abgestimmt haben, wird automatisch aufgelöst.':`Hak rechts an, wer ${k===1?'der Imposter ist':'die Imposter sind'}. ${esc(nameOf(r.starter))} fängt mit der Diskussion an.`}</p>
   <div class="ans">${r.answers.map(([id,a])=>{const me=id===s.you,on=mv.includes(id),dis=!canVote||me||(full&&!on);
-    return `<div class="${on?'sel':''}"><b>${esc(nameOf(id))}${me?' (du)':''}</b>${a==null?'<span class="none">keine Antwort</span>':`<span>${esc(a)}</span>`}${me||!r.inRound?'<i class="cbx ph"></i>':`<button type="button" class="cbx" data-v="${esc(id)}" aria-pressed="${on}" aria-label="${esc(nameOf(id))} ist Imposter"${dis?' disabled':''}>${on?'✓':''}</button>`}</div>`}).join('')}</div></div>
+    return `<div class="${on?'sel':''}"><b>${who(id)}${me?' (du)':''}</b>${a==null?'<span class="none">keine Antwort</span>':`<span>${esc(a)}</span>`}${me||!r.inRound?'<i class="cbx ph"></i>':`<button type="button" class="cbx" data-v="${esc(id)}" aria-pressed="${on}" aria-label="${esc(nameOf(id))} ist Imposter"${dis?' disabled':''}>${on?'✓':''}</button>`}</div>`}).join('')}</div></div>
   <div class="card"><h2>Abgestimmt: ${n} von ${t}</h2>${prog(s,r.voted,'hat gewählt')}
   ${h&&n<t?`<p style="margin-top:10px"><button id="resolve" class="wide alt">Jetzt schon auflösen (${n}/${t})</button></p>`:''}</div>`;
 }
@@ -331,27 +365,25 @@ function resultView(s){
   </div>
   <div class="card"><p class="sub">Die Imposter-Frage war:</p><p class="q">${esc(r.impQ)}</p>
   <div class="ans">${r.imps.map(id=>`<div><b>${esc(nameOf(id))} ${r.top.includes(id)?'(erwischt)':'(entkommen)'}</b><span>${ans[id]==null?'–':esc(ans[id])}</span></div>`).join('')}</div></div>
-  <div class="card bars"><h2>Stimmen</h2>${counts.map(([id,c])=>`<div><p><span>${esc(nameOf(id))}${r.imps.includes(id)?' <span class="tag hot">Imposter</span>':''}</span><span>${c}</span></p>${c?`<s style="width:${c/mx*100}%"></s>`:''}</div>`).join('')}</div>
+  <div class="card bars"><h2>Stimmen</h2>${counts.map(([id,c])=>`<div><p><span>${who(id)}${r.imps.includes(id)?' <span class="tag hot">Imposter</span>':''}</span><span>${c}</span></p>${c?`<s style="width:${c/mx*100}%"></s>`:''}</div>`).join('')}</div>
   <div class="card score"><h2>Zwischenstand</h2>
-  ${ranked.map((p,i)=>`<div><span>${i+1}. ${esc(p.name)} ${r.gained[p.id]?`<span class="plus">+${r.gained[p.id]}</span>`:''}</span><i>${p.score}</i></div>`).join('')}</div>
+  ${ranked.map((p,i)=>`<div><span>${i+1}. ${who(p.id)} ${r.gained[p.id]?`<span class="plus">+${r.gained[p.id]}</span>`:''}</span><i>${p.score}</i></div>`).join('')}</div>
   ${h?(r.last?`<button id="final" class="wide">Zur Siegerehrung</button>`:`<div class="row"><button id="next" class="wide">Nächste Runde</button><button id="final" class="alt wide">Spiel beenden</button></div>`)
      :`<p class="wait">${r.last?`Letzte Runde! ${esc(nameOf(s.host))} startet gleich die Siegerehrung …`:`Warte, bis ${esc(nameOf(s.host))} die nächste Runde startet …`}</p>`}`;
 }
 
 const AVC=['#ff3d6e','#16b3a5','#ff8a3d','#7a5cff','#2f80ed','#7ed957','#e84393','#00a8a8'];
-const avColor=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return AVC[h%AVC.length]};
-const initial=n=>esc((n.trim()[0]||'?').toUpperCase());
 function finalView(s){
   const h=isHost(s),ranked=[...s.players].sort((a,b)=>b.score-a.score);
   const rank=p=>1+ranked.filter(x=>x.score>p.score).length;
-  const pod=(p,cls)=>p?`<div class="pod ${cls}">${cls==='p1'?'<div class="crown">Sieg!</div>':''}<div class="av" style="background:${avColor(p.id)}">${initial(p.name)}</div><div class="nm">${esc(p.name)}</div><div class="pt">${p.score} P.</div><div class="blk">${rank(p)}</div></div>`:'<div></div>';
+  const pod=(p,cls)=>p?`<div class="pod ${cls}">${cls==='p1'?'<div class="crown">Sieg!</div>':''}<wl-av class="av" p="${esc(p.id)}" n="${esc(p.name)}"></wl-av><div class="nm">${esc(p.name)}</div><div class="pt">${p.score} P.</div><div class="blk">${rank(p)}</div></div>`:'<div></div>';
   const best=(f,min=1)=>{const c=s.players.filter(p=>p.st&&f(p.st)>=min).sort((a,b)=>f(b.st)-f(a.st));return c[0]?[c[0],f(c[0].st)]:null};
   const aw=[['Meisterdetektiv',best(x=>x.correct),'Imposter enttarnt'],['Bester Bluffer',best(x=>x.escapes),'mal als Imposter entkommen'],['Leichtgläubig',best(x=>x.fooled),['Stimme daneben','Stimmen daneben']]].filter(a=>a[1]);
   const played=s.round?s.round.no:0;
-  return `<div class="final"><span class="tag">${played} ${played===1?'Runde':'Runden'} · ${esc(MODES[s.mode].name)}</span>
+  return `<wl-bar></wl-bar><div class="final"><span class="tag">${played} ${played===1?'Runde':'Runden'} · ${esc(MODES[s.mode].name)}</span>
   <h1>Endstand</h1>
   <div class="podium">${pod(ranked[1],'p2')}${pod(ranked[0],'p1')}${pod(ranked[2],'p3')}</div>
-  ${ranked.length>3?`<ol class="rest">${ranked.slice(3).map((p,i)=>`<li style="animation-delay:${2.8+i*.12}s"><span>${rank(p)}. ${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ol>`:''}
+  ${ranked.length>3?`<ol class="rest">${ranked.slice(3).map((p,i)=>`<li style="animation-delay:${2.8+i*.12}s"><span>${rank(p)}. ${who(p.id)}</span><b>${p.score}</b></li>`).join('')}</ol>`:''}
   ${aw.length?`<div class="card"><h2>Auszeichnungen</h2><div class="awards">${aw.map(([t,[p,v],u])=>`<div><small>${t}</small><strong>${esc(p.name)}</strong><small>${v} ${Array.isArray(u)?u[v===1?0:1]:u}</small></div>`).join('')}</div></div>`:''}
   ${h?`<button id="tolobby" class="wide">Neues Spiel</button>`:`<p class="wait">${esc(nameOf(s.host))} kann ein neues Spiel starten.</p>`}</div>`;
 }
@@ -394,6 +426,7 @@ let players=store.get('ff-players',[]),scores={},used={},round=null,roundNo=0;
 let mode=store.get('ff-mode','klassisch');if(!MODES[mode])mode='klassisch';
 
 function localSetup(){
+  atHome=false;
   app.innerHTML=`<div class="pop">
   <div class="row" style="justify-content:space-between"><h2 style="margin:0">Lokal spielen</h2><button id="back" class="alt">Zurück</button></div>
   <p class="sub">Ein Handy geht reihum. Jeder sieht nur seine eigene Frage.</p>
@@ -481,7 +514,7 @@ function resultScreen(){
 
 /* ---------------- Start ---------------- */
 const sess=store.get('ff-session',null);
-if(sess&&myName&&Date.now()-sess.at<3*3600*1000&&/^\d{4}$/.test(sess.code))net.start(sess.code,false);
+if(sess&&nowName()&&Date.now()-sess.at<3*3600*1000&&/^\d{4}$/.test(sess.code))net.start(sess.code,false);
 else home();
 }
 </script>

@@ -1,0 +1,26 @@
+<button type="button" id="shopBtn" hidden></button>
+%AUTH%
+<dialog id="statsDlg" aria-labelledby="statsTitle">
+  <h2 id="statsTitle">Profil <button type="button" class="ghost small x" id="statsClose" aria-label="Schließen">✕</button></h2>
+  <div class="profile">
+    <span id="profileAv"></span>
+    <div class="pinfo">
+      <b id="profileName"></b>
+      <div class="pbtns">
+        <label class="btn ghost small" for="profileAvFile">🖼️ Profilbild ändern</label>
+        <button type="button" class="ghost small" id="profileAvRemove" hidden>Entfernen</button>
+        <button type="button" class="ghost small" id="profileShop">🛍️ Shop</button>
+      </div>
+    </div>
+    <input type="file" id="profileAvFile" class="vh" accept="image/*" tabindex="-1">
+  </div>
+  <p class="msg" id="profileMsg" role="status" aria-live="polite"></p>
+  <div id="levelBox"></div>
+  <div class="stats" id="statsGrid"></div>
+  <p class="msg" id="statsMsg"></p>
+  <button type="button" class="ghost wide" id="logoutBtn">Abmelden</button>
+</dialog>
+<dialog id="levelDlg" class="luDlg" aria-label="Level aufgestiegen"></dialog>
+%SHOP%
+%PX%
+<div id="xpToast" role="status" aria-live="polite"></div>
