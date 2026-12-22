@@ -183,15 +183,15 @@ def candybg(X,Y,t): im=lg(Y,[(-.4,'#ffd8ec'),(.05,'#ffb8e4'),(.5,'#c8a8ff'),(1,'
 def candypost(o,X,Y,t): x,y,u,g=fall(80,5,t,.15,(1,2),(-1.9,1.9),.05,(1,2)); ph=g.random(80); flat(o['c'],X,Y,x,y,g.uniform(.011,.018,80),tau*(ph+t*g.choice((-1,1),80)),0,pal(('#ff4a8a','#ffe04a','#4ad8ff','#8aff6a','#ffffff','#b06aff'),np.arange(80)),1,.25,.95,2.6,o=o)
 REG['bg:a-candy'].update(bg=candybg,post=candypost)
 # ---------- Level-Hintergründe ----------
-@bg('lv-crystal',n=84,ms=64,static=True,ss=80,glow=.6,thr=.8,crf=0)
+@bg('lv-crystal',n=84,ms=64,static=True,ss=80,glow=.4,thr=.95,crf=0)
 def _():
     view((0,-6.5,1.5),(0,4,1.95),54); world('#3a3aa8','#3a2a80','#120a2a',.6); q=np.random.default_rng(9); bk=mat('matte','#2a2448',r=.7,noise='#3f3470',nscale=1.2,bump=.7,bscale=3,coat=.2)
     th=np.linspace(-.12,1.12,260)*pi; y=np.linspace(-7,24,320); TH,Y_=np.meshgrid(th,y,indexing='ij'); R=1-.0*TH; d=nz(np.cos(TH)*2.6,Y_*.38,1,6,3,True)*1.15+.5*nz(np.cos(TH)*5,Y_*.9+np.sin(TH)*4,1,4,8); rx=5.6-d*1.5-1.6*smooth(8,22,Y_); rz=5.0-d*1.4-1.2*smooth(8,22,Y_); obj(meshq(np.stack([rx*np.cos(TH),Y_,rz*np.sin(TH)-.2],-1).reshape(-1,3),gridf(320,260),None,bk)); X_,Z_=np.meshgrid(np.linspace(-7,7,120),np.linspace(-1,7,90),indexing='ij'); obj(meshq(np.stack([X_,21-1.8*nz(X_,Z_,.4,5,5,True),Z_],-1).reshape(-1,3),gridf(90,120),None,bk)); addo('w',meshq([(-9,-9,-.08),(9,-9,-.08),(9,26,-.08),(-9,26,-.08)],[(0,1,2,3)]),mat('gloss','#0c1a4a',r=.02,coat=0,bump=.08,bscale=1.4))
     CR=[('#b04aff','#ff8aff'),('#2ab8ff','#a0f0ff'),('#ff3aa8','#ffb0e0'),('#3affd8','#c0fff4')]; kit.KP=[]
     def bueschel(x,y,z,s,ci,n=9,up=1):
         c,c2=CR[ci]
-        for i in range(n): a=q.uniform(0,tau); ti=q.uniform(4,38)*(i>0); L=s*q.uniform(.55,1.0)*(1.35 if i==0 else .9-.012*ti); r=L*q.uniform(.12,.17); d_=Vector((math.sin(math.radians(ti))*math.cos(a),math.sin(math.radians(ti))*math.sin(a),math.cos(math.radians(ti))*up)); m=mat('glass',c,r=.03,tr=.82,ior=1.5,em=.38 if i%3 else .8,coat=.6); o=gem((x+d_.x*.1,y+d_.y*.1,z-.05*up),r,L,m,seg=6,tip=q.uniform(.2,.34)); o.rotation_euler=(d_.to_track_quat('Z','Y')@Euler((0,0,q.uniform(0,1))).to_quaternion()).to_euler(); 
-        l_=lamp((x,y-.25*s,z+up*.35*s),26*s*s,.15,c2); l_.visible_glossy=False; kit.KP.append((x,y,z+up*.5*s,s,c2))
+        for i in range(n): a=q.uniform(0,tau); ti=q.uniform(4,38)*(i>0); L=s*q.uniform(.55,1.0)*(1.35 if i==0 else .9-.012*ti); r=L*q.uniform(.12,.17); d_=Vector((math.sin(math.radians(ti))*math.cos(a),math.sin(math.radians(ti))*math.sin(a),math.cos(math.radians(ti))*up)); m=mat('glass',c,r=.03,tr=.72,ior=1.5,em=.1 if i%3 else .34,coat=.8); o=gem((x+d_.x*.1,y+d_.y*.1,z-.05*up),r,L,m,seg=6,tip=q.uniform(.2,.34)); o.rotation_euler=(d_.to_track_quat('Z','Y')@Euler((0,0,q.uniform(0,1))).to_quaternion()).to_euler(); 
+        l_=lamp((x,y-.25*s,z+up*.35*s),13*s*s,.15,c2); l_.visible_glossy=False; kit.KP.append((x,y,z+up*.5*s,s,c2))
     for a in((-3.0,-1.0,-.1,1.75,0,10),(3.1,-.8,-.1,1.9,1,11),(-1.9,-2.3,-.1,.75,1,7),(2.05,-2.4,-.1,.7,2,7),(-3.7,2.0,.1,2.6,2,11),(3.9,2.4,.1,2.5,0,11),(-2.1,3.4,-.1,1.1,3,8),(1.9,3.8,-.1,1.2,3,8),(-3.4,6.5,.1,3.0,1,11),(3.3,7,.1,3.2,2,11),(-4.3,.2,.2,2.6,0,9),(4.5,.2,.2,2.7,3,9),(-1.0,5.2,-.1,.8,0,7),(.95,6.2,-.1,.9,1,7),(-2.6,9,-.1,2.2,2,9),(2.6,9.4,-.1,2.3,0,9),(0,14.5,-.1,4.6,1,14),(-1.8,11.5,-.1,1.6,0,8),(1.9,11,-.1,1.5,0,8)): bueschel(*a[:5],n=a[5])
     def dk(h,yy): i,j=int((h+.12)/1.24*259),int((yy+7)/31*319); return rx[i,j]*math.cos(h*pi),rz[i,j]*math.sin(h*pi)-.2
     for h,yy,s,ci in((.68,1.2,1.7,1),(.34,1.8,1.8,0),(.53,4.0,1.7,2),(.22,2.6,1.5,3),(.79,3.6,1.6,0),(.44,7.5,2.0,1),(.62,8.5,1.9,3),(.50,12,2.2,0)): xx,zz=dk(h,yy); bueschel(xx,yy,zz+.12,s,ci,n=9,up=-1)
@@ -200,8 +200,8 @@ def _():
     lamp((0,17,3.2),1300,.6,'#8ae0ff').visible_glossy=False; lamp((0,3,3),130,1,'#b08aff').visible_glossy=False; haze('#2a2a8a',.022,7)
 def krispost(o,X,Y,t):
     a=np.zeros_like(o['c']); P=kit.KP; x,y,z=proj([p[:3] for p in P])
-    for i,p in enumerate(P): k=.5+.5*sin(t*(1+i%2)+i*.37); splat(a,X,Y,x[i],y[i],1.05*p[3]/z[i],H(p[4])*(.05+.17*k)); a+=(fx.glint(X,Y,x[i]+.06*math.sin(i*3),y[i]+.07*p[3]*math.cos(i),.12)*max(0,sin(2*t+i*.31))**6*1.3)[...,None]*H(p[4])
-    o['add']=o['add']+a+(shafts(X,Y,t,.05,1.7,4,14,1.7)*.22)[...,None]*H('#a8c8ff'); m=np.exp(-((Y+.18)/.10)**2)*(.5+.7*fx.fbm(X*1.6+20,Y*5+20,t*2,(64,64,2),4,6))*.30; ovl(o,H('#7a8aff')*.7,np.clip(m,0,.6)); o['add']+=fx.parts(X,Y,t,80,7,(.05,1),(.002,.007),('#c8f0ff','#ffb0ff','#b0a0ff'),.09,((-1.8,1.8),(-1.05,1.1)),1.5,1.0,2)
+    for i,p in enumerate(P): k=.5+.5*sin(t*(1+i%2)+i*.37); splat(a,X,Y,x[i],y[i],1.05*p[3]/z[i],H(p[4])*(.015+.075*k)); a+=(fx.glint(X,Y,x[i]+.06*math.sin(i*3),y[i]+.07*p[3]*math.cos(i),.12)*max(0,sin(2*t+i*.31))**6*1.3)[...,None]*H(p[4])
+    o['add']=o['add']+a+(shafts(X,Y,t,.05,1.7,4,14,1.7)*.22)[...,None]*H('#7f92ff'); m=np.exp(-((Y+.18)/.10)**2)*(.5+.7*fx.fbm(X*1.6+20,Y*5+20,t*2,(64,64,2),4,6))*.30; ovl(o,H('#7a8aff')*.7,np.clip(m,0,.6)); o['add']+=fx.parts(X,Y,t,80,7,(.05,1),(.002,.007),('#c8f0ff','#ffb0ff','#b0a0ff'),.09,((-1.8,1.8),(-1.05,1.1)),1.5,1.0,2)
 REG['bg:lv-crystal'].update(post=krispost)
 @bg('lv-storm',n=84,ms=60,static=True,ss=64,glow=.5,thr=.95,crf=2)
 def _():   # Tempel der Götter
