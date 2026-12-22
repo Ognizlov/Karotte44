@@ -805,6 +805,7 @@
   .lvStep.epic .lvPrev { gap:20px; }
   .lvStep.epic .lvPrev .lvBg { width:58px; }
   .lvBg, .bgSet.lvBg { display:block; border-radius:10px; border:1px solid var(--line2); background-image:var(--pbg); background-size:cover; background-position:center; }
+  .shopItem[data-rar="g"] { border-color:rgba(122,243,255,.7); background:linear-gradient(170deg, rgba(47,127,255,.42), rgba(160,75,255,.2) 60%, var(--glass)); }
   .shopItem[data-rar="m"] { border-color:rgba(255,107,240,.6); background:linear-gradient(170deg, rgba(255,107,240,.26), var(--glass) 60%); }
   .shopItem .pr.lock { background:rgba(109,60,240,.45); color:#fff; font-size:.78rem; }
   dialog.luDlg { width:min(440px, calc(100vw - 20px)); padding:0; overflow:hidden auto; }
@@ -824,6 +825,27 @@
   .luItem small { color:var(--muted); font-weight:800; }
   .luBox button { margin-top:8px; }
   @media (prefers-reduced-motion: reduce) { .luRays, .luNum { animation:none; } }
+  /* Easter Egg (Lobby-Code 1111): Licht aus, vier Einsen werden zu Lichtstrahlen, Knall, Bild */
+  dialog.eggDlg { width:100vw; max-width:none; height:100vh; height:100dvh; max-height:none; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; overflow:hidden; color:#fff; }
+  dialog.eggDlg::backdrop { background:none; }
+  .eggCv { position:absolute; inset:0; width:100%; height:100%; }
+  .eggMid { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; justify-content:safe center; gap:4px; padding:20px; text-align:center; visibility:hidden; overflow:auto; }
+  .eggOn .eggMid { visibility:visible; }
+  .eggPic { position:relative; flex:none; width:min(66vw, 38vh, 330px); aspect-ratio:1; margin-bottom:22px; border-radius:50%; }
+  .eggPic img { position:relative; display:block; width:100%; height:100%; border-radius:50%; object-fit:cover; background:#03050c; }
+  .eggPic::before, .eggPic::after { content:""; position:absolute; inset:-5px; border-radius:50%; background:conic-gradient(#2f7fff, #7af3ff, #fff, #7af3ff, #2f7fff, #0b1b4d, #a04bff, #e3a6ff, #a04bff, #0b1b4d, #2f7fff); }
+  .eggPic::after { z-index:-1; inset:-14px; filter:blur(20px); opacity:.85; }
+  .eggOn .eggPic { animation:eggPop .8s cubic-bezier(.15,1.5,.35,1) both; }
+  .eggOn .eggPic::before, .eggOn .eggPic::after { animation:eggSpin 5s linear infinite; }
+  @keyframes eggPop { from { transform:scale(.35); filter:brightness(5) blur(6px); } 55% { filter:brightness(1.5) blur(0); } }
+  @keyframes eggSpin { to { transform:rotate(360deg); } }
+  .eggMid > :not(.eggPic) { animation:eggUp .6s cubic-bezier(.2,.9,.3,1) both; }
+  .eggKick { margin:0; font-weight:800; font-size:1.02rem; color:#9fe9ff; animation-delay:.45s !important; }
+  .eggName { margin:0; font-family:var(--display); font-weight:700; font-size:clamp(3rem, 16vw, 4.6rem); line-height:1.05; color:#fff; text-shadow:0 0 12px #4fb4ff, 0 0 44px #2f7fff; animation-delay:.6s !important; }
+  .eggSub { margin:0 0 18px; max-width:30ch; font-weight:700; color:#d5e6ff; text-shadow:0 1px 6px #000; animation-delay:.75s !important; }
+  .eggMid button { width:min(320px, 100%); margin-top:8px; animation-delay:.95s !important; }
+  @media (max-height:520px) { .eggPic { width:26vh; margin-bottom:12px; } .eggName { font-size:2.5rem; } .eggSub { max-width:none; margin-bottom:4px; } .eggMid { padding:12px 20px; } }
+  @keyframes eggUp { from { transform:translateY(26px); opacity:0; } }
   .lvChip { flex:none; padding:1px 8px; border-radius:99px; font-size:.72rem; font-weight:800; color:#fff; background:linear-gradient(120deg, #2563eb, #7c3aed); }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1119,6 +1141,7 @@
 
 <!-- Level-Aufstieg -->
 <dialog id="levelDlg" class="luDlg" aria-label="Level aufgestiegen"></dialog>
+<dialog id="eggDlg" class="eggDlg" aria-label="Geheimnis entdeckt"></dialog>
 
 <!-- Shop: Pixel-Profilbilder und Rahmen, bezahlt mit Münzen -->
 <dialog id="shopDlg" aria-labelledby="shopTitle">
@@ -1245,7 +1268,8 @@ function getName() {
 }
 function setBusy(b) { ["createBtn", "joinBtn"].forEach((id) => ($(id).disabled = b || !configured)); }
 function randomCode() {   // 4 Ziffern, z. B. „0427“
-  return String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, "0");
+  const c = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, "0");
+  return c === EGG_CODE ? randomCode() : c;   // 1111 gehört dem Easter Egg
 }
 function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1347,7 +1371,7 @@ function applyBg(el, id, cls) {
 }
 
 /* ---------- Kataloge ---------- */
-const RAR = { c: ["Gewöhnlich", "#b8c4d6"], r: ["Selten", "#25f4ee"], e: ["Episch", "#b78bff"], l: ["Legendär", "#ffd34d"], m: ["Mythisch", "#ff6bf0"] };
+const RAR = { c: ["Gewöhnlich", "#b8c4d6"], r: ["Selten", "#25f4ee"], e: ["Episch", "#b78bff"], l: ["Legendär", "#ffd34d"], m: ["Mythisch", "#ff6bf0"], g: ["Geheim", "#7af3ff"] };
 const SHOP_AVATARS = [
   { id: "k-raccoon", cat: "neu", name: "Waschbär", price: 500, rar: "r" },
   { id: "k-capybara", cat: "neu", name: "Capybara", price: 600, rar: "e" },
@@ -1443,7 +1467,8 @@ const SHOP_AVATARS = [
   { id: "lv-disco", cat: "level", name: "Disco-Boss", lvl: 40, rar: "e" },
   { id: "lv-dragon", cat: "level", name: "Golddrache", lvl: 50, rar: "m", set: "lv-dragon" },
   { id: "lv-thunder", cat: "level", name: "Donnergott", lvl: 70, rar: "l" },
-  { id: "lv-cosmos", cat: "level", name: "Kosmischer Herrscher", lvl: 100, rar: "m", set: "lv-cosmos" }
+  { id: "lv-cosmos", cat: "level", name: "Kosmischer Herrscher", lvl: 100, rar: "m", set: "lv-cosmos" },
+  { id: "g-neon", cat: "geheim", name: "Phantom", rar: "g", egg: true }   // nur über das Easter Egg, siehe findEgg()
 ];
 /* Rahmen: Zeichenfläche 160 % des Profilbilds, ragt rundum 30 % hinaus */
 const SHOP_FRAMES = [
@@ -1572,11 +1597,11 @@ const BGS = [
 ];
 const FRAME_BY_ID = Object.fromEntries(SHOP_FRAMES.map((f) => [f.id, f])), BG_BY_ID = Object.fromEntries(BGS.map((b) => [b.id, b])), AVATAR_BY_ID = Object.fromEntries(SHOP_AVATARS.map((a) => [a.id, a]));
 const SHOP_CATS = {
-  avatar: [["neu", "Neu ✦"], ["pixel", "Pixel"], ["deluxe", "Deluxe ✦"], ["animiert", "Animiert"], ["tiere", "Tiere"], ["fantasy", "Fantasy"], ["essen", "Essen"], ["weltall", "Weltall"], ["neon", "Neon"], ["level", "Level-Belohnungen"]],
+  avatar: [["geheim", "Geheim"], ["neu", "Neu ✦"], ["pixel", "Pixel"], ["deluxe", "Deluxe ✦"], ["animiert", "Animiert"], ["tiere", "Tiere"], ["fantasy", "Fantasy"], ["essen", "Essen"], ["weltall", "Weltall"], ["neon", "Neon"], ["level", "Level-Belohnungen"]],
   frame: [["neu", "Neu ✦"], ["pixel", "Pixel"], ["deko", "Deko ✦"], ["premium", "Premium ✦"], ["deluxe", "Deluxe"], ["effekte", "Effekte"], ["magie", "Magie"], ["party", "Party"], ["natur", "Natur"], ["level", "Level-Belohnungen"]],
   bg: [["neu", "Neu ✦"], ["scene", "Szenen"], ["anim", "Animiert"], ["level", "Level-Belohnungen"]]
 };
-const ARCHIVED_CATS = ["neon"];   // nur noch für Besitzer sichtbar
+const ARCHIVED_CATS = ["neon", "geheim"];   // nur noch für Besitzer sichtbar
 
 /* ---------- Avatar-Text ---------- */
 const AV_PREFIX = "data:image/jpeg;base64,";
@@ -1658,6 +1683,74 @@ async function equipLevelItems(items) {
   if (p.base.startsWith("data:image/")) savePhoto(p.base);
   items.forEach((i) => { if (i.tab === "avatar") p.base = "px:" + i.id; else if (i.tab === "frame") p.fr = i.id; else p.bg = i.id; });
   await saveAvatar(avJoin(p.base, p.fr, p.bg));
+}
+
+/* ---------- Easter Egg: Enthüllung ----------
+   Ablauf in Sekunden: 0 Licht flackert aus · 0,55 vier Einsen gehen an · 1,6 sie werden zu Lichtstrahlen · 2,1 dunkel · 2,3 Knall */
+const EGG_CODE = "1111", EGG_BANG = 2.3;
+function showEgg(dlg, it, fresh) {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, cv = lvEl("canvas", "eggCv"), g = cv.getContext("2d"), mid = lvEl("div", "eggMid"), pic = lvEl("div", "eggPic"), img = lvEl("img");
+  img.alt = ""; img.src = artFile("avatar", it.id, "-s.webp");
+  if (!calm) ["-gross.avif", ".webp"].reduceRight((next, end) => () => { const i = new Image(), u = artFile("avatar", it.id, end); i.onload = () => { img.src = u; }; i.onerror = next; i.src = u; }, () => {})();
+  pic.append(img);
+  const go = lvEl("button", "big", "Sofort anlegen"), ok = lvEl("button", "ghost", "Später"), worn = () => avParts(account && account.avatar).base === "px:" + it.id;
+  go.type = ok.type = "button"; ok.onclick = () => dlg.close();
+  go.onclick = async () => { go.disabled = true; try { await equipLevelItems([{ ...it, tab: "avatar" }]); dlg.close(); } catch (x) { go.disabled = false; go.textContent = "Hat nicht geklappt, nochmal"; } };
+  if (worn()) { go.hidden = true; ok.textContent = "Weiter"; ok.className = "big"; }
+  mid.append(pic, lvEl("p", "eggKick", fresh ? "Geheimnis entdeckt" : "Das kennst du schon"), lvEl("h2", "eggName", it.name),
+    lvEl("p", "eggSub", fresh ? "Dieses Profilbild gibt es in keinem Shop. Verrat niemandem, wie du da rangekommen bist." : "Das geheime Profilbild gehört dir längst. Weitersagen gilt nicht."), go, ok);
+  dlg.replaceChildren(cv, mid); dlg.classList.remove("eggOn");
+  // Lichtstreifen: weicher Querschnitt als Vorlage, wird je Strahl gestreckt und geneigt
+  const strip = (r, gr, b, breit, kern) => { const c = document.createElement("canvas"); c.width = 64; c.height = 1; const x = c.getContext("2d"), d = x.createImageData(64, 1); for (let i = 0; i < 64; i++) { const u = (i - 31.5) / 32, k = Math.exp(-u * u * breit), w = Math.exp(-u * u * 420) * kern; d.data.set([255 * Math.min(1, r + w), 255 * Math.min(1, gr + w), 255 * Math.min(1, b + w), 255 * Math.min(1, k + w) * (1 - u * u)], i * 4); } x.putImageData(d, 0, 0); return c; };
+  const RGB = [[.10, .42, 1], [.18, .85, 1], [.58, .22, 1], [.35, .62, 1]], COL = RGB.map((c) => strip(...c, 14, .8)), SOFT = RGB.map((c) => strip(...c, 5, .3)), ran = (a, b) => a + Math.random() * (b - a);
+  const rays = Array.from({ length: 44 }, (_, i) => ({ u: (i + ran(-.4, .4)) / 43, w: ran(.02, .11), c: i % 7 === 3 ? 2 : i % 3 === 0 ? 1 : i % 5 === 0 ? 3 : 0, k: ran(.35, 1), p: Math.random(), v: ran(.35, .9) }));
+  const bits = Array.from({ length: 70 }, () => { const a = ran(0, 6.283), s = ran(.35, 1.5); return { x: Math.cos(a) * s, y: Math.sin(a) * s, r: ran(1.2, 3.4), c: ["#7af3ff", "#ffffff", "#b06bff", "#4fa0ff"][Math.floor(Math.random() * 4)] }; });
+  const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  let t0 = performance.now(), on = false, W = 0, H = 0, raf = 0;
+  const ray = (c, xt, xb, y0, y1, w, a) => { if (a < .01) return; const H0 = y1 - y0; g.globalAlpha = Math.min(1, a); g.save(); g.transform(1, 0, (xb - xt) / H0, 1, xt - w / 2, y0); g.drawImage(c, 0, 0, w, H0); g.restore(); };
+  const reveal = () => { on = true; dlg.classList.add("eggOn"); (go.hidden ? ok : go).focus({ preventScroll: true }); if (navigator.vibrate && !calm) try { navigator.vibrate([90, 40, 160]); } catch (e) {} };
+  function frame(now) {
+    if (!dlg.open) return;
+    const t = calm ? 6 : (now - t0) / 1000, q = Math.min(1.5, devicePixelRatio || 1), w = dlg.clientWidth, h = dlg.clientHeight, b = t - EGG_BANG;
+    if (W !== w || H !== h) { W = w; H = h; cv.width = w * q; cv.height = h * q; }
+    g.setTransform(q, 0, 0, q, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, w, h);
+    const aus = t < .07 ? .55 : t < .15 ? .12 : t < .25 ? .82 : t < .33 ? .3 : 1;   // flackert aus wie eine kaputte Lampe
+    g.fillStyle = `rgba(2,4,12,${aus})`; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = "lighter";
+    const fs = Math.min(w * .2, h * .2, 150), gap = fs * .92, cx = w / 2, cy = h / 2;
+    if (t < EGG_BANG) {
+      const zieh = sm(1.6, 2.02, t), weg = t > 2.1 ? 0 : 1, zit = sm(1.15, 1.7, t) * 3;
+      g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 ${fs}px Fredoka, ${getComputedStyle(dlg).getPropertyValue("--display") || "sans-serif"}`;
+      for (let i = 0; i < 4; i++) {
+        const d = t - .55 - i * .23; if (d < 0) continue;
+        const an = d < .05 ? 1 : d < .1 ? .15 : d < .14 ? .9 : d < .18 ? .4 : 1, x = cx + (i - 1.5) * gap + (Math.random() - .5) * zit, y = cy + (Math.random() - .5) * zit, k = an * weg, violet = i % 2;
+        const gl = g.createRadialGradient(x, y, 0, x, y, fs * 1.25), al = Math.min(.8, .26 * (1 + 2.2 * Math.exp(-d * 9))) * k; gl.addColorStop(0, violet ? `rgba(150,70,255,${al})` : `rgba(40,150,255,${al})`); gl.addColorStop(1, "rgba(20,40,160,0)");
+        g.globalAlpha = 1; g.fillStyle = gl; g.fillRect(x - fs * 1.3, y - fs * 1.3, fs * 2.6, fs * 2.6);
+        g.globalAlpha = k * (1 - zieh); g.shadowColor = violet ? "#a04bff" : "#2fb4ff"; g.shadowBlur = fs * .35 * q; g.fillStyle = violet ? "#efdcff" : "#dcf6ff"; g.fillText("1", x, y); g.fillText("1", x, y); g.shadowBlur = 0;
+        if (zieh > 0) { const L = fs * .3 + zieh * zieh * h, m = x + fs * .09, n = (i - 1.5) * gap * .42 * L / h; ray(COL[violet ? 2 : 1], m + n, m - n * .6, y - L, y + L, fs * (.5 + 1.7 * zieh), k * (.4 + .9 * zieh)); }
+      }
+    } else {
+      if (!on) reveal();
+      const knall = Math.exp(-b / .28), auf = sm(0, .5, b), py = mid.firstChild.offsetTop + pic.offsetHeight / 2 - mid.scrollTop, R = Math.hypot(w, h) * .62;
+      for (const r of rays) {
+        const wl = .5 + .5 * Math.cos(6.283 * (r.u * 1.35 - t / 5)), a = (.12 + .58 * wl * wl) * r.k * (auf + 1.5 * knall), xt = cx + (r.u - .5) * w * 1.75 + Math.sin(t * .7 + r.p * 6) * 5, xb = cx + (r.u - .5) * w * 1.18;
+        ray(SOFT[r.c], xt, xb, 0, h, Math.max(w, 420) * r.w * 3, a);
+        const s = 1 - (t * r.v + r.p * 3) % 1.9, yy = s * h, xx = xt + (xb - xt) * s;   // Lichtpunkt, der am Strahl hochschießt
+        if (r.k > .55 && s > -.2) ray(COL[r.c], xx, xx + (xb - xt) * .16, yy, yy + h * .16, 11, .75 * auf * Math.min(1, (s + .2) * 5));
+      }
+      let l = g.createRadialGradient(cx, py, 0, cx, py, R * .8); l.addColorStop(0, `rgba(90,190,255,${.30 * auf + .7 * knall})`); l.addColorStop(1, "rgba(20,60,200,0)"); g.globalAlpha = 1; g.fillStyle = l; g.fillRect(0, 0, w, h);
+      if (b < 1.1) for (const [v, br, al] of [[1, 26, 1], [.62, 60, .5]]) { const f = 1 - Math.pow(1 - Math.min(1, b / 1.1), 2.4); g.globalAlpha = al * (1 - f); g.strokeStyle = "#a9ecff"; g.lineWidth = br * (1 - f * .7); g.beginPath(); g.arc(cx, py, 40 + f * v * R * 1.3, 0, 6.283); g.stroke(); }
+      if (b < 2.2) for (const p of bits) { const f = 1 - Math.exp(-b * 2.6), x = cx + p.x * f * R * .75, y = py + p.y * f * R * .75 + 60 * b * b, z = 1 - b / 2.2; g.globalAlpha = z; g.fillStyle = p.c; g.beginPath(); g.arc(x, y, p.r * (.4 + z), 0, 6.283); g.fill(); }
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;   // unten abdunkeln, damit der Text lesbar bleibt
+      l = g.createLinearGradient(0, py, 0, h); l.addColorStop(0, "rgba(2,4,14,0)"); l.addColorStop(.42, `rgba(2,4,14,${.74 * auf})`); l.addColorStop(1, `rgba(2,4,14,${.9 * auf})`); g.fillStyle = l; g.fillRect(0, py, w, h - py);
+      if (b < .5) { g.fillStyle = `rgba(214,244,255,${.95 * Math.exp(-b / .11)})`; g.fillRect(0, 0, w, h); }
+    }
+    g.globalAlpha = 1;
+    if (!calm) raf = requestAnimationFrame(frame);
+  }
+  cv.onclick = () => { if (!on) t0 = performance.now() - EGG_BANG * 1000; };   // Antippen überspringt den Anfang
+  dlg.onclose = () => { cancelAnimationFrame(raf); dlg.replaceChildren(); };
+  dlg.showModal(); frame(performance.now());
 }
 
 /* ---------- Pixel-Studio: eigenes 16×16-Pixelbild ----------
@@ -2096,6 +2189,11 @@ $("createBtn").addEventListener("click", async () => {
   setBusy(false);
 });
 
+$("joinCode").addEventListener("input", (e) => {
+  if (e.target.value.trim() !== EGG_CODE) return;
+  e.target.value = ""; e.target.blur(); clearMsg();
+  findEgg().then((m) => m && showError(m));
+});
 $("joinBtn").addEventListener("click", async () => {
   clearMsg();
   const name = getName(); if (!name) return;
@@ -3817,6 +3915,7 @@ async function refreshShop() {
   if (data.avatar !== undefined && data.avatar !== account.avatar) { account.avatar = data.avatar; syncMyPlayerAvatar(); }
   saveAccount(account); renderAccount();
   if ($("shopDlg").open) renderShop();
+  if (eggWait) { eggWait = false; findEgg(); }
 }
 function shopItems(cur) {
   const items = [], cat = shopCat[shopTab], setName = (ids) => ids.map((id) => (FRAME_BY_ID[id] || {}).name).filter(Boolean).join(", ");
@@ -3874,7 +3973,7 @@ function renderShop() {
     const nm = document.createElement("span"), pr = document.createElement("span");
     nm.className = "nm"; nm.textContent = it.name;
     pr.className = "pr" + (it.owned ? " own" : "");
-    if (it.owned) pr.textContent = it.free ? "Gratis" : it.lvl ? "✓ Verdient" : "✓ Gekauft"; else if (it.lvl) { pr.classList.add("lock"); pr.textContent = "Ab Level " + it.lvl; } else pr.append(coinAmount(it.price));
+    if (it.owned) pr.textContent = it.free ? "Gratis" : it.lvl ? "✓ Verdient" : it.egg ? "✓ Gefunden" : "✓ Gekauft"; else if (it.lvl) { pr.classList.add("lock"); pr.textContent = "Ab Level " + it.lvl; } else pr.append(coinAmount(it.price));
     if (it.tab === "bg") { const p = document.createElement("span"); p.className = "bgPrev"; applyBg(p, it.id, "bgSet"); b.append(p, nm); }
     else b.append(avatar(account.username, "md", it.preview), nm);
     if (it.rar) { const r = document.createElement("span"); r.className = "rar"; r.textContent = RAR[it.rar][0]; r.style.color = RAR[it.rar][1]; b.append(r); }
@@ -3963,6 +4062,28 @@ function openShop() {
   refreshShop();
 }
 $("shopBtn").addEventListener("click", openShop);
+
+/* ---------- Easter Egg: 1111 als Lobby-Code schenkt das geheime Profilbild ----------
+   Freigeschaltet wird in der Datenbank (wl_egg). Gibt einen Fehlertext zurück oder "". */
+let eggWait = false, eggBusy = false;
+async function findEgg() {
+  if (eggBusy || $("eggDlg").open) return "";
+  if (!account) {   // erst anmelden, danach geht es von allein weiter (siehe refreshShop)
+    eggWait = true; setAuthMode("login"); if (!$("authDlg").open) $("authDlg").showModal();
+    setText($("authMsg"), "Du hast etwas Geheimes gefunden! Melde dich an, dann gehört es dir.", "ok"); $("authUser").focus();
+    return "";
+  }
+  eggBusy = true;
+  new Image().src = artFile("avatar", "g-neon", "-s.webp");
+  const { data, error } = await db.rpc("wl_egg", { p_token: account.token, p_code: EGG_CODE });
+  eggBusy = false;
+  if (error) { if (sessionGone(error)) { dropAccount(); return findEgg(); } return error.message || "Hat nicht geklappt. Versuch es nochmal."; }
+  account.owned = data.owned || []; saveAccount(account); renderAccount();
+  showEgg($("eggDlg"), AVATAR_BY_ID[data.item.slice(7)], data.fresh);
+  return "";
+}
+$("authDlg").addEventListener("close", () => { if (!account) eggWait = false; });
+
 $("profileShop").addEventListener("click", () => { $("statsDlg").close(); openShop(); });
 $("shopClose").addEventListener("click", () => $("shopDlg").close());
 /* Während des Scrollens Animationen anhalten (siehe CSS #shopDlg.scrolling) */

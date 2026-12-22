@@ -136,4 +136,15 @@ begin
   r := wl_add_xp(v_acc, x, c);
   return json_build_object('awarded', c, 'fresh', true, 'coins', (r->>'coins')::integer, 'lv', r);
 end $$;
+-- Easter Egg: Code 1111 schenkt das geheime Profilbild (steht nicht in wl_shop_items, ist also nicht zu kaufen)
+create or replace function wl_egg(p_token uuid, p_code text)
+returns json language plpgsql security definer set search_path to 'public' as $$
+declare v_acc uuid := wl_session_account(p_token); it text := case p_code when '1111' then 'avatar:g-neon' end; neu boolean; o text[];
+begin
+  if it is null then raise exception 'Hier ist nichts versteckt.'; end if;
+  update wl_accounts set owned = array_append(owned, it) where id = v_acc and not (it = any(owned));
+  neu := found;
+  select owned into o from wl_accounts where id = v_acc;
+  return json_build_object('item', it, 'fresh', neu, 'owned', o);
+end $$;
 commit;

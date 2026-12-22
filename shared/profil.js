@@ -130,7 +130,7 @@ class WlBar extends HTMLElement {
 }
 window.WLP = {
   get account() { return account; }, get token() { return account ? account.token : null; },
-  on: (f) => subs.add(f), openLogin, openProfile, openShop, reward, drop: () => dropAccount(),
+  on: (f) => subs.add(f), openLogin, openProfile, openShop, reward, egg: findEgg, drop: () => dropAccount(),
   avatars(m) { Object.assign(AVS, m); document.querySelectorAll("wl-av[p],wl-bg[p]").forEach((e) => { if (e.getAttribute("p") in m) e.draw(); }); },
   has: (id) => !!AVS[id]
 };

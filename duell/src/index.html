@@ -453,7 +453,7 @@ app.addEventListener("submit",e=>{
   if(id=="pf")enter();
   if(id=="qf"){const el=document.getElementById("qx"),x=el.value.trim();if(x.length<4){toast("Etwas länger, bitte.");return}send({t:"q",x});el.value="";toast("Frage ist drin. Psst.");if(sheet){sheet=false;key="";render()}}
 });
-app.addEventListener("input",e=>{if(e.target.id=="pn")prof.n=e.target.value;if(e.target.id=="jc")e.target.value=e.target.value.toUpperCase()});
+app.addEventListener("input",e=>{if(e.target.id=="pn")prof.n=e.target.value;if(e.target.id=="jc"){e.target.value=e.target.value.toUpperCase();if(e.target.value.trim()=="1111"){e.target.value="";e.target.blur();WLP.egg().then(m=>m&&toast(m))}}});
 
 /* ---------- Start ---------- */
 const h=(location.hash||"").replace("#","").toUpperCase();

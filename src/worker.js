@@ -272,7 +272,7 @@ export class Lobby extends DurableObject {
     if (m.create) {
       const others = this.onlineIds(ws);
       others.delete(id);
-      if (s && others.size) return this.fail(ws, 'taken');
+      if ((s && others.size) || att.code === '1111') return this.fail(ws, 'taken');   // 1111 gehört dem Easter Egg
       for (const k of Object.keys(this.av)) await this.setAv(k, null);
       this.s = { code: att.code, hostId: id, phase: 'lobby', mode: 'klassisch', imp: 'r', rounds: 10, players: [{ id, name, score: 0, acc: acc && acc.id, lv: acc ? acc.level : 0 }], roundNo: 0, used: {}, round: null };
     } else {

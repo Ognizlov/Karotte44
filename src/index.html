@@ -212,7 +212,7 @@ WLP.on(w=>{
   if(w==='logout'){if(net.want){net.send({t:'leave'});store.del('ff-session');setTimeout(home,150)}else if(atHome)home()}
 });
 
-const newCode=()=>String(1000+rnd(9000));
+const newCode=()=>{const c=String(1000+rnd(9000));return c==='1111'?newCode():c}; // 1111 gehört dem Easter Egg
 function onError(code){
   const c=net.code;net.stop();
   if(code==='taken'&&net.createTries++<8){net.start(newCode(),true);return}
@@ -254,7 +254,8 @@ function home(msg=''){
   const name=()=>{if(WLP.account)return true;const v=nm.value.replace(/\s+/g,' ').trim();if(!v){err.textContent='Bitte gib zuerst deinen Namen ein.';nm.focus();return false}myName=v;store.set('ff-name',v);return true};
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
   on('login',()=>WLP.openLogin());on('signup',()=>WLP.openLogin('signup'));on('prof',()=>WLP.openProfile());
-  code.oninput=()=>{code.value=code.value.replace(/\D/g,'').slice(0,4)};
+  code.oninput=()=>{code.value=code.value.replace(/\D/g,'').slice(0,4);
+    if(code.value==='1111'){code.value='';code.blur();err.textContent='';WLP.egg().then(m=>{const e=document.getElementById('err');if(m&&e)e.textContent=m})}};
   document.getElementById('create').onclick=()=>{if(name()){net.createTries=0;net.start(newCode(),true)}};
   document.getElementById('joinf').onsubmit=e=>{e.preventDefault();if(!name())return;
     if(!/^\d{4}$/.test(code.value)){err.textContent='Der Code hat genau 4 Ziffern.';code.focus();return}

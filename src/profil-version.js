@@ -1,1 +1,1 @@
-export default '23f640b8c7';
+export default 'ea0667269c';
