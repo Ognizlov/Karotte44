@@ -36,5 +36,5 @@ Neue Teile brauchen zusätzlich eine Zeile mit Preis in der Tabelle `wl_shop_ite
 
 ## Easter Egg
 
-Wer auf der Startseite eines der drei Spiele `1111` als Lobbycode eintippt, bekommt das geheime Profilbild `g-neon` („Phantom“). Freigeschaltet wird es in der Datenbank (`wl_egg` in `levels.sql`), die Enthüllung steht als `showEgg` in `who-liked/index.html`. Zu kaufen ist es nicht, und Lobbys mit dem Code 1111 werden nie vergeben.
+Wer auf der Startseite eines der drei Spiele `1111` als Lobbycode eintippt, bekommt das geheime Profilbild `g-neon` („DJ Enabel“). Freigeschaltet wird es in der Datenbank (`wl_egg` in `levels.sql`), die Enthüllung steht als `showEgg` in `who-liked/index.html`. Zu kaufen ist es nicht, und Lobbys mit dem Code 1111 werden nie vergeben.
 `art/geheim.py` macht die Schleife aus einem Foto. Das Foto selbst liegt absichtlich nicht im Repo.

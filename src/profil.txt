@@ -188,7 +188,7 @@ const SHOP_AVATARS = [
   { id: "lv-dragon", cat: "level", name: "Golddrache", lvl: 50, rar: "m", set: "lv-dragon" },
   { id: "lv-thunder", cat: "level", name: "Donnergott", lvl: 70, rar: "l" },
   { id: "lv-cosmos", cat: "level", name: "Kosmischer Herrscher", lvl: 100, rar: "m", set: "lv-cosmos" },
-  { id: "g-neon", cat: "geheim", name: "Phantom", rar: "g", egg: true }   // nur über das Easter Egg, siehe findEgg()
+  { id: "g-neon", cat: "geheim", name: "DJ Enabel", rar: "g", egg: true }   // nur über das Easter Egg, siehe findEgg()
 ];
 /* Rahmen: Zeichenfläche 160 % des Profilbilds, ragt rundum 30 % hinaus */
 const SHOP_FRAMES = [
