@@ -83,7 +83,7 @@ if __name__ == '__main__':
                 print(i, f'{time.time() - t0:.1f}s', os.path.getsize(f + ('.png' if a.still else '.avif')) // 1024, 'KB', flush=True); continue
             if a.still: render(it, [a.t], f'{os.getpid()}')[0].save(f + '.png')
             else:
-                n = a.n or it['n']; fr = render(it, [j / n for j in range(n)], f'{os.getpid()}'); fr[0].save(f + '.webp', save_all=True, append_images=fr[1:], duration=it.get('ms', 60), loop=0, quality=a.q, method=5, allow_mixed=False, alpha_quality=80); fr[int(n * .12)].save(f + '-s.webp', quality=84, method=6)
+                n = a.n or it['n']; fr = render(it, [j / n for j in range(n)], f'{os.getpid()}'); fr[0].save(f + '.webp', save_all=True, append_images=fr[1:], duration=it.get('ms', 60), loop=0, quality=a.q, method=5, allow_mixed=False, alpha_quality=80); fr[int(n * it.get('still', .12))].save(f + '-s.webp', quality=84, method=6)
             print(i, f'{time.time() - t0:.1f}s', os.path.getsize(f + ('.png' if a.still else '.webp')) // 1024, 'KB', flush=True)
         except Exception as e:
             import traceback; print('FEHLER', i, e, traceback.format_exc()[-900:], flush=True)

@@ -72,7 +72,7 @@ def back(N, t, c1, c2, style='rad', c3='#ffffff', seed=1, cy=.15, amt=1.0):
         if st == 'rings': im = im + (np.exp(-((((r * 3 - t) % 1) - .5) / .1) ** 2) * .25 * amt * smooth(.2, .9, r))[..., None] * H(c3)
         if st == 'waves':
             for i in range(4): im = im * (1 - (.12 * smooth(-.01, .01, -.25 - i * .22 + .05 * np.sin(X * 5 + tau * (t + i * .3)) - Y))[..., None])
-        if st == 'smoke': n = fbm(X * 1.6 + 5, Y * 1.6 + 8 - t * 2, t * 2, (64, 2 * 32, 2), 5, seed); im = im + smooth(.0, .6, n)[..., None] * H(c3) * .55 * amt
+        if st == 'smoke': w = .5 - .5 * cos(t); f_ = lambda p: fbm(X * 1.6 + 5, Y * 1.6 + 8 - 2 * p, t * 2, (64, 64, 2), 5, seed); n = (f_(t % 1 - .5) * w + f_((t + .5) % 1 - .5) * (1 - w)) / math.sqrt(w * w + (1 - w) ** 2); im = im + smooth(.0, .6, n)[..., None] * H(c3) * .55 * amt
         if st == 'rain': n = np.random.default_rng(seed); 
         if st == 'glowc': im = im + (np.exp(-r * r * 3.2) * .9 * amt)[..., None] * H(c3)
     return im
