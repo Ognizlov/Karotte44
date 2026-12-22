@@ -204,12 +204,25 @@ const net={ws:null,code:null,create:false,want:false,tries:0,timer:null,state:nu
 };
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&net.want&&!net.ws){clearTimeout(net.timer);net.open()}});
 
-/* XP kommt beim Auflösen: Punkte erst wirken lassen, dann feiern */
-function onXp(r){WLP.reward({...r,level:r.from});if(r.level>r.from)setTimeout(()=>WLP.reward(r,true),2600)}
+/* XP zählt sofort. Der Level-Aufstieg wird erst nach dem Spiel gefeiert (Siegerehrung, Lobby oder Startseite), damit er keine Runde verdeckt.
+   Mehrere Aufstiege in einem Spiel werden zu einem zusammengefasst und überstehen auch ein Neuladen der Seite. */
+let up=null,upT=0;
+const keepUp=r=>{up=r;if(r)store.set('ff-up',{who:WLP.account&&WLP.account.username,r});else store.del('ff-up')};
+{const k=store.get('ff-up');if(k&&k.r&&WLP.account&&k.who===WLP.account.username)up=k.r}
+function onXp(r){
+  WLP.reward({...r,level:r.from});
+  if(r.level>r.from)keepUp(up?{...r,from:up.from,bonus:(up.bonus||0)+(r.bonus||0),items:[...(up.items||[]),...(r.items||[])]}:r);
+  party();
+}
+const calm=()=>atHome||!!net.state&&(net.state.phase==='final'||net.state.phase==='lobby');
+function party(){
+  if(!up||upT||!calm())return;
+  upT=setTimeout(()=>{upT=0;if(!up||!calm())return;const r=up,a=WLP.account;keepUp(null);if(a)WLP.reward({...r,xp:a.xp,coins:a.coins},true)},!atHome&&net.state.phase==='final'?4500:1200);   // erst das Podest wirken lassen
+}
 WLP.on(w=>{
   if(w==='avatar'&&net.ws)net.send({t:'prof',tok:WLP.token});
   if(w==='login'){if(net.ws&&net.state)net.ws.close();else if(atHome)home()}
-  if(w==='logout'){if(net.want){net.send({t:'leave'});store.del('ff-session');setTimeout(home,150)}else if(atHome)home()}
+  if(w==='logout'){keepUp(null);if(net.want){net.send({t:'leave'});store.del('ff-session');setTimeout(home,150)}else if(atHome)home()}
 });
 
 const newCode=()=>{const c=String(1000+rnd(9000));return c==='1111'?newCode():c}; // 1111 gehört dem Easter Egg
@@ -261,6 +274,7 @@ function home(msg=''){
     if(!/^\d{4}$/.test(code.value)){err.textContent='Der Code hat genau 4 Ziffern.';code.focus();return}
     net.start(code.value,false)};
   document.getElementById('local').onclick=localSetup;
+  party();
 }
 
 /* ---------------- Online-Ansichten ---------------- */
@@ -276,7 +290,7 @@ function render(){
   atHome=false;
   const s=net.state,r=s.round;
   const key=s.phase+(r?r.no:'')+(s.phase==='answer'&&r&&r.myAnswer&&!editing?'a':'');
-  const pop=key!==lastKey;lastKey=key;
+  const pop=key!==lastKey;lastKey=key;party();
   if(s.phase!=='answer')editing=false;
   // Eingaben und Fokus über Neuzeichnen hinweg behalten
   const act=document.activeElement&&document.activeElement.id,vals={};

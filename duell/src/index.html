@@ -235,7 +235,7 @@ function onXp(m){
   if(r.level>r.from)up=up?{...r,from:up.from,bonus:up.bonus+r.bonus,items:[...up.items,...r.items]}:r;
   party();
 }
-function party(){if(!up||!S||(S.phase!="end"&&S.phase!="lobby"))return;setTimeout(()=>{if(up&&S&&(S.phase=="end"||S.phase=="lobby")){const r=up;up=null;WLP.reward({...r,coins:WLP.account?WLP.account.coins:r.coins},true)}},2200)}
+function party(){if(!up||!S||(S.phase!="end"&&S.phase!="lobby"))return;setTimeout(()=>{if(up&&S&&(S.phase=="end"||S.phase=="lobby")){const r=up;up=null;const a=WLP.account||r;WLP.reward({...r,xp:a.xp,coins:a.coins},true)}},2200)}
 WLP.on(w=>{
   if(w=="avatar"&&joined)send({t:"prof",tok:WLP.token});
   if(w=="login"){if(joined)hello();else{key="";render()}}
