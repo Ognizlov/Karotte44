@@ -36,18 +36,19 @@ def _():
     for i in range(12):
         a=tau*i/12; p=[(R*math.sin(q),R*math.cos(q)-1.16) for R,U in((1.27,np.linspace(-.235,.235,7)),(1.045,np.linspace(.235,-.235,7))) for q in U]; g=G([plate(p,.12,st,(0,0,0),(90,0,0),.018),*rune(i,.13,gl[i],-.085,.011)]); r1.append((g,a))
     def an(t):
-        for i,(g,a) in enumerate(r1): k=.5+.5*sin(t*2-i/12*2); out(g,a+tau*t/12*1,1.16+.035*k,-.02); emset(gl[i],.6+3.4*k**2)
+        for i,(g,a) in enumerate(r1): k=.5+.5*sin(t*2-i/12*2); out(g,a+.5*sin(t),1.16+.035*k,-.02); emset(gl[i],.6+3.4*k**2)
     A(an); o2=[]
     for i in range(20): m=mat('glow','#b07aff',em=2.2); g=G(rune(i+3,.095,m,0,.0085)); o2.append((g,tau*i/20))
-    A(lambda t:[out(g,a-tau*t/20*2,1.4,-.1) for g,a in o2]); torus((0,-.05,0),1.33,.007,mat('glow','#b07aff',em=1.8)); torus((0,-.05,0),1.47,.007,mat('glow','#b07aff',em=1.8)); torus((0,0,0),1.0,.018,mat('gold','#ffc84a'))
-    [A(lambda t,b=b,i=i:setattr(b,'location',P2(-tau*(t/20*2)-tau*i/4,1.47,-.1))) for i,b in enumerate([ball((0,0,0),.04,mat('glow','#ffe08a',em=4)) for _ in range(4)])]
+    A(lambda t:[out(g,a-.42*sin(t+.12),1.4,-.1) for g,a in o2]); torus((0,-.05,0),1.33,.007,mat('glow','#b07aff',em=1.8)); torus((0,-.05,0),1.47,.007,mat('glow','#b07aff',em=1.8)); torus((0,0,0),1.0,.018,mat('gold','#ffc84a'))
+    [A(lambda t,b=b,i=i:setattr(b,'location',P2(-tau*t/4-tau*i/4,1.47,-.1))) for i,b in enumerate([ball((0,0,0),.04,mat('glow','#ffe08a',em=4)) for _ in range(4)])]
 def rnp(o,X,Y,t): r=np.hypot(X,Y); o['add']+=(np.exp(-((r-1.16)/.2)**2)*(.22+.1*sin(2*t)))[...,None]*fx.H('#2ac8ff'); o['add']+=fx.parts(X,Y,t,30,4,(0,.8),(.008,.016),('#8af0ff','#c8a0ff'),.08,((-1.4,1.4),(-1.4,1.5)),1.3,tw=2)*smooth(1.0,1.05,r)[...,None]
-def swirl(X,Y,t,arms,tw,sp,seed,rs=3.0,oct=5):   # Spiralrauschen: a verdreht mit Radius
-    r=np.hypot(X,Y); a=np.arctan2(Y,X)/tau; return fx.fbm((a*arms+tw*(r-1)-t*sp)%arms+0,(r-1)*rs+20,t*2,(arms,64,2),oct,seed),r,a
+def swirl(X,Y,t,arms,tw,sp,seed,rs=3.0,oct=5):   # Spiralrauschen: a verdreht mit Radius; arms muss durch sp teilbar sein, sonst springt die Schleife
+    px=abs(sp); assert arms%px==0
+    r=np.hypot(X,Y); a=np.arctan2(Y,X)/tau; return fx.fbm((a*arms+tw*(r-1)-t*sp)%px,(r-1)*rs+20,t*2,(px,64,2),oct,seed),r,a
 @item('frame','y-portal',light=None,flat=1,glow=0,n=48,mask=0,post=lambda o,X,Y,t:prt(o,X,Y,t))
 def _(): pass
 def prt(o,X,Y,t):
-    n,r,a=swirl(X,Y,t,9,7,3,2,2.6); m,_,_=swirl(X,Y,t,5,4,-2,7,4); e=1.34+.07*n+.03*np.sin(tau*(a*7+t*2)); b=smooth(.97,1.03,r)*smooth(e+.05,e-.12,r); d=np.clip(.5+n*1.5+m*.8,0,1.3)*b; rm=[(0,'#020c04',.4),(.3,'#0a5a1a',.7),(.6,'#3af03a',1.3),(.9,'#c8ff5a',2.0),(1.3,'#ffffe0',3.2)]; c=fx.ramp(d,rm); o['c']+=c*b[...,None]; o['a']=np.maximum(o['a'],(b*.96)[...,None]); ed=np.exp(-((r-1.01)/.03)**2)*1.6+np.exp(-((r-e+.03)/.035)**2)*(1.0+.6*n); o['add']+=(ed*smooth(.95,1.0,r))[...,None]*fx.H('#8aff4a')+np.exp(-((r-e)/.1)**2)[...,None]*fx.H('#2ad82a')*.45
+    n,r,a=swirl(X,Y,t,9,7,3,2,2.6); m,_,_=swirl(X,Y,t,6,4,-2,7,4); e=1.34+.07*n+.03*np.sin(tau*(a*7+t*2)); b=smooth(.97,1.03,r)*smooth(e+.05,e-.12,r); d=np.clip(.5+n*1.5+m*.8,0,1.3)*b; rm=[(0,'#020c04',.4),(.3,'#0a5a1a',.7),(.6,'#3af03a',1.3),(.9,'#c8ff5a',2.0),(1.3,'#ffffe0',3.2)]; c=fx.ramp(d,rm); o['c']+=c*b[...,None]; o['a']=np.maximum(o['a'],(b*.96)[...,None]); ed=np.exp(-((r-1.01)/.03)**2)*1.6+np.exp(-((r-e+.03)/.035)**2)*(1.0+.6*n); o['add']+=(ed*smooth(.95,1.0,r))[...,None]*fx.H('#8aff4a')+np.exp(-((r-e)/.1)**2)[...,None]*fx.H('#2ad82a')*.45
     q=np.random.default_rng(3)
     for i in range(34): u=(t*(1+i%2)+q.random())%1; R=1.55-.5*u; an=tau*(q.random()+.35*u); o['add']+=(fx.dot(X,Y,R*math.cos(an),R*math.sin(an),q.uniform(.012,.024))*min(1,5*u,5*(1-u))*1.8)[...,None]*fx.H(['#c8ff6a','#6aff8a','#ffffff'][i%3])
 @item('frame','y-hearts',light=dict(rim='#ffd0e8',rim2='#ffb0a8',key=1.3),glow=.3,n=48,post=lambda o,X,Y,t:(ringshine(o,X,Y,t,'#fff0f8',R=1.05,w=.1,k=1.2),twk(o,X,Y,t,30,5,1.1,1.5,('#ffd0f0','#ffffff'),(.01,.018))) and None)
