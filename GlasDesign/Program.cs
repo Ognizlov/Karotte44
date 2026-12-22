@@ -159,6 +159,8 @@ internal static class Program
             case "overflow-hide": tray.Shell.HideOverflow(); break;
             case "standard": tray.SetWindowsStandard(true); break;
             case "glas": tray.SetWindowsStandard(false); break;
+            case "start": tray.Shell.ToggleStartMenu(); break;
+            case var c when c.StartsWith("dock-where:"): tray.Shell.DemoLocateInDock(c["dock-where:".Length..]); break;
             default: tray.ShowSettings(); break;
         }
     }

@@ -85,7 +85,9 @@ internal sealed class StartMenuWindow : GlassWindow
         AnimationRoot.RenderTransform = _openScale;
         AnimationRoot.RenderTransformOrigin = new Point(0.5, 1);
 
-        Deactivated += (_, _) => { if (!_menuOpen) Close2(); };
+        // Erst nach dem Fensterwechsel ausblenden: versteckt sich das Fenster mitten im Wechsel, gibt Windows
+        // den Fokus an die Vollbild-App dahinter zurueck statt an das angeklickte Programm.
+        Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (!_menuOpen && !IsActive) Close2(); }, DispatcherPriority.Input);
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close2(); };
         IsVisibleChanged += (_, _) => { if (!IsVisible) LastHidden = DateTime.Now; };
         AppCatalog.Changed += OnCatalogChanged;
@@ -342,8 +344,8 @@ internal sealed class StartMenuWindow : GlassWindow
 
     private void Start(AppInfo app)
     {
+        WindowFocus.Launch(() => AppCatalog.Launch(app), AppActions.TargetPath(app));
         Close2();
-        AppCatalog.Launch(app);
         Remember(app);
     }
 
@@ -383,7 +385,9 @@ internal sealed class StartMenuWindow : GlassWindow
         SetSurfacePosition(left, top);
         Show();
         Activate();
+        Raise();
         Native.SetForegroundWindow(Hwnd);
+        if (Native.GetForegroundWindow() != Hwnd) WindowFocus.ForceForeground(Hwnd); // z. B. aus einem Vollbild heraus
         _search.Focus();
         Keyboard.Focus(_search);
         _openScale.ScaleX = _openScale.ScaleY = 0.92;

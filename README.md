@@ -9,7 +9,7 @@ Das Programm läuft als Symbol im Infobereich und kann automatisch mit Windows s
 
 ### Herunterladen
 
-Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV27.exe`).
+Unter **Releases → „GlasDesign – neueste Version“** liegt `GlasDesignV<Nummer>.exe` (z. B. `GlasDesignV28.exe`).
 Es muss nichts installiert werden, auch kein .NET.
 
 Beim ersten Start zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“,
@@ -35,7 +35,7 @@ Tipp: Die `.exe` vorher an einen festen Ort legen, z. B. `C:\Programme\GlasDesig
 | Schließ-Animation | Fenster ploppen beim Schließen kurz auf, schrumpfen, verschwimmen und blenden aus |
 | Startmenü | Windows-Taste öffnet ein eigenes Glas-Startmenü: Suche, Vorschläge, alle Apps (inkl. Store-Apps), Rechtsklick auf eine App: Öffnen, Als Administrator ausführen, Dateispeicherort öffnen, Im Dock anheften, Deinstallieren; Energie; originales Startmenü per Knopf oder Strg+Esc |
 | Sperrbildschirm | Nach einstellbarer Inaktivität, aber nur auf dem Desktop (nie über YouTube, Spielen oder offenen Programmen): große Uhr in der Mitte, darunter die laufende Musik mit Steuerung; Maus/Taste blendet aus |
-| System | „Mit Windows starten“, Vollbild-Erkennung (Dock verschwindet bei Spielen und Videos) |
+| System | „Mit Windows starten“, Vollbild-Erkennung (Dock verschwindet bei Spielen und Videos; mit der Windows-Taste kommt es davor und man kann direkt eine andere App öffnen) |
 | Windows-Standard | Oben in den Einstellungen (oder im Tray-Menü / Rechtsklick aufs GlasDesign-Symbol im Dock) jederzeit zwischen GlasDesign und dem normalen Windows wechseln: Taskleiste, Startmenü, Desktop-Symbole, Hell/Dunkel und Ton wie vor GlasDesign. „Alles zurücksetzen“ macht dasselbe, nimmt GlasDesign aus dem Autostart und beendet es |
 | Admin-Modus | In den Einstellungen unter „System“ mit Passwort: Leistungsmonitor mit CPU, Grafikkarte und RAM von GlasDesign und dem ganzen PC, „mit vs. ohne GlasDesign“ live und als echte Vergleichsmessung |
 

@@ -67,10 +67,10 @@ internal sealed class ShellUi : IDisposable
         _media = new MediaService(Dispatcher.CurrentDispatcher);
         _timer.Tick += (_, _) => Tick();
         _idleTimer.Tick += (_, _) => CheckIdle();
-        // Windows-Taste: im Spiel/Vollbild das normale Startmenue lassen
+        // Windows-Taste: oeffnet auch im Vollbild Startmenue + Dock (nur Fernsteuerung behaelt sie fuer sich)
         _startTimer.Tick += (_, _) =>
         {
-            try { InputTracker.PassWin = SystemActions.IsTrueFullscreenForeground(out _); } catch { }
+            try { InputTracker.PassWin = SystemActions.IsRemoteFullscreen(); } catch { }
         };
         InputTracker.WinTapped += () => _ui.BeginInvoke(ToggleStartMenu);
         if (Backdrop.StaticMode) Backdrop.TakeSnapshot();
@@ -103,6 +103,7 @@ internal sealed class ShellUi : IDisposable
                 _dock.SettingsRequested += () => SettingsRequested?.Invoke();
                 _dock.StartRequested += ToggleStartMenu;
                 _dock.AssistantRequested += () => ToggleAssistant();
+                _dock.AppOpened += () => _start?.Close2();
                 _dock.OverflowRequested += ToggleOverflow;
                 _dock.WindowsStandardRequested += () => WindowsStandardRequested?.Invoke();
                 _dock.Show();
@@ -206,9 +207,11 @@ internal sealed class ShellUi : IDisposable
             // Dock ausblenden bei Vollbild sowie wenn Startmenue/Suche offen oder die Windows-Taskleiste
             // eingeblendet ist (sonst verdeckt das Dock deren Knoepfe)
             _shellUiActive = SystemActions.IsShellUiActive();
-            bool full = SystemActions.IsFullscreenForeground()
-                        || _shellUiActive
-                        || (_s.HideTaskbar && _hider.IsRevealed());
+            // Unser Startmenue ist offen -> Dock immer zeigen, auch wenn dahinter eine Vollbild-App laeuft
+            bool full = _start?.IsVisible != true
+                        && (SystemActions.IsFullscreenForeground()
+                            || _shellUiActive
+                            || (_s.HideTaskbar && _hider.IsRevealed()));
             if (full == _hiddenForFullscreen) return;
             _hiddenForFullscreen = full;
             if (full)
@@ -395,6 +398,11 @@ internal sealed class ShellUi : IDisposable
         _assistant?.DemoConversation();
     }
 
+    /// Testlauf: Position eines Dock-Symbols in eine Datei schreiben (der Test klickt dann echt mit der Maus).
+    public void DemoLocateInDock(string exeName) => File.WriteAllText(
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GlasDesign", "dock-where.txt"),
+        _dock?.DemoLocate(exeName) ?? "-");
+
     /// Testlauf: Schliess-Animation einmal langsam zeigen.
     public void DemoCloseAnimation() => _closeFx.Demo();
 
@@ -412,6 +420,13 @@ internal sealed class ShellUi : IDisposable
             }
             if ((DateTime.Now - _start.LastHidden).TotalMilliseconds < 300) return;
             _cc?.Hide();
+            if (_dock != null)
+            {
+                // aus dem Vollbild heraus: Dock mit einblenden, damit man direkt eine App auswaehlen kann
+                _hiddenForFullscreen = false;
+                if (!_dock.IsVisible) _dock.Show();
+                _dock.Raise();
+            }
             double bottomSpace = _dock != null && _dock.IsVisible ? SystemParameters.PrimaryScreenHeight - _dock.SurfaceTop + 14 : 40;
             _start.FitHeight(SystemParameters.PrimaryScreenHeight - bottomSpace - 30);
             double w = _start.SurfaceWidth, h = _start.SurfaceHeight;

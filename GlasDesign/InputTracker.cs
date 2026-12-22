@@ -21,7 +21,7 @@ internal static class InputTracker
 
     /// Windows-Taste allein abfangen und stattdessen das Glas-Startmenue oeffnen.
     public static volatile bool InterceptWin;
-    /// Gerade nicht abfangen (z. B. Spiel im Vollbild) – dann oeffnet Windows sein eigenes Startmenue.
+    /// Gerade nicht abfangen (z. B. Fernsteuerung im Vollbild) – dann oeffnet Windows sein eigenes Startmenue.
     public static volatile bool PassWin;
     /// Wird auf dem Hook-Thread ausgeloest, wenn die Windows-Taste allein gedrueckt wurde.
     public static event Action? WinTapped;

@@ -375,6 +375,13 @@ internal class GlassWindow : Window
         Top = top - ShadowMargin;
     }
 
+    /// Ganz nach oben legen (auch ueber fremde "immer im Vordergrund"-Fenster), ohne den Fokus zu nehmen.
+    public void Raise()
+    {
+        if (Hwnd != IntPtr.Zero)
+            SetWindowPos(Hwnd, new IntPtr(-1) /* HWND_TOPMOST */, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+
     public double SurfaceLeft => Left + ShadowMargin;
     public double SurfaceTop => Top + ShadowMargin;
     public double SurfaceWidth => Width - ShadowMargin * 2;

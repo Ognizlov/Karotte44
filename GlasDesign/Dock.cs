@@ -161,6 +161,8 @@ internal sealed class DockWindow : GlassWindow
     public event Action? AssistantRequested;
     public event Action? OverflowRequested;
     public event Action? WindowsStandardRequested;
+    /// Ein Programm wurde ueber das Dock geoeffnet/gewechselt (Startmenue schliessen).
+    public event Action? AppOpened;
     private const double ChevronWidth = 30;
 
     /// Rechte Kante des Pfeils fuer die Hintergrund-Apps (Bildschirmkoordinaten, fuer das Aufklapp-Menue).
@@ -444,6 +446,7 @@ internal sealed class DockWindow : GlassWindow
             ev.Handled = true;
         };
         grid.ContextMenu = BuildMenu(e);
+        grid.Tag = e;
         return grid;
     }
 
@@ -451,7 +454,7 @@ internal sealed class DockWindow : GlassWindow
     {
         var items = new List<(string, Action)>();
         string? launch = e.Raw ?? e.ExePath;
-        if (launch != null) items.Add(("Neues Fenster öffnen", () => SystemActions.Launch(launch)));
+        if (launch != null) items.Add(("Neues Fenster öffnen", () => LaunchApp(launch, e.ExePath)));
         if (e.Pinned)
             items.Add(("Aus dem Dock entfernen", () => { S.Pinned!.Remove(e.Raw!); S.Save(); Refresh(true); }));
         else if (e.ExePath != null)
@@ -467,11 +470,32 @@ internal sealed class DockWindow : GlassWindow
         return Glass.Menu(items.ToArray());
     }
 
-    private static void OnClick(DockEntry e)
+    /// Programm starten; fuellt gerade eine andere App den Bildschirm, kommt das neue Fenster davor.
+    private void LaunchApp(string what, string? exe)
+    {
+        WindowFocus.Launch(() => SystemActions.Launch(what), exe);
+        AppOpened?.Invoke();
+    }
+
+    /// Testlauf: Mitte eines Dock-Symbols in Bildschirmpixeln (null = nicht da oder Dock ausgeblendet).
+    public string? DemoLocate(string exeName)
+    {
+        if (!IsVisible) return null;
+        foreach (var g in _panel.Children.OfType<Grid>())
+            if (g.Tag is DockEntry e && e.Key.EndsWith("\\" + exeName, StringComparison.OrdinalIgnoreCase))
+            {
+                var p = g.PointToScreen(new Point(g.ActualWidth / 2, g.ActualHeight / 2));
+                return $"{(int)p.X} {(int)p.Y}";
+            }
+        return null;
+    }
+
+    private void OnClick(DockEntry e)
     {
         try
         {
-            var alive = e.Windows.Where(w => IsWindow(w.Hwnd)).ToList();
+            // frisch nachsehen: die gemerkte Liste kann veraltet sein (Fenster geschlossen und neu geoeffnet)
+            var alive = AppWindows.List().Where(w => w.ExePath.Equals(e.Key, StringComparison.OrdinalIgnoreCase)).ToList();
             if (alive.Count > 0)
             {
                 var fg = GetForegroundWindow();
@@ -489,10 +513,11 @@ internal sealed class DockWindow : GlassWindow
                     var target = alive.FirstOrDefault(w => !IsIconic(w.Hwnd)) ?? alive[0];
                     AppWindows.Activate(target.Hwnd);
                 }
+                AppOpened?.Invoke();
             }
             else if (e.Raw != null || e.ExePath != null)
             {
-                SystemActions.Launch(e.Raw ?? e.ExePath!);
+                LaunchApp(e.Raw ?? e.ExePath!, e.ExePath);
             }
         }
         catch (Exception ex)

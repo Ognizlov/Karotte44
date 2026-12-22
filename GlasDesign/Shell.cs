@@ -116,17 +116,10 @@ internal static class AppWindows
         return true;
     }
 
-    public static void Activate(IntPtr h)
-    {
-        if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
-        if (!SetForegroundWindow(h))
-        {
-            // bekannter Trick: kurzer Alt-Tastendruck erlaubt den Fokuswechsel
-            keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
-            keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
-            SetForegroundWindow(h);
-        }
-    }
+    /// Fenster nach vorne holen (auch ueber eine Vollbild-App, siehe WindowFocus).
+    public static void Activate(IntPtr h) => WindowFocus.Activate(h);
+
+    public static bool IsCloakedWindow(IntPtr h) => IsCloaked(h);
 
     public static void Minimize(IntPtr h) => ShowWindow(h, SW_MINIMIZE);
 
@@ -507,6 +500,18 @@ internal static class SystemActions
         if (cls is "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland" or "XamlExplorerHostIslandWindow") return true;
         return ShellProcesses.Contains(ProcName(fg));
     }
+
+    /// Fenster von Startmenue, Suche, Infocenter?
+    public static bool IsShellWindow(IntPtr h) => ShellProcesses.Contains(ProcName(h));
+
+    private static readonly HashSet<string> RemoteProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "mstsc", "msrdc", "vmconnect", "vmware", "VirtualBoxVM", "parsecd", "Moonlight",
+    };
+
+    /// Fernsteuerung/virtueller PC im Vollbild: dort gehoert die Windows-Taste dem anderen Rechner.
+    public static bool IsRemoteFullscreen() =>
+        IsTrueFullscreenForeground(out _) && RemoteProcesses.Contains(ProcName(GetForegroundWindow()));
 
     /// Strenge Pruefung fuer den Sperrbildschirm: nur echtes Vollbild (Spiel, Video im Vollbild),
     /// also ein randloses Fenster ohne Titelleiste, das den ganzen Bildschirm bedeckt.

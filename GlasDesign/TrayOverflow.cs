@@ -199,10 +199,10 @@ internal sealed class TrayOverflowWindow : GlassWindow
             return Glass.Clickable(g, () => { Hide(); SettingsRequested?.Invoke(); });
         }
         g.ContextMenu = Glass.Menu(
-            ("Öffnen", () => { Hide(); OpenApp(app); }),
+            ("Öffnen", () => { OpenApp(app); Hide(); }),
             ("-", () => { }),
             ("Beenden", () => _ = CloseAppAsync(app, g)));
-        return Glass.Clickable(g, () => { Hide(); OpenApp(app); });
+        return Glass.Clickable(g, () => { OpenApp(app); Hide(); });
     }
 
     /// Fenster des Programms nach vorne holen; ist keins offen, das Programm erneut starten –
@@ -213,7 +213,7 @@ internal sealed class TrayOverflowWindow : GlassWindow
         {
             var win = AppWindows.List().FirstOrDefault(w => w.ExePath.Equals(app.ExePath, StringComparison.OrdinalIgnoreCase));
             if (win != null) AppWindows.Activate(win.Hwnd);
-            else SystemActions.Launch(app.ExePath);
+            else WindowFocus.Launch(() => SystemActions.Launch(app.ExePath), app.ExePath);
         }
         catch (Exception ex) { Log.Error("Hintergrund-App öffnen", ex); }
     }

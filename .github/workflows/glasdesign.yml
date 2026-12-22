@@ -181,6 +181,94 @@ jobs:
           Write-Output "===ENDLOG==="
           Stop-Process -Name GlasDesign -ErrorAction SilentlyContinue
 
+      - name: Dock-Test (App ueber einem Vollbild oeffnen)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          Add-Type @"
+          using System; using System.Text; using System.Runtime.InteropServices;
+          public static class U {
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(System.Drawing.Point p);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+            public struct R { public int L, T, Rr, B; }
+            public static string Name(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); try { return System.Diagnostics.Process.GetProcessById((int)p).ProcessName; } catch { return "?"; } }
+          }
+          "@ -ReferencedAssemblies System.Drawing.Primitives, System.Diagnostics.Process, System.ComponentModel.Primitives
+          $dir = "$env:APPDATA\GlasDesign"
+          New-Item -ItemType Directory -Force $dir, shots | Out-Null
+          Remove-Item "$dir\log.txt" -ErrorAction SilentlyContinue
+          Set-Content "$dir\settings.json" '{"LockScreenMinutes":60,"Pinned":["C:\\Windows\\System32\\charmap.exe"]}'
+          Set-Content full.ps1 @'
+          param($top, $grab)
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $f = New-Object System.Windows.Forms.Form
+          $f.Text = 'VOLLBILD'; $f.FormBorderStyle = 'None'; $f.StartPosition = 'Manual'; $f.BackColor = 'DarkGreen'
+          $f.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $f.TopMost = $top -eq '1'
+          if ($grab -eq '1') { $f.Add_Deactivate({ $f.BeginInvoke([Action]{ $f.Activate() }) | Out-Null }) }
+          $f.Add_Shown({ $f.Activate() })
+          [System.Windows.Forms.Application]::Run($f)
+          '@
+          $exe = (Resolve-Path out\GlasDesign.exe).Path
+          function Cmd($c) { Start-Process $exe -ArgumentList '--cmd',$c -Wait; Start-Sleep -Milliseconds 700 }
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $s = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($s).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $s.Save("$PWD\shots\$name.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\shots\$name.jpg"))
+            Write-Host "===BEGIN $name==="
+            for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Host $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
+            Write-Host "===END $name==="
+          }
+          $gd = Start-Process $exe -ArgumentList '--tray','--demo-eq','--no-exclude' -PassThru
+          Start-Sleep 12
+          function Test($label, $running, $top, $grab, $shot) {
+            Get-Process charmap -ErrorAction SilentlyContinue | Stop-Process -Force
+            if ($running) { Start-Process charmap; Start-Sleep 1 }
+            $full = Start-Process powershell -ArgumentList '-NoProfile','-WindowStyle','Hidden','-File',"$PWD\full.ps1",$top,$grab -PassThru
+            Start-Sleep 4
+            $before = [U]::Name([U]::GetForegroundWindow())
+            Cmd 'dock-where:charmap.exe'
+            $hidden = Get-Content "$dir\dock-where.txt"
+            Cmd 'start'
+            if ($shot) { Shot "$shot-start" }
+            Cmd 'dock-where:charmap.exe'
+            $pos = Get-Content "$dir\dock-where.txt"
+            if ($pos -ne '-') {
+              $x, $y = $pos -split ' ' | ForEach-Object { [int]$_ }
+              [U]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300
+              $under = [U]::Name([U]::WindowFromPoint((New-Object System.Drawing.Point $x, $y)))
+              [U]::mouse_event(2,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [U]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+            }
+            Start-Sleep 2
+            $fg = [U]::Name([U]::GetForegroundWindow())
+            $see = '-'
+            $cm = Get-Process charmap -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($cm -and $cm.MainWindowHandle -ne 0) {
+              $r = New-Object U+R; [U]::GetWindowRect($cm.MainWindowHandle, [ref]$r) | Out-Null
+              $see = [U]::Name([U]::WindowFromPoint((New-Object System.Drawing.Point (($r.L + $r.Rr) / 2), ($r.T + 12))))
+            }
+            if ($shot) { Shot "$shot-after" }
+            $ok = $fg -eq 'charmap' -and $see -eq 'charmap'
+            Write-Host ("DOCKTEST {0,-7} {1}: vorher={2} Dock-vorher={3} Klick={4} auf={5} Vordergrund={6} sichtbar={7}" -f $(if ($ok) {'OK'} else {'FEHLER'}), $label, $before, $hidden, $pos, $under, $fg, $see)
+            Stop-Process -Id $full.Id -Force -ErrorAction SilentlyContinue
+            Start-Sleep 1
+          }
+          Test 'laeuft-schon, Vollbild' $true 0 0 'dockA'
+          Test 'laeuft-schon, Vollbild immer-im-Vordergrund' $true 1 0 $null
+          Test 'laeuft-schon, Vollbild holt Fokus zurueck' $true 1 1 $null
+          Test 'neu starten, Vollbild' $false 0 0 $null
+          Test 'neu starten, Vollbild immer-im-Vordergrund' $false 1 0 'dockE'
+          Get-Content "$dir\log.txt" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "DOCKLOG $_" }
+          Get-Process charmap -ErrorAction SilentlyContinue | Stop-Process -Force
+          Stop-Process -Id $gd.Id -Force -ErrorAction SilentlyContinue
+
       - name: Leistungsvergleich (bisherige vs. neue Version)
         continue-on-error: true
         shell: pwsh
