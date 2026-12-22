@@ -27,8 +27,8 @@ def _():
     view((0,-7.2,1.75),(0,2,2.45),46); world('#6a4ae8','#2a1a5a','#0a0414',.7); q=np.random.default_rng(2)
     b=G([]); R=1.02; V=[];F=[]; n=0; rows=21; mb=mat('chrome','#e8ecff',r=.03); fl=[]
     for j in range(rows):
-        a0,a1=pi*(j+.04)/rows,pi*(j+.96)/rows; m=max(4,int(2*rows*math.sin((a0+a1)/2)))
-        for i in range(m): b0,b1=tau*(i+.03)/m,tau*(i+.97)/m; p=[np.array((R*math.sin(a)*math.cos(c),R*math.sin(a)*math.sin(c),R*math.cos(a))) for a,c in((a0,b0),(a1,b0),(a1,b1),(a0,b1))]; c_=sum(p)/4; j_=q.normal(0,.035,3); p=[v+np.cross(j_,v-c_)+c_/R*.012 for v in p]; V+=p; F.append((n,n+1,n+2,n+3)); n+=4
+        a0,a1=pi*(j+.04)/rows,pi*(j+.96)/rows; m=4*max(1,round(rows*math.sin((a0+a1)/2)/2)); jt=q.normal(0,.035,(m//4,3))   # viermal gleich, damit eine Vierteldrehung die Schleife schließt
+        for i in range(m): b0,b1=tau*(i+.03)/m,tau*(i+.97)/m; p=[np.array((R*math.sin(a)*math.cos(c),R*math.sin(a)*math.sin(c),R*math.cos(a))) for a,c in((a0,b0),(a1,b0),(a1,b1),(a0,b1))]; c_=sum(p)/4; j_=jt[i%(m//4)]; k_=i//(m//4)*pi/2; j_=np.array((j_[0]*math.cos(k_)-j_[1]*math.sin(k_),j_[0]*math.sin(k_)+j_[1]*math.cos(k_),j_[2])); p=[v+np.cross(j_,v-c_)+c_/R*.012 for v in p]; V+=p; F.append((n,n+1,n+2,n+3)); n+=4
     o=obj(meshq(V,F,None,mb,sm=False)); g=G([o,ball((0,0,0),R*.985,mat('gloss','#0a0a14')),cyl((0,0,1.06),.12,.12,mat('chrome','#c0c8e0')),cyl((0,0,2.3),.018,2.4,mat('chrome','#888'))]); g.location=(0,0,3.35); A(lambda t:setattr(g,'rotation_euler',(0,0,tau*t/4)))
     # Spiegelkugel ist 42-fach symmetrisch genug: Viertel-Drehung wirkt wie Schleife
     L=[]
@@ -50,10 +50,10 @@ def discobg(X,Y,t): return lg(Y,[(-.5,'#2a0a4a'),(.6,'#12062a'),(1,'#060214')])
 def discopost(o,X,Y,t):
     bx,by,_=proj([(0,0,3.35)]); bx,by=bx[0],by[0]; a=np.zeros((*X.shape,3)); hz=fx.fbm(X*1.3+20,Y*1.6+20,t*2,(64,64,2),4,3)
     for i in range(12):
-        an=tau*(i/12+t/12*1.0)+.25*sin(t+i*.13); dx,dy=X-bx,Y-by; al=dx*math.cos(an)+dy*math.sin(an); ac=-dx*math.sin(an)+dy*math.cos(an); w=.006+.075*np.maximum(al,0); a+=(np.exp(-(ac/w)**2)*(al>.18)*np.exp(-np.maximum(al,0)*.75)*.42*(1+1.1*hz)*(.6+.4*sin(4*t+i*.3)))[...,None]*H(DC[(i)%6 if i<6 else i-6])
+        an=tau*i/12+.5*sin(t)+.14*sin(2*t+i/3); dx,dy=X-bx,Y-by; al=dx*math.cos(an)+dy*math.sin(an); ac=-dx*math.sin(an)+dy*math.cos(an); w=.006+.075*np.maximum(al,0); a+=(np.exp(-(ac/w)**2)*(al>.18)*np.exp(-np.maximum(al,0)*.75)*.42*(1+1.1*hz)*(.6+.4*sin(4*t+i*.3)))[...,None]*H(DC[(i)%6 if i<6 else i-6])
     for i,(x0,c) in enumerate(((-1.5,'#ff2ab8'),(-.95,'#2ad8ff'),(.95,'#ffd02a'),(1.5,'#8a4aff'))):
         an=.55*sin(t+i*.25)*(1 if i<2 else -1)+(.3 if i<2 else -.3); dx,dy=X-x0,1.06-Y; al=dx*math.sin(an)+dy*math.cos(an); ac=dx*math.cos(an)-dy*math.sin(an); w=.012+.11*np.maximum(al,0); a+=(np.exp(-(ac/w)**2)*np.exp(-np.maximum(al,0)*.62)*.36*(1+1.2*hz)*(al>0))[...,None]*H(c)+(fx.dot(X,Y,x0,1.0,.05)*2)[...,None]*H(c)
-    q=np.random.default_rng(4); n=150; th=q.uniform(0,tau,n)+tau*t/4*1.0; el=q.uniform(-.95,.75,n); rr=q.uniform(.5,1.75,n); x=1.75*np.sin(th)*np.sqrt(1-el**2)*1.15; w=np.cos(th)>-.1; y=el*1.0; e=np.sin(pi*((q.random(n)+t)%1)); splat(a,X,Y,x[w],y[w],.013,(pal(DC,np.arange(n))*(e*.55)[:,None])[w],2.0); o['add']=o['add']+a*(1-.35*o['a'])
+    q=np.random.default_rng(4); n=152; v4=lambda a:np.tile(a,4); th=v4(q.uniform(0,tau,38))+np.repeat(np.arange(4),38)*pi/2+tau*t/4; el=v4(q.uniform(-.95,.75,38)); x=1.75*np.sin(th)*np.sqrt(1-el**2)*1.15; w=np.cos(th)>-.1; y=el*1.0; e=np.sin(pi*((v4(q.random(38))+t)%1)); splat(a,X,Y,x[w],y[w],.013,(pal(DC,np.arange(n)%38)*(e*.55)[:,None])[w],2.0); o['add']=o['add']+a*(1-.35*o['a'])
     for y0,s0,s1,n,sd,c,k in((-.52,.26,.34,17,5,'#2a1250',.9),(-.72,.42,.56,12,6,'#0c0620',1.0)):
         m=leute(X,Y,t,n,y0,s0,s1,sd); rim=np.clip(gf(1-m,2.5*X.shape[0]/540),0,1)*m*1.6; col=H(c)*1.0+(rim*.9)[...,None]*(H('#ff4ac8')*smooth(.5,-1,X)[...,None]+H('#3ad8ff')*smooth(-.5,1,X)[...,None]); m=m*k; ovl(o,col,m); o['add']=o['add']*(1-m[...,None]*.85)
 REG['bg:a-disco'].update(bg=discobg,post=discopost)
