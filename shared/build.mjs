@@ -13,10 +13,10 @@ css = css.replace(/:root\b/g, ':host').replace(/^( *)body \{/gm, '$1.wlroot {')
 const lines = css.split('\n'); let avcss = '';
 for (let i = 0; i < lines.length; i++) { const l = lines[i]; if (/^\s*\.av(?=[ .\[{:])/.test(l) && !/\.av\.(xs|md|lg)/.test(l)) { let s = l, k = i; while ((s.match(/\{/g) || []).length > (s.match(/\}/g) || []).length) s += '\n' + lines[++k]; avcss += s + '\n'; } }
 avcss = avcss.replace(/(-?)(\d+(?:\.\d+)?)px \* var\(--s\)/g, (m, s, n) => `${s}${(n * 2.6).toFixed(1)}cqmin`);
-avcss += (css.match(/@keyframes (fr\w+|bgPan) \{(?:[^{}]|\{[^{}]*\})*\}/g) || []).join('\n') + `
+avcss += (css.match(/@keyframes fr\w+ \{(?:[^{}]|\{[^{}]*\})*\}/g) || []).join('\n') + `
 :host{display:inline-block;container-type:size;--display:Fredoka,Nunito,sans-serif;--glass2:rgba(255,255,255,.12)}
 .av{width:100cqw;height:100cqw;font-size:46cqmin;line-height:1}
-.bgSet{position:absolute;inset:0;background-image:var(--pbg);background-size:var(--pbs);background-position:center;border-radius:inherit}.bgPx{image-rendering:pixelated}.bgAnim{animation:bgPan 18s ease-in-out infinite alternate}
+.bgSet{position:absolute;inset:0;background-image:var(--pbg);background-size:cover;background-position:center;border-radius:inherit}
 :host(wl-bg){position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden}
 :host(wl-bar){display:flex;container-type:normal;justify-content:flex-end;align-items:center;gap:8px;font:700 15px/1.2 Nunito,system-ui,sans-serif}
 :host(wl-bar) button{font:inherit;cursor:pointer;color:#f6f4ff;background:#17132a;border:2px solid #0b0816;border-radius:99px;min-height:46px;display:flex;align-items:center;gap:10px;padding:4px 14px 4px 6px;min-width:0}

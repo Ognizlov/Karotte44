@@ -30,6 +30,13 @@ export default {
     if (url.pathname === '/profil.js') {
       return new Response(PROFIL, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable' } });
     }
+    // Shop-Grafiken aller drei Spiele: /art/<Stand>/<avatar|frame|bg>/<Datei> aus dem KV-Speicher, liegen danach dauerhaft im Browser
+    const art = url.pathname.match(/^\/art\/\d+\/((?:avatar|frame|bg)\/[a-z0-9-]+\.(webp|avif))$/);
+    if (art) {
+      const body = await env.ART.get(art[1], { type: 'stream', cacheTtl: 86400 });
+      if (!body) return new Response('Nicht gefunden', { status: 404, headers: { 'cache-control': 'no-store' } });
+      return new Response(body, { headers: { 'content-type': 'image/' + art[2], 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' } });
+    }
     const m = url.pathname.match(/^\/ws\/(\d{4})$/);
     if (m) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket erwartet', { status: 426 });

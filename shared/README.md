@@ -3,10 +3,33 @@
 Ein Who-Liked-Account gilt für Who Liked, Falsche Frage und Duell.
 
 - `../who-liked/index.html` – Who-Liked-Seite; daraus kommen Katalog, Shop und Aussehen
-- `levels.js`, `levels.css` – Level-System und Belohnungen (stehen auch in der Who-Liked-Seite; bei Änderungen dort mitziehen)
+- `art/` – alle Profilbilder, Rahmen und Hintergründe als 3D-Szenen (siehe unten)
 - `profil.js`, `profil.html` – Profil-Modul für die beiden anderen Spiele, `konto.js` – deren Server-Teil
 - `levels.sql` – Datenbank-Ergänzung (XP, Belohnungen, Gutschriften)
 
 `node shared/build.mjs` erzeugt `profil.txt`, `profil-version.js` und `konto.js` in `src/` und `duell/src/`.
 Beide Worker brauchen das Geheimnis `GAME_SECRET` (sein SHA-256 steht in der Tabelle `wl_secrets`).
 Who Liked: `seite.js` liefert `index.html` aus und reicht den Rest an den bestehenden Server-Teil `index.js` weiter (liegt nur bei Cloudflare).
+
+## Grafiken (`art/`)
+
+Jedes Shop-Teil und jede Level-Belohnung ist eine kleine 3D-Szene in Python (Blender als Modul, dazu numpy-Effekte). Daraus entstehen fertige, nahtlose Schleifen:
+
+| Art | Dateien |
+| --- | --- |
+| Profilbild, Rahmen | `<id>.webp` (bewegt, 256 px), `<id>-s.webp` (Standbild) |
+| Hintergrund | `<id>.avif` (960×540), `<id>-m.avif` (320×180), `<id>-s.webp` (Standbild) |
+
+- `run.py` rendert, `kit.py` ist der Baukasten (Formen, Materialien, Fell, Licht), `fx.py`/`bgk.py` sind Effekte, `bg3.py` Landschaften
+- `av_*.py` Profilbilder, `fr_*.py` Rahmen, `bg_*.py` Hintergründe. Der Name in `@item(...)`/`@bg(...)` ist die ID aus dem Katalog in `who-liked/index.html`
+- Rahmen: Das Profilbild ist der Kreis mit Radius 1, die Zeichenfläche geht bis 1,6
+
+```
+pip install bpy numba scipy scikit-image pillow        # Python 3.13, dazu ffmpeg mit libsvtav1 und die Schrift IPA Gothic
+python run.py av_tiere avatar:s-fox --still --out aus  # Vorschau (Standbild)
+python run.py bg_himmel all --samples 12 --out aus     # fertige Schleifen
+python upload.py aus                                   # nach Cloudflare KV, nur Geändertes
+```
+
+Ausgeliefert werden die Dateien vom Worker `falsche-frage` unter `/art/<Stand>/…`. Browser behalten sie dauerhaft, deshalb nach einem Austausch die Zahl in `ART_BASE` (`who-liked/index.html`) erhöhen und neu bauen.
+Neue Teile brauchen zusätzlich eine Zeile mit Preis in der Tabelle `wl_shop_items`.

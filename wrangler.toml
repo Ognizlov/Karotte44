@@ -4,6 +4,11 @@ compatibility_date = "2026-12-01"
 
 rules = [{ type = "Text", globs = ["**/*.html", "**/*.txt"], fallthrough = false }]
 
+# Shop-Grafiken (befüllt mit shared/art/upload.py)
+[[kv_namespaces]]
+binding = "ART"
+id = "c2831f04a227429cb81d961dcd980641"
+
 [[durable_objects.bindings]]
 name = "LOBBY"
 class_name = "Lobby"
