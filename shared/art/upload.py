@@ -17,7 +17,9 @@ def main(src, dry):
     for kind in ('avatar', 'frame', 'bg'):
         for f in sorted(os.listdir(f'{src}/{kind}')):
             if not re.fullmatch(r'[a-z0-9-]+\.(webp|avif)', f): continue
-            b = open(f'{src}/{kind}/{f}', 'rb').read(); h = hashlib.sha256(b).hexdigest()[:16]
+            b = open(f'{src}/{kind}/{f}', 'rb').read()
+            if not b: continue   # wird gerade noch geschrieben
+            h = hashlib.sha256(b).hexdigest()[:16]
             if have.get(f'{kind}/{f}') != h: todo.append((f'{kind}/{f}', b, h))
     print(len(have), 'vorhanden,', len(todo), 'zu laden,', round(sum(len(b) for _, b, _ in todo) / 1e6, 1), 'MB')
     if dry: return
