@@ -15,12 +15,13 @@ def wingp(s,n=5): pass
 def halo_ring(m,R=1.05,r=.05,y=0): return torus((0,y,0),R,r,m)
 @item('frame','x-cat',light=dict(rim='#ffd0e8',rim2='#d8c0ff',key=1.25),post=lambda o,X,Y,t:None)
 def _():
-    c='#ffe0c8';c2='#ff9a5a'; tr=blob([Tr((0,0,0),1.07,.055,c)],res=.03,paint=[E((1.1*math.cos(a),0,1.1*math.sin(a)),(.13,.3,.13),c2) for a in(pi*.14,pi*.86,-pi*.12,-pi*.88)]); fur(tr,42000,.085,combf=lambda p:np.c_[-p[:,2],0*p[:,0]-.4,p[:,0]]*.7,w=.0055)
-    for s in(-1,1): ear(s,(.5,.0,.9),(.84,-.02,1.4),.26,.05,c,'#ff9ab8',.075,11000,tipc=c2)
+    c='#fff2e2';c2='#ff8420'; tr=blob([Tr((0,0,0),1.07,.055,c)],res=.03,paint=[E((1.1*math.cos(a),0,1.1*math.sin(a)),(.13,.3,.13),c2) for a in(pi*.14,pi*.86,-pi*.12,-pi*.88)]); fur(tr,42000,.085,combf=lambda p:np.c_[-p[:,2],0*p[:,0]-.4,p[:,0]]*.7,w=.0055)
+    for s in(-1,1):   # Ohren wachsen aus dem Ring (unten rund ausgeschnitten)
+        e=blob([C((s*.56,.02,.8),(s*.88,-.02,1.42),.33,.045,c)],k=.07,res=.02,sub=[E((0,0,0),(1.0,6,1.0),c),E((s*.71,-.36,1.1),(.15,.22,.3),'#ff6a9a',rot=(0,s*27,0))],paint=[E((s*.88,0,1.44),(.17,.4,.17),c2)]); fur(e,12000,.06,(0,.1,.6),w=.0045); g_=G([e],(s*.6,0,.85)); twitch(g_,s*12,.35+.07*(s<0))
     tl=blob([Pt([(.55,.12,-1.0),(1.0,.12,-1.22),(1.28,.05,-1.02),(1.24,0,-.66),(1.33,0,-.42)],(.09,.11,.12,.12,.07),c2)],res=.03,paint=[E((1.33,0,-.42),(.2,.3,.17),c)]); fur(tl,20000,.09,(.1,-.2,.6),w=.0055); g=G([tl],(.6,.1,-1.05)); A(lambda t:g.rotation_euler.__setitem__(1,.16*sin(t)-.02))
     P_=[]
-    for s in(-1,1): q=blob([E((s*.34,-.12,-1.02),(.17,.14,.13),c)]+[E((s*.34+x,-.22,-.96),(.05,.06,.06),c) for x in(-.09,0,.09)],k=.06,res=.02); fur(q,7000,.04,(0,-.2,.2)); P_.append(q)
-    bl=G([ball((0,-.16,-1.13),.1,mat('gold','#ffc02a')),torus((0,-.16,-1.12),.1,.014,mat('gold','#c87a0a'),(0,0,0)),ball((0,-.25,-1.17),.022,'#2a1408'),box((0,-.24,-1.2),(.007,.02,.03),'#2a1408',bev=0)],(0,-.1,-1.03)); sway(bl,16,2)
+    for s in(-1,1): q=blob([E((s*.34,-.12,-1.02),(.17,.14,.13),c)]+[E((s*.34+x,-.22,-.96),(.05,.06,.06),c) for x in(-.09,0,.09)],k=.06,res=.02); fur(q,7000,.035,(0,-.2,.2)); P_.append(q); [ball((s*.34+x,-.285,z),(rx,.03,rz),mat('gloss','#ff7aa8',r=.3)) for x,z,rx,rz in((0,-1.045,.06,.045),(-.09,-.955,.024,.03),(0,-.94,.026,.032),(.09,-.955,.024,.03))]
+    bl=G([ball((0,-.16,-1.13),.1,mat('gold','#ffc02a')),torus((0,-.16,-1.12),.1,.014,mat('gold','#c87a0a'),(0,0,0)),ball((0,-.25,-1.17),.022,'#2a1408'),box((0,-.24,-1.2),(.007,.02,.03),'#2a1408',bev=0)],(0,-.1,-1.03)); sway(bl,16,2); flaum(.3)
 @item('frame','x-flowers',light=dict(rim='#fff0c8',rim2='#ffc0e8',key=1.3),glow=.15,n=40)
 def _():
     rg=np.random.default_rng(6); vi=[tube([P2(tau*i/60,1.08+.035*math.sin(tau*(i/60*9+k*.5)),.03*math.cos(tau*(i/60*9+k*.5))) for i in range(60)],.018,mat('matte',['#4a7a2a','#6a9a3a'][k]),cyc=True) for k in(0,1)]
