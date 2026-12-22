@@ -97,7 +97,7 @@ const SHOP_AVATARS = [
   { id: "k-capybara", cat: "neu", name: "Capybara", price: 600, rar: "e" },
   { id: "k-shark", cat: "neu", name: "Hai", price: 700, rar: "e" },
   { id: "k-tiger", cat: "neu", name: "Tiger", price: 850, rar: "e" },
-  { id: "k-skull", cat: "neu", name: "Flammenschädel", price: 1200, rar: "l" },
+  { id: "k-skull", cat: "neu", name: "Chrom-Punk", price: 1200, rar: "l" },
   { id: "k-oni", cat: "neu", name: "Oni-Maske", price: 1400, rar: "l" },
   { id: "k-pharao", cat: "neu", name: "Pharao", price: 1500, rar: "l" },
   { id: "slime", cat: "pixel", name: "Schleimi", price: 60, rar: "c", set: "slime" },

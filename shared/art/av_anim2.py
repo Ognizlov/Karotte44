@@ -41,15 +41,16 @@ def _():
     wd=mat('matte','#6b4326',bump=.8); am=[]
     for s in(-1,1): a=G([tube([(s*.42,-.05,-.15),(s*.72,-.12,.06),(s*.95,-.15,.32)],[.032,.026,.018],wd),tube([(s*.8,-.13,.14),(s*1.0,-.14,.12)],[.018,.01],wd),tube([(s*.86,-.14,.2),(s*.84,-.15,.38)],[.018,.01],wd)],(s*.42,0,-.15)); sway(a,14 if s>0 else 5,3 if s>0 else 1); am.append(a)
     h=G([hd,*e,*ms,ct,s1,s2,ht],(0,0,.05)); sway(h,6); G([bd,*bt,*am])
-@item('avatar','m-chick',bg=('#ffe88a','#f08a1a','rays','#ffffff'),light=dict(rim='#fff8c8',rim2='#ffb07a',key=1.15),n=40)
+@item('avatar','m-chick',bg=('#ffe88a','#f08a1a','rays','#ffffff'),light=dict(rim='#fff8c8',rim2='#ffb07a',key=1.45),n=40)
 def _():
-    y='#ffd42a'; ex=[(-.17,-.36,.18),(.17,-.36,.18)]; h=blob([E((0,0,.12),(.42,.38,.4),y),E((0,.02,-.3),(.46,.42,.4),y)],k=.2); fur(h,40000,.09,(0,.3,-.2),lenf=clear([*ex,(0,-.42,.06,.07)],.09)); tf=[tube(spl([(0,0,.48),(.03*i,-.02,.62),(.1*i,-.05,.7+.02*(1-abs(i)))],8),[.03,.028,.026,.024,.02,.016,.01,.004],mat('cloth',y)) for i in(-1,0,1)]
+    y='#ffd42a'; hell=lambda p,c:np.tile((1.0,.62,.05),(len(c),1)); ex=[(-.17,-.36,.18),(.17,-.36,.18)]; h=blob([E((0,0,.12),(.42,.38,.4),y),E((0,.02,-.3),(.46,.42,.4),y)],k=.2); fur(h,40000,.09,(0,.3,-.2),lenf=clear([*ex,(0,-.42,.06,.07)],.09),colf=hell); tf=[tube(spl([(0,0,.48),(.03*i,-.02,.62),(.1*i,-.05,.7+.02*(1-abs(i)))],8),[.03,.028,.026,.024,.02,.016,.01,.004],mat('cloth',y)) for i in(-1,0,1)]
     bk=[blob([C((0,-.36,.07),(0,-.52,.05),.075,.02,'#ff8a1a')],('gloss',{}),res=.012),blob([C((0,-.36,.02),(0,-.47,.01),.055,.02,'#e86a0a')],('gloss',{}),res=.012)]; b2=G([bk[1]],(0,-.34,.03)); A(lambda t:b2.rotation_euler.__setitem__(0,.4*max(0,sin(4*t))*(1 if .4<t<.9 else 0))); e=beads(.17,-.37,.18,.075); W=[]
-    for s in(-1,1): q=blob([E((s*.5,-.02,-.2),(.09,.2,.24),y,rot=(0,s*-20,0))]); fur(q,9000,.08,(0,.2,-.8)); g_=G([q],(s*.42,0,-.05)); A(lambda t,g_=g_,s=s:g_.rotation_euler.__setitem__(1,-s*(.9*abs(sin(3*t))*smooth(.3,.42,t)*(1-smooth(.8,.92,t))))); W.append(g_)
+    for s in(-1,1): q=blob([E((s*.5,-.02,-.2),(.09,.2,.24),y,rot=(0,s*-20,0))]); fur(q,9000,.08,(0,.2,-.8),colf=hell); g_=G([q],(s*.42,0,-.05)); A(lambda t,g_=g_,s=s:g_.rotation_euler.__setitem__(1,-s*(.9*abs(sin(3*t))*smooth(.3,.42,t)*(1-smooth(.8,.92,t))))); W.append(g_)
     ck=G([h,*tf,bk[0],b2,*e,*W],(0,0,-.6)); zz=lambda P:.09*np.abs(((np.arctan2(P[...,1],P[...,0])*7/tau)%1)*2-1)
     sm_=('gloss',dict(r=.35,sss=.4)); sh=lambda up:blob([S(lambda P:np.maximum(np.abs(E((0,0,-.28),(.6,.57,.72)).f(P))-.018,(-(P[...,2]+.22-zz(P))) if up else (P[...,2]+.26-zz(P))),'#fffaf0',(-.66,-.63,-1.05),(.66,.63,.5))],sm_,res=.026,paint=[E((x,yy,z),(.07,.1,.06),'#e8c89a') for x,yy,z in((-.4,-.4,-.5),(.3,-.45,-.7),(.1,-.5,-.45),(.45,-.3,-.2),(-.25,-.45,.1),(.2,-.4,.2),(-.5,-.2,-.75))],edge=.03)
+    flaum()
     bo=sh(False); bo.location=(0,0,-.1); tp=G([sh(True)],(0,0,.2)); 
-    def an(t): k=smooth(.22,.36,t)*(1-smooth(.86,.98,t)); w=.05*math.sin(tau*12*t)*pulse(t,.16,.1); ck.location=(0,0,-.72+.3*k); ck.rotation_euler=(0,.07*sin(3*t)*k,0); tp.location=(.0+.02*k+w*.4,0,.12+.62*k); tp.rotation_euler=(0,.28*k+w,0); bo.rotation_euler=(0,w,0)
+    def an(t): k=smooth(.22,.36,t)*(1-smooth(.86,.98,t)); w=.05*math.sin(tau*12*t)*pulse(t,.16,.1); ck.location=(0,0,-.72+.3*k); ck.rotation_euler=(0,.07*sin(3*t)*k,0); tp.location=(.0+.02*k+w*.4,0,.12+.80*k); tp.rotation_euler=(0,.28*k+w,0); bo.rotation_euler=(0,w,0)
     A(an); gb=G([bo]); gb.location=(0,0,-.08)
 @item('avatar','m-whale',bg=('#4ad0ff','#0a3a9a','rad+bokeh','#ffffff'),light=dict(rim='#ffffff',rim2='#8af0ff',key=1.15),post=lambda o,X,Y,t:sea(o,X,Y,t))
 def _():

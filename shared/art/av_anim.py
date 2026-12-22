@@ -114,7 +114,7 @@ def sdpoly(x,y,p):
     return s*np.sqrt(d)
 @item('avatar','m-bee',bg=('#ffe05a','#e88a0a','rad+half','#ffffff'),light=dict(rim='#fff4b0',rim2='#ffb04a',key=1.2))
 def _():
-    y='#ffc21a';k_='#231a1c'; b=blob([E((.12,.1,-.12),(.52,.44,.42),y),E((-.28,-.22,.12),(.36,.34,.34),y)],k=.08,paint=[S(lambda P,x=x:np.abs((P[...,0]-x)+(P[...,1])*.15)-.07,k_,(0,)*3,(1,)*3) for x in(.12,.38,.62)],edge=.02); fur(b,42000,.085,(.5,.3,-.2),lenf=clear([(-.45,-.5,.14),(-.13,-.53,.14)],.13,lambda p:np.where(p[:,0]<-.02,.6,1)))
+    y='#ffc21a';k_='#231a1c'; b=blob([E((.12,.1,-.12),(.52,.44,.42),y),E((-.28,-.22,.12),(.36,.34,.34),y)],k=.08,paint=[S(lambda P,x=x:np.abs((P[...,0]-x)+(P[...,1])*.15)-.07,k_,(0,)*3,(1,)*3) for x in(.12,.38,.62)],edge=.02); fur(b,42000,.085,(.5,.3,-.2),lenf=clear([(-.45,-.5,.14),(-.13,-.53,.14)],.13,lambda p:np.where(p[:,0]<-.02,.6,1))); flaum(.24)
     ey=[eye(x,yy,.15,.12,iris='#3a2412',look=(l,0),ps=.75,ir=.8,lid=.2,lidc='#e8a80a') for x,yy,l in((-.45,-.46,-8),(-.13,-.5,4))]; A(lambda t:[e.set(.2+.8*pulse(t,.35,.06)) for e in ey]); m=smile(.09,-.56,-.04,.05,.013,x=-.29); an=[]
     for s in(-1,1): q=G([tube(spl([(-.28+s*.1,-.3,.4),(-.3+s*.16,-.38,.62),(-.32+s*.26,-.46,.72)],8),.016,mat('gloss',k_)),ball((-.32+s*.27,-.47,.73),.045,mat('gloss',k_))],(-.28+s*.1,-.3,.4)); sway(q,7,3,s*.2); an.append(q)
     wg=[]

@@ -240,6 +240,9 @@ def voxel(prims, n=.1, k=.05, sub=(), paint=(), base='#ffffff', edge=.002, gap=.
     return o
 
 # ---------- Fell ----------
+def flaum(k=.33):   # Fell leuchtet leicht von innen (kräftiges Gelb ohne Olivstich)
+    for m in bpy.data.materials:
+        if m.name.startswith('fur'): nt = m.node_tree; at = next(n for n in nt.nodes if n.type == 'ATTRIBUTE'); pb = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); nt.links.new(at.outputs['Color'], pb.inputs['Emission Color']); pb.inputs['Emission Strength'].default_value = k
 def fur(o, n=26000, L=.12, comb=(0, 0, -.6), lenf=None, w=.0042, jit=.35, curl=.0, cvar=.13, seed=1, tip=None, rough=.35, colf=None, combf=None):
     v, f, cols = BL[o.name]; rg = np.random.default_rng(seed); a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]; nr = np.cross(b - a, c - a); ar = np.linalg.norm(nr, axis=1)
     t = rg.choice(len(f), n, p=ar / ar.sum()); r1 = np.sqrt(rg.random(n)); r2 = rg.random(n); wa, wb, wc = 1 - r1, r1 * (1 - r2), r1 * r2

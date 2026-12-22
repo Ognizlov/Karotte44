@@ -56,7 +56,7 @@ def _():
 # ---------- Level-Belohnungen ----------
 @item('avatar','lv-chick',bg=('#3ad8ff','#1a2ad8','rays+bokeh','#ffffff'),light=dict(rim='#ffffff',rim2='#ff9ae0',key=1.15),post=lambda o,X,Y,t:conf(o,X,Y,t))
 def _():
-    y='#ffd42a'; h=blob([E((0,0,.0),(.52,.46,.48),y),E((0,.05,-.6),(.6,.5,.55),y)],k=.2); fur(h,48000,.1,(0,.3,-.3),lenf=clear([(0,-.52,-.08,.1),(-.2,-.48,.12,.1),(.2,-.48,.12,.1)],.1)); go=mat('gloss','#ffb52e',r=.12,met=.8)
+    y='#ffd42a'; h=blob([E((0,0,.0),(.52,.46,.48),y),E((0,.05,-.6),(.6,.5,.55),y)],k=.2); fur(h,48000,.1,(0,.3,-.3),colf=lambda p,c:np.tile((1.0,.62,.05),(len(c),1)),lenf=clear([(0,-.52,-.08,.1),(-.2,-.48,.12,.1),(.2,-.48,.12,.1)],.1)); go=mat('gloss','#ffb52e',r=.12,met=.8); flaum()
     gl=[]
     for s in(-1,1): q=plate(star2(5,.225,.12),.03,mat('gloss','#ff3d9a',r=.1),(s*.215,-.52,.12),(90,s*6,s*10)); q2=plate(star2(5,.17,.09),.035,mat('gloss','#1c0a2a',r=.03),(s*.215,-.535,.12),(90,s*6,s*10)); gl+=[q,q2]
     bk=[tube([(0,-.48,-.06),(0,-.62,-.07),(0,-.72,-.11)],[.1,.075,.008],mat('gloss','#ff8a1a')),blob([S(lambda P:np.maximum(E((0,-.5,-.16),(.085,.13,.06)).f(P),P[...,2]+.12),'#e8640a',(-.1,-.65,-.23),(.1,-.35,-.1))],('gloss',{}),res=.012)]; ht=G([lathe([(.25,0),(.0,.62)],mat('gloss','#ff3d9a',r=.25)),*[torus((0,0,.1+.15*i),.215-.06*i,.025,mat('gloss',['#ffe04a','#2ae8ff','#7aff5a'][i]),(8*(-1)**i,0,0)) for i in range(3)],torus((0,0,0),.25,.05,mat('cloth','#ffffff',bump=1,bscale=30),(0,0,0))]); pm=ball((0,0,.63),.085,mat('cloth','#fff')); pm.parent=ht; ht.location=(.05,-.03,.42); ht.rotation_euler=(-.06,.14,0)
