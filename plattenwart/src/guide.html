@@ -10,7 +10,7 @@
         <li>Warten, bis die Analyse fertig ist. Den Stand siehst du oben in der Leiste. Fertige Tracks kannst du schon benutzen.</li>
         <li>Tracks anhören, sortieren und bei Bedarf Werte korrigieren.</li>
         <li>Rechts ein Set zusammenstellen oder vorschlagen lassen.</li>
-        <li>Über <b>Exportieren</b> nach rekordbox übernehmen.</li>
+        <li>Über <b>Exportieren</b> sortierte Ordner anlegen oder alles nach rekordbox übernehmen.</li>
       </ol>
       <p>Am Anfang sind sechs künstliche Beispieltracks geladen, damit du alles ausprobieren kannst. Sie verschwinden, sobald du eigene Musik hinzufügst.</p></section>
 
@@ -82,21 +82,42 @@
         <dt>Leeren</dt><dd>Entfernt alle Tracks aus dem Set, nicht aus der Sammlung.</dd>
       </dl></section>
 
-    <section id="g-export"><h3>Exportieren</h3>
+    <section id="g-ordner"><h3>Musik in Ordner sortieren</h3>
+      <p>Oben auf <b>Exportieren</b> klicken. Im ersten Abschnitt kopiert Plattenwart deine Musik in einen Ordner deiner Wahl, sauber sortiert und einheitlich benannt.</p>
+      <ol>
+        <li>Unter <b>Tracks</b> wählen: ganze Sammlung, aktuelle Ansicht (nur was gerade in der Tabelle steht) oder dein Set.</li>
+        <li>Unter <b>Unterordner</b> wählen, wonach sortiert wird: Energie, Stimmung, beides, Tonart oder gar nicht.</li>
+        <li>Das <b>Beispiel</b> zeigt, wie die erste Datei heißen wird und wie viel Platz du insgesamt brauchst.</li>
+        <li>Auf <b>Zielordner wählen und kopieren</b> klicken und am besten einen neuen, leeren Ordner anlegen. Den Schreibzugriff im Browser erlauben.</li>
+      </ol>
+      <dl>
+        <dt>Dateinamen</dt><dd>Aus „01_track_final.mp3“ wird „Titel - Interpret.mp3“. Verwendet werden Titel und Künstler, die in Plattenwart stehen. Du kannst sie vorher im Deck korrigieren. Fehlt der Künstler, bleibt nur der Titel. Zeichen, die Windows nicht erlaubt, werden ersetzt. Bei gleichen Namen kommt (2) dahinter.</dd>
+        <dt>Set</dt><dd>Landet in einem Ordner mit dem Namen des Sets. Die Dateien sind in der richtigen Reihenfolge nummeriert.</dd>
+        <dt>Originale</dt><dd>Es wird nur kopiert. Deine alten Dateien bleiben unverändert liegen, und im Zielordner wird nichts gelöscht oder überschrieben, außer einer früheren plattenwart-rekordbox.xml.</dd>
+        <dt>Abbrechen</dt><dd>Beim nächsten Mal werden schon kopierte Dateien übersprungen. Hat sich inzwischen die Energie eines Tracks geändert, liegt er danach in beiden Ordnern. Nimm dann besser einen neuen Zielordner.</dd>
+        <dt>Pfad des Zielordners</dt><dd>Nur nötig, wenn du die kopierte Musik in rekordbox nutzen willst. Dann liegt zusätzlich die Datei plattenwart-rekordbox.xml im Zielordner, die auf die neuen Dateien zeigt.</dd>
+      </dl>
+      <p>Das Kopieren geht nur in Chrome oder Edge am Computer.</p></section>
+
+    <section id="g-export"><h3>Listen speichern</h3>
+      <p>Der zweite Abschnitt unter <b>Exportieren</b> speichert nur Listen. Die Musik bleibt, wo sie ist.</p>
       <dl>
         <dt>Ordnerpfad</dt><dd>rekordbox muss wissen, wo deine Musik liegt, und der Browser darf das nicht auslesen. Öffne den Ordner im Explorer, klicke in die Adresszeile, kopiere den Pfad und füge ihn ein, zum Beispiel C:\Users\Name\Music\DJ.</dd>
-        <dt>Tonart</dt><dd>Als Camelot-Code (8A) oder als Note (Am).</dd>
-        <dt>Cues verschieben</dt><dd>Verschiebt alle Cues um Millisekunden, falls sie in rekordbox hörbar danebenliegen. Normalerweise bleibt hier 0.</dd>
-        <dt>Memory Cues</dt><dd>Legt die Cues zusätzlich als Memory Cues an, die zweite Art von Markierung in rekordbox.</dd>
         <dt>rekordbox-XML</dt><dd>Die ganze Sammlung mit Werten, Cues und Beatgrid, dazu dein Set, je eine Playlist für jede Energiestufe und Playlists nach Stimmung. Energie und Stimmung stehen im Kommentarfeld.</dd>
         <dt>Set als M3U8</dt><dd>Nur das Set als Playlist, zum Beispiel für VLC oder andere DJ-Programme.</dd>
         <dt>Liste als CSV</dt><dd>Eine Tabelle für Excel.</dd>
+      </dl>
+      <p>Unter <b>Einstellungen für rekordbox</b> findest du:</p>
+      <dl>
+        <dt>Tonart</dt><dd>Als Camelot-Code (8A) oder als Note (Am).</dd>
+        <dt>Cues verschieben</dt><dd>Verschiebt alle Cues um Millisekunden, falls sie in rekordbox hörbar danebenliegen. Normalerweise bleibt hier 0.</dd>
+        <dt>Memory Cues</dt><dd>Legt die Cues zusätzlich als Memory Cues an, die zweite Art von Markierung in rekordbox.</dd>
       </dl></section>
 
     <section id="g-rb"><h3>In rekordbox importieren</h3>
       <ol>
         <li>Sammlung in rekordbox über das Datei-Menü sichern (Backup Library).</li>
-        <li>In Plattenwart <b>Exportieren</b> und dann <b>rekordbox-XML</b> wählen.</li>
+        <li>In Plattenwart unter <b>Exportieren</b> die <b>rekordbox-XML</b> speichern. Hast du die Musik in Ordner sortiert, nimm stattdessen die Datei aus dem Zielordner.</li>
         <li>In rekordbox Einstellungen, Erweitert, Datenbank öffnen und unter „rekordbox xml“ die Datei auswählen.</li>
         <li>Unter Einstellungen, Ansicht, Layout „rekordbox xml“ einschalten.</li>
         <li>Links im Baum „rekordbox xml“ öffnen, einen Track markieren, Rechtsklick, in die Sammlung importieren (Import To Collection).</li>
@@ -124,6 +145,7 @@
         <dt>Track spielt nicht</dt><dd>Den Ordner erneut hinzufügen.</dd>
         <dt>Analyse dauert lange</dt><dd>Große Sammlungen brauchen Zeit. Lass den Tab offen und im Vordergrund. Wenn du abbrichst, geht es beim nächsten Mal dort weiter, sobald du denselben Ordner wieder hinzufügst.</dd>
         <dt>Tempo ist halb oder doppelt</dt><dd>Im Deck ÷2 oder ×2 klicken.</dd>
+        <dt>Kopieren geht nicht</dt><dd>Chrome oder Edge am Computer benutzen, den Musikordner erneut hinzufügen und einen normalen Ordner als Ziel wählen. Systemordner lehnt der Browser ab.</dd>
         <dt>rekordbox findet Dateien nicht</dt><dd>Der Ordnerpfad beim Export stimmt nicht. Er muss mit genau dem Ordner enden, den du hinzugefügt hast.</dd>
         <dt>Tabelle ist leer</dt><dd>Links <b>Alle Tracks</b> wählen, Suche und BPM leeren und <b>Passend zum Deck</b> ausschalten.</dd>
         <dt>Welcher Browser?</dt><dd>Am besten Chrome oder Edge am Computer.</dd>

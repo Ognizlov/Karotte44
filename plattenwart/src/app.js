@@ -279,10 +279,10 @@
   const ready = () => tracks.filter(t => t.r && !t.demo), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
   const full = t => { const b = ((prefs.roots || {})[t.root] || '').trim().replace(/^"|"$/g, '').replace(/[\\/]+$/, ''); return (b ? b.replace(/\\/g, '/') + '/' : '') + t.rel; };
   const loc = p => 'file://localhost/' + p.replace(/^\/+/, '').split('/').map((s, i) => (i === 0 && /^[A-Za-z]:$/.test(s) ? s : encodeURIComponent(s))).join('/');
-  function xml() {
-    const L = ready(), id = new Map(L.map((t, i) => [t.id, i + 1])), off = (num($('oOff').value) || 0) / 1000, cam = $('oKey').value === 'cam', KIND = { mp3: 'MP3 File', wav: 'WAV File', flac: 'FLAC File', m4a: 'M4A File', aac: 'M4A File', mp4: 'M4A File', aif: 'AIFF File', aiff: 'AIFF File' }, at = o => Object.entries(o).map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
+  function xml(L = ready(), P = full) {
+    const id = new Map(L.map((t, i) => [t.id, i + 1])), off = (num($('oOff').value) || 0) / 1000, cam = $('oKey').value === 'cam', KIND = { mp3: 'MP3 File', wav: 'WAV File', flac: 'FLAC File', m4a: 'M4A File', aac: 'M4A File', mp4: 'M4A File', aif: 'AIFF File', aiff: 'AIFF File' }, at = o => Object.entries(o).map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
     const body = L.map(t => {
-      const r = t.r, k = cam ? r.camelot : nameOf[r.camelot], sh = v => Math.max(0, v + off).toFixed(3); let s = `    <TRACK${at({ TrackID: id.get(t.id), Name: t.title, Artist: t.artist, Album: t.album || '', Genre: t.genre || '', Kind: KIND[t.name.split('.').pop().toLowerCase()] || 'Unknown Format', Size: t.size, TotalTime: Math.round(r.dur), AverageBpm: r.bpm.toFixed(2), Comments: `Energie ${r.energy} - ${r.mood} - ${r.camelot}`, Tonality: k, Location: loc(full(t)) })}>\n`;
+      const r = t.r, k = cam ? r.camelot : nameOf[r.camelot], sh = v => Math.max(0, v + off).toFixed(3); let s = `    <TRACK${at({ TrackID: id.get(t.id), Name: t.title, Artist: t.artist, Album: t.album || '', Genre: t.genre || '', Kind: KIND[t.name.split('.').pop().toLowerCase()] || 'Unknown Format', Size: t.size, TotalTime: Math.round(r.dur), AverageBpm: r.bpm.toFixed(2), Comments: `Energie ${r.energy} - ${r.mood} - ${r.camelot}`, Tonality: k, Location: loc(P(t)) })}>\n`;
       if (r.steady) s += `      <TEMPO${at({ Inizio: sh(r.grid), Bpm: r.bpm.toFixed(2), Metro: '4/4', Battito: 1 })}/>\n`; const mk = (q, n) => `      <POSITION_MARK${at({ Name: q.name, Type: 0, Start: sh(q.t), Num: n, ...(n < 0 ? {} : { Red: CUE[q.kind][1][0], Green: CUE[q.kind][1][1], Blue: CUE[q.kind][1][2] }) })}/>\n`;
       r.cues.forEach((q, i) => { s += mk(q, i); }); if ($('oMem').checked) r.cues.forEach(q => { s += mk(q, -1); }); return s + '    </TRACK>\n';
     }).join('');
@@ -305,9 +305,63 @@
   $('xCsv').onclick = () => { if (any()) save('plattenwart.csv', csv(), 'text/csv'); };
   $('openExport').onclick = () => {
     const R = $('roots'); R.textContent = ''; $('expMsg').textContent = ''; [...new Set(ready().map(t => t.root))].forEach((r, i) => { const l = el('label', '', r ? `Wo liegt der Ordner „${r}“ auf deinem Computer?` : 'In welchem Ordner liegen die Einzeldateien?'), n = el('input'); n.id = 'root' + i; n.placeholder = r ? `C:\\Users\\Name\\Music\\${r}` : 'C:\\Users\\Name\\Music'; n.value = (prefs.roots || {})[r] || ''; n.autocomplete = 'off'; n.oninput = () => { (prefs.roots = prefs.roots || {})[r] = n.value; savePrefs(); }; l.append(n); if (!i) l.append(el('small', '', 'Der Browser darf den Pfad nicht selbst auslesen. Du findest ihn im Explorer in der Adresszeile.')); R.append(l); });
-    if (!ready().length) R.append(el('p', 'hint', 'Lade zuerst deine eigene Musik. Beispieltracks lassen sich nicht exportieren.')); $('exp').showModal();
+    paintCopy(); $('exp').showModal();
   };
   for (const i of ['oKey', 'oOff']) $(i).onchange = () => { prefs[i] = $(i).value; savePrefs(); }; for (const i of ['oMem']) $(i).onchange = () => { prefs[i] = $(i).checked; savePrefs(); };
+
+  // ---------- Kopieren in sortierte Ordner ----------
+  // Es wird nur neu geschrieben: Originale und fremde Dateien im Ziel werden nie geändert oder gelöscht.
+  const clean = (s, n = 120) => { s = [...String(s).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, '').replace(/"/g, "'").replace(/\s*:\s+/g, ' - ').replace(/[\\/:|]/g, '-').replace(/[<>?*]/g, '')].slice(0, n).join('').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, ''); return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s) ? '_' + s : s; };
+  const setTracks = () => set.map(i => byId.get(i)).filter(t => t && t.r && !t.demo), copyList = () => ({ all: ready, view: () => filtered().filter(t => t.r && !t.demo), set: () => [...new Set(setTracks())] })[$('cWhat').value]();
+  function plan(L) {
+    const how = $('cHow').value, isSet = $('cWhat').value === 'set', used = new Set(), w = String(L.length).length, E = t => 'Energie ' + String(t.r.energy).padStart(2, '0');
+    return L.map((t, i) => {
+      const dir = isSet ? [clean($('setName').value) || 'Set'] : how === 'e' ? [E(t)] : how === 'm' ? [t.r.mood] : how === 'em' ? [E(t), t.r.mood] : how === 'k' ? [t.r.camelot.padStart(3, '0')] : [];
+      const ext = (/\.[^.]+$/.exec(t.name) || [''])[0].toLowerCase(), artist = clean(t.artist, 80), base = (isSet ? String(i + 1).padStart(Math.max(2, w), '0') + ' ' : '') + (clean(t.title) || clean(t.name.replace(/\.[^.]+$/, '')) || 'Track') + (artist ? ' - ' + artist : '');
+      let name = base + ext; for (let n = 2; used.has((dir.join('/') + '/' + name).toLowerCase()); n++) name = `${base} (${n})${ext}`; used.add((dir.join('/') + '/' + name).toLowerCase()); return { t, dir, base, ext, name };
+    });
+  }
+  const gb = b => (b >= 1e9 ? (b / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB' : Math.max(1, Math.round(b / 1e6)).toLocaleString('de-DE') + ' MB'), canCopy = 'showDirectoryPicker' in window && window === window.top;
+  let copying = null;
+  const sayC = (s, c) => { $('cMsg').textContent = s; $('cMsg').className = c || ''; };
+  function paintCopy() {
+    const W = $('cWhat'), was = W.value || 'all'; W.textContent = ''; for (const [v, n, c] of [['all', 'Ganze Sammlung', ready().length], ['view', 'Aktuelle Ansicht', filtered().filter(t => t.r && !t.demo).length], ['set', 'Set „' + $('setName').value + '“, nummeriert', new Set(setTracks()).size]]) { const o = el('option', '', `${n} (${c})`); o.value = v; W.append(o); } W.value = was; exampleC();
+    if (copying) return; const none = !ready().length, off = ready().filter(t => !t.file).length; $('cGo').disabled = none || !canCopy;
+    sayC(!canCopy ? 'Das geht nur in Chrome oder Edge am Computer, auf plattenwart.est-pt-2.workers.dev oder mit der heruntergeladenen Datei.' : none ? 'Lade zuerst deine eigene Musik. Beispieltracks lassen sich nicht exportieren.' : off ? `Bei ${off === ready().length ? 'allen' : off} Tracks fehlt der Zugriff auf die Datei. Füge deinen Musikordner erneut hinzu, neu analysiert wird nichts.` : '');
+  }
+  function exampleC() { const L = copyList(), P = plan(L), p = P[0]; $('cHow').disabled = $('cWhat').value === 'set'; $('cEx').textContent = p ? `${[...p.dir, p.name].join(' / ')} (insgesamt ${gb(L.reduce((a, t) => a + t.size, 0))})` : 'Keine Tracks'; }
+  $('cWhat').onchange = exampleC; $('cHow').onchange = () => { prefs.cHow = $('cHow').value; savePrefs(); exampleC(); }; $('cPath').onchange = () => { prefs.cPath = $('cPath').value; savePrefs(); };
+  $('cStop').onclick = () => { if (copying) copying.stop = true; }; addEventListener('beforeunload', e => { if (copying) e.preventDefault(); });
+  async function find(dir, name) { try { return await dir.getFileHandle(name); } catch (e) { if (e.name === 'NotFoundError') return null; throw e; } }
+  async function copyOne(root, p, job) {
+    let d = root; for (const n of p.dir) d = await d.getDirectoryHandle(n, { create: true });
+    const key = n => (p.dir.join('/') + '/' + n).toLowerCase(); let name = p.name;
+    for (let n = 1; ; n++) {
+      if (n > 1) { name = `${p.base} (${n})${p.ext}`; if (job.names.has(key(name)) || job.taken.has(key(name))) continue; } // für einen anderen Track vorgesehen
+      const old = await find(d, name), size = old ? (await old.getFile()).size : 0;
+      if (size && size === p.t.file.size) { p.name = name; job.taken.add(key(name)); job.same++; return; } // schon kopiert
+      if (!size) break; // frei oder leerer Rest eines Abbruchs
+    }
+    job.taken.add(key(name)); const h = await d.getFileHandle(name, { create: true }), w = await h.createWritable();
+    try { await p.t.file.stream().pipeTo(w); } catch (e) { try { await w.abort(); } catch { /* schon beendet */ } try { if (!(await h.getFile()).size) await d.removeEntry(name); } catch { /* bleibt leer liegen */ } throw e; }
+    p.name = name; job.new++;
+  }
+  $('cGo').onclick = async () => {
+    if (copying) return; const all = copyList(), P = plan(all).filter(p => p.t.file), base = $('cPath').value.trim().replace(/^"|"$/g, '').replace(/[\\/]+$/, '');
+    if (!all.length) return sayC('In dieser Auswahl sind keine Tracks.'); if (!P.length) return sayC('Füge zuerst deinen Musikordner erneut hinzu, damit die Dateien gelesen werden können.');
+    if (base && !/^([A-Za-z]:|\/|\\\\)/.test(base)) return sayC('Der Pfad des Zielordners muss vollständig sein, zum Beispiel D:\\DJ Musik. Oder lass das Feld leer.');
+    let root; try { root = await window.showDirectoryPicker({ id: 'ziel', mode: 'readwrite' }); } catch (e) { return sayC(e.name === 'AbortError' ? '' : 'Dieser Ordner lässt sich nicht verwenden. Bitte wähle einen anderen.'); }
+    const tail = v => v.split(/[\\/]/).filter(Boolean).pop() || '', same = v => tail(v).toLowerCase().replace(':', ''); if (base && same(root.name) && same(base) !== same(root.name)) return sayC(`Du hast den Ordner „${root.name}“ gewählt, der eingetragene Pfad endet aber anders. Bitte gleiche beides an.`);
+    const job = copying = { stop: false, new: 0, same: 0, taken: new Set(), names: new Set(P.map(p => (p.dir.join('/') + '/' + p.name).toLowerCase())) }, bad = [], ok = [], t0 = Date.now(), size = P.reduce((a, p) => a + p.t.size, 0); let sum = 0, full2 = false, xmlOk = false;
+    $('cGo').disabled = true; $('cStop').hidden = false; $('cBar').hidden = false; $('cBar').firstElementChild.style.width = 0;
+    for (let i = 0; i < P.length && !job.stop && !full2; i++) {
+      const p = P[i], el2 = (Date.now() - t0) / 1000, left = sum && el2 > 5 ? el2 / sum * (size - sum) : 0; sayC(`${i + 1} von ${P.length} wird kopiert${left ? `, noch etwa ${left > 90 ? Math.round(left / 60) + ' Minuten' : Math.max(5, Math.round(left / 5) * 5) + ' Sekunden'}` : ''}`, 'run');
+      try { await copyOne(root, p, job); ok.push(p); } catch (e) { if (e.name === 'QuotaExceededError') full2 = true; else if (e.name === 'NotAllowedError') { bad.push(p); job.stop = true; } else bad.push(p); } sum += p.t.size; $('cBar').firstElementChild.style.width = sum / size * 100 + '%';
+    }
+    if (base && ok.length && !job.stop && !full2) try { const m = new Map(ok.map(p => [p.t, [base.replace(/\\/g, '/'), ...p.dir, p.name].join('/')])), h = await root.getFileHandle('plattenwart-rekordbox.xml', { create: true }), w = await h.createWritable(); await w.write(xml([...m.keys()], t => m.get(t))); await w.close(); xmlOk = true; } catch { /* unten gemeldet */ }
+    copying = null; $('cGo').disabled = false; $('cStop').hidden = true; $('cBar').hidden = true; const miss = all.length - P.length, n = (x, s = 'Tracks') => `${x.toLocaleString('de-DE')} ${x === 1 ? 'Track' : s}`;
+    sayC([full2 ? 'Der Speicherplatz im Zielordner ist voll.' : job.stop ? 'Abgebrochen. Beim nächsten Mal geht es dort weiter.' : '', `${n(job.new)} nach „${root.name || 'Zielordner'}“ kopiert.`, job.same ? `${n(job.same)} waren schon da.` : '', bad.length ? `${n(bad.length)} nicht kopiert: ${bad.slice(0, 3).map(p => p.t.title).join(', ')}${bad.length > 3 ? ' und weitere' : ''}.` : '', miss ? `Bei ${n(miss)} fehlt der Dateizugriff, bitte den Ordner erneut hinzufügen.` : '', base && !full2 && !job.stop ? (xmlOk ? 'Die Datei plattenwart-rekordbox.xml liegt mit im Ordner.' : 'Die rekordbox-Datei konnte nicht gespeichert werden.') : ''].filter(Boolean).join(' '), full2 || job.stop || bad.length || miss || (base && !xmlOk) ? '' : 'good');
+  };
 
   // ---------- Anleitung ----------
   { let pin = -1, now = -1; const T = $('gText'), S = [...T.children], B = S.map((s, i) => { const b = el('button', '', s.firstElementChild.textContent); b.onclick = () => { pin = i; track(); T.scrollTo({ top: s.offsetTop, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }; $('gNav').append(b); return b; });
@@ -319,7 +373,7 @@
   const opt = (id, l) => { for (const [v, t] of l) { const o = el('option', '', t); o.value = v; $(id).append(o); } };
   opt('eKey', KEYS.map(k => [k, `${k} (${nameOf[k]})`])); opt('eMood', MOODS.map(m => [m, m]));
   if (prefs.sort2 && COLS.some(c => c[0] && c[0] === prefs.sort2.col)) sort = prefs.sort2;
-  for (const i of ['oKey', 'oOff']) if (prefs[i] != null && prefs[i] !== '') $(i).value = prefs[i]; for (const i of ['oMem']) $(i).checked = !!prefs[i];
+  for (const i of ['oKey', 'oOff', 'cHow', 'cPath']) if (prefs[i] != null && prefs[i] !== '') $(i).value = prefs[i]; for (const i of ['oMem']) $(i).checked = !!prefs[i];
   paintHead(); paintNav(); paintDeck(); paintSet();
   dbReady.then(async () => {
     const old = await read('tracks', s => s.getAll()); if (tracks.length) return;

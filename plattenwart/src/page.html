@@ -71,14 +71,32 @@
 
 <dialog id="exp" aria-labelledby="expT">
   <form method="dialog"><h2 id="expT">Exportieren</h2><button class="x" aria-label="Schließen">×</button></form>
-  <div id="roots"></div>
+  <section>
+    <h3>Musik in Ordner sortieren</h3>
+    <p>Kopiert deine Tracks in einen Ordner deiner Wahl, benannt als „Titel - Interpret“. Deine Originale bleiben unverändert.</p>
+    <div class="opts">
+      <label for="cWhat">Tracks</label><select id="cWhat"></select>
+      <label for="cHow">Unterordner</label><select id="cHow"><option value="e">Nach Energie</option><option value="m">Nach Stimmung</option><option value="em">Nach Energie, darin nach Stimmung</option><option value="k">Nach Tonart</option><option value="">Keine</option></select>
+      <span class="l">Beispiel</span><span id="cEx"></span>
+      <label for="cPath">Pfad des Zielordners</label><input id="cPath" placeholder="Nur für rekordbox, sonst leer lassen" autocomplete="off">
+    </div>
+    <div class="acts"><button id="cGo" class="btn main">Zielordner wählen und kopieren</button><button id="cStop" class="btn" hidden>Abbrechen</button></div>
+    <div id="cBar" hidden><i></i></div>
+    <p id="cMsg" role="status"></p>
+  </section>
+  <section>
+    <h3>Nur Listen speichern</h3>
+    <p>Die Musik bleibt, wo sie ist. Gespeichert werden Werte, Cues und Playlists.</p>
+    <div id="roots"></div>
+    <div class="acts"><button id="xXml" class="btn">rekordbox-XML</button><button id="xM3u" class="btn">Set als M3U8</button><button id="xCsv" class="btn">Liste als CSV</button></div>
+    <p id="expMsg" role="status"></p>
+  </section>
+  <details><summary>Einstellungen für rekordbox</summary>
   <div class="opts">
     <label for="oKey">Tonart</label><select id="oKey"><option value="cam">Camelot (8A)</option><option value="std">Note (Am)</option></select>
     <label for="oOff">Cues verschieben (ms)</label><input id="oOff" inputmode="numeric" value="0">
     <label class="chk"><input type="checkbox" id="oMem"> Cues auch als Memory Cues speichern</label>
-  </div>
-  <p id="expMsg" role="status"></p>
-  <div class="acts"><button id="xXml" class="btn main">rekordbox-XML</button><button id="xM3u" class="btn">Set als M3U8</button><button id="xCsv" class="btn">Liste als CSV</button></div>
+  </div></details>
   <details><summary>Import in rekordbox</summary>
   <ol>
     <li>Sammlung über das Datei-Menü sichern (Backup Library).</li>

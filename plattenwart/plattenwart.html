@@ -108,13 +108,15 @@ td canvas{display:block;width:100%;height:20px}
 #setList li.empty{display:block}
 .build{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}.build label{color:var(--dim)}.build .btn{grid-column:1/-1}
 
-dialog{background:var(--panel);color:var(--ink);border:1px solid #474b4f;border-radius:4px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:16px 20px 20px;overflow-y:auto}
+dialog{background:var(--panel);color:var(--ink);border:1px solid #474b4f;border-radius:4px;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:16px 20px 20px;overflow-y:auto}
 dialog::backdrop{background:#0009}
 dialog form{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}dialog h2{margin:0;font-size:17px;font-weight:600}
 .x{width:32px;height:32px;border:0;background:none;font-size:22px;cursor:pointer;margin-right:-8px}
 #roots label{display:block;margin:10px 0}#roots input{margin:4px 0}#roots small,.hint{color:var(--dim);font-size:13px}
-.opts{display:grid;grid-template-columns:auto minmax(0,200px);justify-content:start;gap:8px 16px;align-items:center;margin:14px 0}.opts .chk{grid-column:1/-1}
-.acts{display:flex;flex-wrap:wrap;gap:8px}#expMsg{color:#f0b7ac;margin-bottom:10px}#expMsg:empty{display:none}#expMsg.good{color:var(--ok)}
+.opts{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 16px;align-items:center;margin:14px 0}.opts .chk{grid-column:1/-1}
+.acts{display:flex;flex-wrap:wrap;gap:8px}#exp section{border-top:1px solid var(--line);padding:14px 0 18px}#exp h3{margin:0 0 4px;font-size:15px;font-weight:600}#exp section>p{color:var(--dim)}
+#exp section>[role=status]{margin-top:10px;color:#f0b7ac}#exp [role=status]:empty{display:none}#exp section>[role=status].good{color:var(--ok)}#exp section>[role=status].run{color:var(--ink)}
+#cBar{height:4px;background:var(--deep);margin-top:12px}#cBar i{display:block;height:100%;width:0;background:var(--acc)}#cEx{overflow-wrap:anywhere}.opts .l,.opts>label:not(.chk){color:var(--dim)}
 details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer}details ol{padding-left:20px;margin:8px 0}details li{margin:4px 0}
 #guide{width:min(980px,calc(100vw - 24px));height:min(820px,calc(100dvh - 24px));overflow:hidden;padding-bottom:0}#guide:not([open]){display:none}#guide[open]{display:flex;flex-direction:column}
 .gbox{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr);border-top:1px solid var(--line);margin:0 -20px}
@@ -137,6 +139,7 @@ kbd{font:inherit;font-weight:400;border:1px solid #54595e;border-radius:3px;padd
   header{flex-wrap:wrap}h1{flex:1 0 100%;margin:0}header>button{flex:1 1 28%;padding:0 6px}header label.btn{order:3;flex:1 1 40%}
   .btn,input,select{height:40px}input,select{font-size:16px}.chk input{height:20px;width:20px}.f input,.f select,.f button{height:36px}.f button{min-width:36px}
   .cue{height:40px}.cue .go,.cue .del{width:34px}.cue input{height:36px}.cuerow{flex-wrap:wrap}
+  .opts{grid-template-columns:minmax(0,1fr);gap:4px}.opts select,.opts input:not([type=checkbox]){margin-bottom:8px}
   #enTools{flex-wrap:wrap}#enTools .lv{flex:1 0 100%}#enTools .scale{width:100%}.lv button{height:44px}.rate{flex:1 0 100%}#eEnergy button{height:36px;width:auto;min-width:0;flex:1}#eEnergy .auto{flex:none}
   #q{flex:1 1 100%}#grp{flex:1}.rng input{width:62px}.c-artist,.c-mood{display:none}th.c-energy{width:66px!important}.en i{display:none}.en b{color:var(--ec);width:auto}td{height:46px}td .sub{display:block}.add{width:40px;height:40px}.mv button{width:34px;height:40px}#setList li{grid-template-columns:20px minmax(0,1fr) 34px 102px}
   .scroll{overflow:hidden}th button,th span{padding:0 4px!important}th:first-child button{padding-left:14px!important}td{padding:0 4px}#setList{overflow:visible}th{position:static}#eTitle{font-size:18px}}
@@ -208,14 +211,32 @@ kbd{font:inherit;font-weight:400;border:1px solid #54595e;border-radius:3px;padd
 
 <dialog id="exp" aria-labelledby="expT">
   <form method="dialog"><h2 id="expT">Exportieren</h2><button class="x" aria-label="Schließen">×</button></form>
-  <div id="roots"></div>
+  <section>
+    <h3>Musik in Ordner sortieren</h3>
+    <p>Kopiert deine Tracks in einen Ordner deiner Wahl, benannt als „Titel - Interpret“. Deine Originale bleiben unverändert.</p>
+    <div class="opts">
+      <label for="cWhat">Tracks</label><select id="cWhat"></select>
+      <label for="cHow">Unterordner</label><select id="cHow"><option value="e">Nach Energie</option><option value="m">Nach Stimmung</option><option value="em">Nach Energie, darin nach Stimmung</option><option value="k">Nach Tonart</option><option value="">Keine</option></select>
+      <span class="l">Beispiel</span><span id="cEx"></span>
+      <label for="cPath">Pfad des Zielordners</label><input id="cPath" placeholder="Nur für rekordbox, sonst leer lassen" autocomplete="off">
+    </div>
+    <div class="acts"><button id="cGo" class="btn main">Zielordner wählen und kopieren</button><button id="cStop" class="btn" hidden>Abbrechen</button></div>
+    <div id="cBar" hidden><i></i></div>
+    <p id="cMsg" role="status"></p>
+  </section>
+  <section>
+    <h3>Nur Listen speichern</h3>
+    <p>Die Musik bleibt, wo sie ist. Gespeichert werden Werte, Cues und Playlists.</p>
+    <div id="roots"></div>
+    <div class="acts"><button id="xXml" class="btn">rekordbox-XML</button><button id="xM3u" class="btn">Set als M3U8</button><button id="xCsv" class="btn">Liste als CSV</button></div>
+    <p id="expMsg" role="status"></p>
+  </section>
+  <details><summary>Einstellungen für rekordbox</summary>
   <div class="opts">
     <label for="oKey">Tonart</label><select id="oKey"><option value="cam">Camelot (8A)</option><option value="std">Note (Am)</option></select>
     <label for="oOff">Cues verschieben (ms)</label><input id="oOff" inputmode="numeric" value="0">
     <label class="chk"><input type="checkbox" id="oMem"> Cues auch als Memory Cues speichern</label>
-  </div>
-  <p id="expMsg" role="status"></p>
-  <div class="acts"><button id="xXml" class="btn main">rekordbox-XML</button><button id="xM3u" class="btn">Set als M3U8</button><button id="xCsv" class="btn">Liste als CSV</button></div>
+  </div></details>
   <details><summary>Import in rekordbox</summary>
   <ol>
     <li>Sammlung über das Datei-Menü sichern (Backup Library).</li>
@@ -237,7 +258,7 @@ kbd{font:inherit;font-weight:400;border:1px solid #54595e;border-radius:3px;padd
         <li>Warten, bis die Analyse fertig ist. Den Stand siehst du oben in der Leiste. Fertige Tracks kannst du schon benutzen.</li>
         <li>Tracks anhören, sortieren und bei Bedarf Werte korrigieren.</li>
         <li>Rechts ein Set zusammenstellen oder vorschlagen lassen.</li>
-        <li>Über <b>Exportieren</b> nach rekordbox übernehmen.</li>
+        <li>Über <b>Exportieren</b> sortierte Ordner anlegen oder alles nach rekordbox übernehmen.</li>
       </ol>
       <p>Am Anfang sind sechs künstliche Beispieltracks geladen, damit du alles ausprobieren kannst. Sie verschwinden, sobald du eigene Musik hinzufügst.</p></section>
 
@@ -309,21 +330,42 @@ kbd{font:inherit;font-weight:400;border:1px solid #54595e;border-radius:3px;padd
         <dt>Leeren</dt><dd>Entfernt alle Tracks aus dem Set, nicht aus der Sammlung.</dd>
       </dl></section>
 
-    <section id="g-export"><h3>Exportieren</h3>
+    <section id="g-ordner"><h3>Musik in Ordner sortieren</h3>
+      <p>Oben auf <b>Exportieren</b> klicken. Im ersten Abschnitt kopiert Plattenwart deine Musik in einen Ordner deiner Wahl, sauber sortiert und einheitlich benannt.</p>
+      <ol>
+        <li>Unter <b>Tracks</b> wählen: ganze Sammlung, aktuelle Ansicht (nur was gerade in der Tabelle steht) oder dein Set.</li>
+        <li>Unter <b>Unterordner</b> wählen, wonach sortiert wird: Energie, Stimmung, beides, Tonart oder gar nicht.</li>
+        <li>Das <b>Beispiel</b> zeigt, wie die erste Datei heißen wird und wie viel Platz du insgesamt brauchst.</li>
+        <li>Auf <b>Zielordner wählen und kopieren</b> klicken und am besten einen neuen, leeren Ordner anlegen. Den Schreibzugriff im Browser erlauben.</li>
+      </ol>
+      <dl>
+        <dt>Dateinamen</dt><dd>Aus „01_track_final.mp3“ wird „Titel - Interpret.mp3“. Verwendet werden Titel und Künstler, die in Plattenwart stehen. Du kannst sie vorher im Deck korrigieren. Fehlt der Künstler, bleibt nur der Titel. Zeichen, die Windows nicht erlaubt, werden ersetzt. Bei gleichen Namen kommt (2) dahinter.</dd>
+        <dt>Set</dt><dd>Landet in einem Ordner mit dem Namen des Sets. Die Dateien sind in der richtigen Reihenfolge nummeriert.</dd>
+        <dt>Originale</dt><dd>Es wird nur kopiert. Deine alten Dateien bleiben unverändert liegen, und im Zielordner wird nichts gelöscht oder überschrieben, außer einer früheren plattenwart-rekordbox.xml.</dd>
+        <dt>Abbrechen</dt><dd>Beim nächsten Mal werden schon kopierte Dateien übersprungen. Hat sich inzwischen die Energie eines Tracks geändert, liegt er danach in beiden Ordnern. Nimm dann besser einen neuen Zielordner.</dd>
+        <dt>Pfad des Zielordners</dt><dd>Nur nötig, wenn du die kopierte Musik in rekordbox nutzen willst. Dann liegt zusätzlich die Datei plattenwart-rekordbox.xml im Zielordner, die auf die neuen Dateien zeigt.</dd>
+      </dl>
+      <p>Das Kopieren geht nur in Chrome oder Edge am Computer.</p></section>
+
+    <section id="g-export"><h3>Listen speichern</h3>
+      <p>Der zweite Abschnitt unter <b>Exportieren</b> speichert nur Listen. Die Musik bleibt, wo sie ist.</p>
       <dl>
         <dt>Ordnerpfad</dt><dd>rekordbox muss wissen, wo deine Musik liegt, und der Browser darf das nicht auslesen. Öffne den Ordner im Explorer, klicke in die Adresszeile, kopiere den Pfad und füge ihn ein, zum Beispiel C:\Users\Name\Music\DJ.</dd>
-        <dt>Tonart</dt><dd>Als Camelot-Code (8A) oder als Note (Am).</dd>
-        <dt>Cues verschieben</dt><dd>Verschiebt alle Cues um Millisekunden, falls sie in rekordbox hörbar danebenliegen. Normalerweise bleibt hier 0.</dd>
-        <dt>Memory Cues</dt><dd>Legt die Cues zusätzlich als Memory Cues an, die zweite Art von Markierung in rekordbox.</dd>
         <dt>rekordbox-XML</dt><dd>Die ganze Sammlung mit Werten, Cues und Beatgrid, dazu dein Set, je eine Playlist für jede Energiestufe und Playlists nach Stimmung. Energie und Stimmung stehen im Kommentarfeld.</dd>
         <dt>Set als M3U8</dt><dd>Nur das Set als Playlist, zum Beispiel für VLC oder andere DJ-Programme.</dd>
         <dt>Liste als CSV</dt><dd>Eine Tabelle für Excel.</dd>
+      </dl>
+      <p>Unter <b>Einstellungen für rekordbox</b> findest du:</p>
+      <dl>
+        <dt>Tonart</dt><dd>Als Camelot-Code (8A) oder als Note (Am).</dd>
+        <dt>Cues verschieben</dt><dd>Verschiebt alle Cues um Millisekunden, falls sie in rekordbox hörbar danebenliegen. Normalerweise bleibt hier 0.</dd>
+        <dt>Memory Cues</dt><dd>Legt die Cues zusätzlich als Memory Cues an, die zweite Art von Markierung in rekordbox.</dd>
       </dl></section>
 
     <section id="g-rb"><h3>In rekordbox importieren</h3>
       <ol>
         <li>Sammlung in rekordbox über das Datei-Menü sichern (Backup Library).</li>
-        <li>In Plattenwart <b>Exportieren</b> und dann <b>rekordbox-XML</b> wählen.</li>
+        <li>In Plattenwart unter <b>Exportieren</b> die <b>rekordbox-XML</b> speichern. Hast du die Musik in Ordner sortiert, nimm stattdessen die Datei aus dem Zielordner.</li>
         <li>In rekordbox Einstellungen, Erweitert, Datenbank öffnen und unter „rekordbox xml“ die Datei auswählen.</li>
         <li>Unter Einstellungen, Ansicht, Layout „rekordbox xml“ einschalten.</li>
         <li>Links im Baum „rekordbox xml“ öffnen, einen Track markieren, Rechtsklick, in die Sammlung importieren (Import To Collection).</li>
@@ -351,6 +393,7 @@ kbd{font:inherit;font-weight:400;border:1px solid #54595e;border-radius:3px;padd
         <dt>Track spielt nicht</dt><dd>Den Ordner erneut hinzufügen.</dd>
         <dt>Analyse dauert lange</dt><dd>Große Sammlungen brauchen Zeit. Lass den Tab offen und im Vordergrund. Wenn du abbrichst, geht es beim nächsten Mal dort weiter, sobald du denselben Ordner wieder hinzufügst.</dd>
         <dt>Tempo ist halb oder doppelt</dt><dd>Im Deck ÷2 oder ×2 klicken.</dd>
+        <dt>Kopieren geht nicht</dt><dd>Chrome oder Edge am Computer benutzen, den Musikordner erneut hinzufügen und einen normalen Ordner als Ziel wählen. Systemordner lehnt der Browser ab.</dd>
         <dt>rekordbox findet Dateien nicht</dt><dd>Der Ordnerpfad beim Export stimmt nicht. Er muss mit genau dem Ordner enden, den du hinzugefügt hast.</dd>
         <dt>Tabelle ist leer</dt><dd>Links <b>Alle Tracks</b> wählen, Suche und BPM leeren und <b>Passend zum Deck</b> ausschalten.</dd>
         <dt>Welcher Browser?</dt><dd>Am besten Chrome oder Edge am Computer.</dd>
@@ -989,10 +1032,10 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
   const ready = () => tracks.filter(t => t.r && !t.demo), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
   const full = t => { const b = ((prefs.roots || {})[t.root] || '').trim().replace(/^"|"$/g, '').replace(/[\\/]+$/, ''); return (b ? b.replace(/\\/g, '/') + '/' : '') + t.rel; };
   const loc = p => 'file://localhost/' + p.replace(/^\/+/, '').split('/').map((s, i) => (i === 0 && /^[A-Za-z]:$/.test(s) ? s : encodeURIComponent(s))).join('/');
-  function xml() {
-    const L = ready(), id = new Map(L.map((t, i) => [t.id, i + 1])), off = (num($('oOff').value) || 0) / 1000, cam = $('oKey').value === 'cam', KIND = { mp3: 'MP3 File', wav: 'WAV File', flac: 'FLAC File', m4a: 'M4A File', aac: 'M4A File', mp4: 'M4A File', aif: 'AIFF File', aiff: 'AIFF File' }, at = o => Object.entries(o).map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
+  function xml(L = ready(), P = full) {
+    const id = new Map(L.map((t, i) => [t.id, i + 1])), off = (num($('oOff').value) || 0) / 1000, cam = $('oKey').value === 'cam', KIND = { mp3: 'MP3 File', wav: 'WAV File', flac: 'FLAC File', m4a: 'M4A File', aac: 'M4A File', mp4: 'M4A File', aif: 'AIFF File', aiff: 'AIFF File' }, at = o => Object.entries(o).map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
     const body = L.map(t => {
-      const r = t.r, k = cam ? r.camelot : nameOf[r.camelot], sh = v => Math.max(0, v + off).toFixed(3); let s = `    <TRACK${at({ TrackID: id.get(t.id), Name: t.title, Artist: t.artist, Album: t.album || '', Genre: t.genre || '', Kind: KIND[t.name.split('.').pop().toLowerCase()] || 'Unknown Format', Size: t.size, TotalTime: Math.round(r.dur), AverageBpm: r.bpm.toFixed(2), Comments: `Energie ${r.energy} - ${r.mood} - ${r.camelot}`, Tonality: k, Location: loc(full(t)) })}>\n`;
+      const r = t.r, k = cam ? r.camelot : nameOf[r.camelot], sh = v => Math.max(0, v + off).toFixed(3); let s = `    <TRACK${at({ TrackID: id.get(t.id), Name: t.title, Artist: t.artist, Album: t.album || '', Genre: t.genre || '', Kind: KIND[t.name.split('.').pop().toLowerCase()] || 'Unknown Format', Size: t.size, TotalTime: Math.round(r.dur), AverageBpm: r.bpm.toFixed(2), Comments: `Energie ${r.energy} - ${r.mood} - ${r.camelot}`, Tonality: k, Location: loc(P(t)) })}>\n`;
       if (r.steady) s += `      <TEMPO${at({ Inizio: sh(r.grid), Bpm: r.bpm.toFixed(2), Metro: '4/4', Battito: 1 })}/>\n`; const mk = (q, n) => `      <POSITION_MARK${at({ Name: q.name, Type: 0, Start: sh(q.t), Num: n, ...(n < 0 ? {} : { Red: CUE[q.kind][1][0], Green: CUE[q.kind][1][1], Blue: CUE[q.kind][1][2] }) })}/>\n`;
       r.cues.forEach((q, i) => { s += mk(q, i); }); if ($('oMem').checked) r.cues.forEach(q => { s += mk(q, -1); }); return s + '    </TRACK>\n';
     }).join('');
@@ -1015,9 +1058,63 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
   $('xCsv').onclick = () => { if (any()) save('plattenwart.csv', csv(), 'text/csv'); };
   $('openExport').onclick = () => {
     const R = $('roots'); R.textContent = ''; $('expMsg').textContent = ''; [...new Set(ready().map(t => t.root))].forEach((r, i) => { const l = el('label', '', r ? `Wo liegt der Ordner „${r}“ auf deinem Computer?` : 'In welchem Ordner liegen die Einzeldateien?'), n = el('input'); n.id = 'root' + i; n.placeholder = r ? `C:\\Users\\Name\\Music\\${r}` : 'C:\\Users\\Name\\Music'; n.value = (prefs.roots || {})[r] || ''; n.autocomplete = 'off'; n.oninput = () => { (prefs.roots = prefs.roots || {})[r] = n.value; savePrefs(); }; l.append(n); if (!i) l.append(el('small', '', 'Der Browser darf den Pfad nicht selbst auslesen. Du findest ihn im Explorer in der Adresszeile.')); R.append(l); });
-    if (!ready().length) R.append(el('p', 'hint', 'Lade zuerst deine eigene Musik. Beispieltracks lassen sich nicht exportieren.')); $('exp').showModal();
+    paintCopy(); $('exp').showModal();
   };
   for (const i of ['oKey', 'oOff']) $(i).onchange = () => { prefs[i] = $(i).value; savePrefs(); }; for (const i of ['oMem']) $(i).onchange = () => { prefs[i] = $(i).checked; savePrefs(); };
+
+  // ---------- Kopieren in sortierte Ordner ----------
+  // Es wird nur neu geschrieben: Originale und fremde Dateien im Ziel werden nie geändert oder gelöscht.
+  const clean = (s, n = 120) => { s = [...String(s).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, '').replace(/"/g, "'").replace(/\s*:\s+/g, ' - ').replace(/[\\/:|]/g, '-').replace(/[<>?*]/g, '')].slice(0, n).join('').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, ''); return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s) ? '_' + s : s; };
+  const setTracks = () => set.map(i => byId.get(i)).filter(t => t && t.r && !t.demo), copyList = () => ({ all: ready, view: () => filtered().filter(t => t.r && !t.demo), set: () => [...new Set(setTracks())] })[$('cWhat').value]();
+  function plan(L) {
+    const how = $('cHow').value, isSet = $('cWhat').value === 'set', used = new Set(), w = String(L.length).length, E = t => 'Energie ' + String(t.r.energy).padStart(2, '0');
+    return L.map((t, i) => {
+      const dir = isSet ? [clean($('setName').value) || 'Set'] : how === 'e' ? [E(t)] : how === 'm' ? [t.r.mood] : how === 'em' ? [E(t), t.r.mood] : how === 'k' ? [t.r.camelot.padStart(3, '0')] : [];
+      const ext = (/\.[^.]+$/.exec(t.name) || [''])[0].toLowerCase(), artist = clean(t.artist, 80), base = (isSet ? String(i + 1).padStart(Math.max(2, w), '0') + ' ' : '') + (clean(t.title) || clean(t.name.replace(/\.[^.]+$/, '')) || 'Track') + (artist ? ' - ' + artist : '');
+      let name = base + ext; for (let n = 2; used.has((dir.join('/') + '/' + name).toLowerCase()); n++) name = `${base} (${n})${ext}`; used.add((dir.join('/') + '/' + name).toLowerCase()); return { t, dir, base, ext, name };
+    });
+  }
+  const gb = b => (b >= 1e9 ? (b / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB' : Math.max(1, Math.round(b / 1e6)).toLocaleString('de-DE') + ' MB'), canCopy = 'showDirectoryPicker' in window && window === window.top;
+  let copying = null;
+  const sayC = (s, c) => { $('cMsg').textContent = s; $('cMsg').className = c || ''; };
+  function paintCopy() {
+    const W = $('cWhat'), was = W.value || 'all'; W.textContent = ''; for (const [v, n, c] of [['all', 'Ganze Sammlung', ready().length], ['view', 'Aktuelle Ansicht', filtered().filter(t => t.r && !t.demo).length], ['set', 'Set „' + $('setName').value + '“, nummeriert', new Set(setTracks()).size]]) { const o = el('option', '', `${n} (${c})`); o.value = v; W.append(o); } W.value = was; exampleC();
+    if (copying) return; const none = !ready().length, off = ready().filter(t => !t.file).length; $('cGo').disabled = none || !canCopy;
+    sayC(!canCopy ? 'Das geht nur in Chrome oder Edge am Computer, auf plattenwart.est-pt-2.workers.dev oder mit der heruntergeladenen Datei.' : none ? 'Lade zuerst deine eigene Musik. Beispieltracks lassen sich nicht exportieren.' : off ? `Bei ${off === ready().length ? 'allen' : off} Tracks fehlt der Zugriff auf die Datei. Füge deinen Musikordner erneut hinzu, neu analysiert wird nichts.` : '');
+  }
+  function exampleC() { const L = copyList(), P = plan(L), p = P[0]; $('cHow').disabled = $('cWhat').value === 'set'; $('cEx').textContent = p ? `${[...p.dir, p.name].join(' / ')} (insgesamt ${gb(L.reduce((a, t) => a + t.size, 0))})` : 'Keine Tracks'; }
+  $('cWhat').onchange = exampleC; $('cHow').onchange = () => { prefs.cHow = $('cHow').value; savePrefs(); exampleC(); }; $('cPath').onchange = () => { prefs.cPath = $('cPath').value; savePrefs(); };
+  $('cStop').onclick = () => { if (copying) copying.stop = true; }; addEventListener('beforeunload', e => { if (copying) e.preventDefault(); });
+  async function find(dir, name) { try { return await dir.getFileHandle(name); } catch (e) { if (e.name === 'NotFoundError') return null; throw e; } }
+  async function copyOne(root, p, job) {
+    let d = root; for (const n of p.dir) d = await d.getDirectoryHandle(n, { create: true });
+    const key = n => (p.dir.join('/') + '/' + n).toLowerCase(); let name = p.name;
+    for (let n = 1; ; n++) {
+      if (n > 1) { name = `${p.base} (${n})${p.ext}`; if (job.names.has(key(name)) || job.taken.has(key(name))) continue; } // für einen anderen Track vorgesehen
+      const old = await find(d, name), size = old ? (await old.getFile()).size : 0;
+      if (size && size === p.t.file.size) { p.name = name; job.taken.add(key(name)); job.same++; return; } // schon kopiert
+      if (!size) break; // frei oder leerer Rest eines Abbruchs
+    }
+    job.taken.add(key(name)); const h = await d.getFileHandle(name, { create: true }), w = await h.createWritable();
+    try { await p.t.file.stream().pipeTo(w); } catch (e) { try { await w.abort(); } catch { /* schon beendet */ } try { if (!(await h.getFile()).size) await d.removeEntry(name); } catch { /* bleibt leer liegen */ } throw e; }
+    p.name = name; job.new++;
+  }
+  $('cGo').onclick = async () => {
+    if (copying) return; const all = copyList(), P = plan(all).filter(p => p.t.file), base = $('cPath').value.trim().replace(/^"|"$/g, '').replace(/[\\/]+$/, '');
+    if (!all.length) return sayC('In dieser Auswahl sind keine Tracks.'); if (!P.length) return sayC('Füge zuerst deinen Musikordner erneut hinzu, damit die Dateien gelesen werden können.');
+    if (base && !/^([A-Za-z]:|\/|\\\\)/.test(base)) return sayC('Der Pfad des Zielordners muss vollständig sein, zum Beispiel D:\\DJ Musik. Oder lass das Feld leer.');
+    let root; try { root = await window.showDirectoryPicker({ id: 'ziel', mode: 'readwrite' }); } catch (e) { return sayC(e.name === 'AbortError' ? '' : 'Dieser Ordner lässt sich nicht verwenden. Bitte wähle einen anderen.'); }
+    const tail = v => v.split(/[\\/]/).filter(Boolean).pop() || '', same = v => tail(v).toLowerCase().replace(':', ''); if (base && same(root.name) && same(base) !== same(root.name)) return sayC(`Du hast den Ordner „${root.name}“ gewählt, der eingetragene Pfad endet aber anders. Bitte gleiche beides an.`);
+    const job = copying = { stop: false, new: 0, same: 0, taken: new Set(), names: new Set(P.map(p => (p.dir.join('/') + '/' + p.name).toLowerCase())) }, bad = [], ok = [], t0 = Date.now(), size = P.reduce((a, p) => a + p.t.size, 0); let sum = 0, full2 = false, xmlOk = false;
+    $('cGo').disabled = true; $('cStop').hidden = false; $('cBar').hidden = false; $('cBar').firstElementChild.style.width = 0;
+    for (let i = 0; i < P.length && !job.stop && !full2; i++) {
+      const p = P[i], el2 = (Date.now() - t0) / 1000, left = sum && el2 > 5 ? el2 / sum * (size - sum) : 0; sayC(`${i + 1} von ${P.length} wird kopiert${left ? `, noch etwa ${left > 90 ? Math.round(left / 60) + ' Minuten' : Math.max(5, Math.round(left / 5) * 5) + ' Sekunden'}` : ''}`, 'run');
+      try { await copyOne(root, p, job); ok.push(p); } catch (e) { if (e.name === 'QuotaExceededError') full2 = true; else if (e.name === 'NotAllowedError') { bad.push(p); job.stop = true; } else bad.push(p); } sum += p.t.size; $('cBar').firstElementChild.style.width = sum / size * 100 + '%';
+    }
+    if (base && ok.length && !job.stop && !full2) try { const m = new Map(ok.map(p => [p.t, [base.replace(/\\/g, '/'), ...p.dir, p.name].join('/')])), h = await root.getFileHandle('plattenwart-rekordbox.xml', { create: true }), w = await h.createWritable(); await w.write(xml([...m.keys()], t => m.get(t))); await w.close(); xmlOk = true; } catch { /* unten gemeldet */ }
+    copying = null; $('cGo').disabled = false; $('cStop').hidden = true; $('cBar').hidden = true; const miss = all.length - P.length, n = (x, s = 'Tracks') => `${x.toLocaleString('de-DE')} ${x === 1 ? 'Track' : s}`;
+    sayC([full2 ? 'Der Speicherplatz im Zielordner ist voll.' : job.stop ? 'Abgebrochen. Beim nächsten Mal geht es dort weiter.' : '', `${n(job.new)} nach „${root.name || 'Zielordner'}“ kopiert.`, job.same ? `${n(job.same)} waren schon da.` : '', bad.length ? `${n(bad.length)} nicht kopiert: ${bad.slice(0, 3).map(p => p.t.title).join(', ')}${bad.length > 3 ? ' und weitere' : ''}.` : '', miss ? `Bei ${n(miss)} fehlt der Dateizugriff, bitte den Ordner erneut hinzufügen.` : '', base && !full2 && !job.stop ? (xmlOk ? 'Die Datei plattenwart-rekordbox.xml liegt mit im Ordner.' : 'Die rekordbox-Datei konnte nicht gespeichert werden.') : ''].filter(Boolean).join(' '), full2 || job.stop || bad.length || miss || (base && !xmlOk) ? '' : 'good');
+  };
 
   // ---------- Anleitung ----------
   { let pin = -1, now = -1; const T = $('gText'), S = [...T.children], B = S.map((s, i) => { const b = el('button', '', s.firstElementChild.textContent); b.onclick = () => { pin = i; track(); T.scrollTo({ top: s.offsetTop, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }; $('gNav').append(b); return b; });
@@ -1029,7 +1126,7 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
   const opt = (id, l) => { for (const [v, t] of l) { const o = el('option', '', t); o.value = v; $(id).append(o); } };
   opt('eKey', KEYS.map(k => [k, `${k} (${nameOf[k]})`])); opt('eMood', MOODS.map(m => [m, m]));
   if (prefs.sort2 && COLS.some(c => c[0] && c[0] === prefs.sort2.col)) sort = prefs.sort2;
-  for (const i of ['oKey', 'oOff']) if (prefs[i] != null && prefs[i] !== '') $(i).value = prefs[i]; for (const i of ['oMem']) $(i).checked = !!prefs[i];
+  for (const i of ['oKey', 'oOff', 'cHow', 'cPath']) if (prefs[i] != null && prefs[i] !== '') $(i).value = prefs[i]; for (const i of ['oMem']) $(i).checked = !!prefs[i];
   paintHead(); paintNav(); paintDeck(); paintSet();
   dbReady.then(async () => {
     const old = await read('tracks', s => s.getAll()); if (tracks.length) return;

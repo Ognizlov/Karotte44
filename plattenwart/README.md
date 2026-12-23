@@ -4,7 +4,7 @@ DJ-Bibliothek automatisch taggen, direkt im Browser. Vorbild ist der DaJent-Reel
 
 **Benutzen:** https://plattenwart.est-pt-2.workers.dev öffnen oder `plattenwart.html` herunterladen und in Chrome oder Edge öffnen. Kein Server, keine Installation, die Musik verlässt den Rechner nicht.
 
-**Kann:** MP3, WAV, FLAC, M4A, AIFF, OGG · Analyse wird gespeichert und nach einem Abbruch fortgesetzt · Werte und Cues von Hand ändern · Filter und „passt danach“ · Set-Vorschlag · Export als rekordbox-XML (mit Beatgrid, Hot Cues, Playlists nach Energie und Stimmung), M3U8, CSV.
+**Kann:** MP3, WAV, FLAC, M4A, AIFF, OGG · Analyse wird gespeichert und nach einem Abbruch fortgesetzt · Werte und Cues von Hand ändern · Filter und „passt danach“ · Set-Vorschlag · Musik in sortierte Ordner kopieren, benannt als „Titel - Interpret“ (Chrome, Edge) · Export als rekordbox-XML (mit Beatgrid, Hot Cues, Playlists nach Energie und Stimmung), M3U8, CSV.
 
 ## Entwicklung
 
