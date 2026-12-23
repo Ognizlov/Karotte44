@@ -4,190 +4,209 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plattenwart</title>
-<meta name="claude:search" content="Plattenwart ist ein Werkzeug für DJs, das einen Musikordner direkt im Browser analysiert. Es ermittelt BPM, Tonart (Camelot), Energie und Stimmung, setzt Hot Cues, filtert die Bibliothek, baut Sets und exportiert alles als rekordbox-XML, M3U8 oder CSV. Dunkle pflaumenfarbene Oberfläche mit Wellenform-Deck. Auch: DJ library tagger, Key- und BPM-Analyse, Set-Planer.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<meta name="claude:search" content="Plattenwart ist ein Werkzeug für DJs, das einen Musikordner direkt im Browser analysiert. Es ermittelt BPM, Tonart (Camelot), Energie und Stimmung, setzt Hot Cues, sortiert die Bibliothek, baut Sets und exportiert alles als rekordbox-XML, M3U8 oder CSV. Aufbau wie DJ-Software: Deck mit Wellenform, Seitenleiste, dichte Tabelle, neutrales Dunkelgrau. Auch: DJ library tagger, Key- und BPM-Analyse, Set-Planer.">
 <style>
-:root{color-scheme:dark;--bg:#1f1027;--deep:#150a1b;--lift:#341d40;--line:#56385f;--ink:#f7eff9;--dim:#c3abcb;--hot:#ff7056;--lilac:#b79be6}
+:root{color-scheme:dark;--bg:#1c1d1f;--deep:#121314;--panel:#242628;--line:#36393c;--ink:#e6e7e8;--dim:#a0a4a8;--sel:#2f4a68;--acc:#4b93d8;--ok:#6cc08b;--bad:#e08c7d}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
-.band{padding:20px max(3vw,16px)}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
-input,select,button{font:inherit;color:inherit}
-input,select{background:var(--deep);border:1px solid var(--line);border-radius:8px;height:44px;padding:0 12px;width:100%}
-select{padding-right:4px}
-:focus-visible{outline:3px solid var(--lilac);outline-offset:2px}
-.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--lift);font-weight:600;cursor:pointer;white-space:nowrap;position:relative}
-.btn:hover{border-color:var(--lilac)}.btn:disabled{opacity:.45;cursor:default}
-.btn.main{background:var(--hot);border-color:var(--hot);color:#240a10}
-.btn.sm{padding:0 12px;font-weight:500}
-.btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
-.btn:focus-within{outline:3px solid var(--lilac);outline-offset:2px}
-.acts{display:flex;flex-wrap:wrap;gap:8px}
-.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 24px;align-items:center}
-h1{font-size:34px;line-height:1.05;font-weight:800;font-stretch:118%;margin:0;letter-spacing:-.02em}
-#status{margin:0;color:var(--dim)}
-#bar{grid-column:1/-1;height:6px;background:var(--deep);border-radius:3px;overflow:hidden}
-#bar i{display:block;height:100%;width:0;background:var(--hot)}
+input,select,button{font:inherit;color:inherit;border-radius:3px}
+input,select{background:var(--deep);border:1px solid var(--line);height:30px;padding:0 8px;width:100%}
+select{padding:0 2px 0 6px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;border:1px solid #474b4f;background:#303336;cursor:pointer;white-space:nowrap;position:relative;border-radius:3px}
+.btn:hover{background:#3a3e42}.btn:disabled{opacity:.4;cursor:default;background:#303336}
+.btn.main{background:#2f6da8;border-color:#3f80bd;color:#fff}.btn.main:hover{background:#387ab8}
+.btn input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer;font-size:0}
+.btn:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+.chk{display:flex;align-items:center;gap:7px;cursor:pointer}.chk input{width:16px;height:16px;flex:none;margin:0;accent-color:var(--acc)}
 
-.deck{background:var(--deep);padding-block:22px 18px}
-.now{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:18px;align-items:center}
-.round{width:64px;height:64px;border-radius:50%;border:0;background:var(--hot);cursor:pointer;display:grid;place-items:center}
-.round svg{width:30px;fill:#240a10}
-.ttl input{display:block;border-color:transparent;background:none;padding:0 6px;margin-left:-6px;text-overflow:ellipsis}
-.ttl input:hover,.nums input:hover,.nums select:hover{border-color:var(--line)}
-#eTitle{font-size:30px;font-weight:700;font-stretch:108%;height:44px;line-height:1.1}
-#eArtist{height:30px;color:var(--dim)}
-.nums{display:flex;gap:20px}
-.nums>div{display:grid;grid-template-columns:auto auto auto;align-items:center;column-gap:4px}
-.nums span{grid-column:1/-1;font-size:14px;color:var(--dim);padding-left:7px}
-.nums input,.nums select{border-color:transparent;background:var(--deep);font-size:22px;font-weight:700;padding:0 6px;width:auto}
-.nums input{width:92px}
-.mini{height:44px;min-width:40px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;font-size:14px}
-.wavebox{margin-top:16px}
-#wave{display:block;width:100%;height:clamp(150px,24vh,230px);touch-action:pan-y;cursor:pointer;border-radius:4px}
-#secs{display:flex;gap:2px;margin-top:4px;font-size:13px}
-#secs i{font-style:normal;background:var(--lift);padding:2px 0 2px 6px;overflow:hidden;white-space:nowrap;color:var(--dim)}
-#secs .Drop{background:var(--hot);color:#240a10;font-weight:600}#secs .Groove{background:#5d3a80;color:var(--ink)}
-.cuerow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 20px;margin-top:12px}
+header{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);position:relative}
+h1{font-size:16px;font-weight:600;margin:0 14px 0 0}
+#status{flex:1;color:var(--dim);padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;z-index:2}#bar i{display:block;height:100%;width:0;background:var(--acc)}
+
+.deck{background:var(--deep);padding:10px 14px;border-bottom:1px solid var(--line)}
+.info{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+#play{width:40px;height:40px;flex:none;border:1px solid #474b4f;background:#303336;cursor:pointer;display:grid;place-items:center}#play:hover{background:#3a3e42}
+#play svg{width:20px;fill:var(--ink)}
+.ttl{flex:1;margin-left:-6px}
+.ttl input,.f input,.f select{border-color:transparent;background:none;padding:0 5px;height:24px}
+.f select{background:var(--deep);padding:0 0 0 1px}
+.ttl input:hover,.f input:hover,.f select:hover{border-color:var(--line)}
+.ttl input{display:block;text-overflow:ellipsis}#eTitle{font-size:17px;font-weight:600}#eArtist{color:var(--dim);height:22px}
+#time{color:var(--dim);white-space:nowrap}
+.f label{display:block;font-size:13px;color:var(--dim);padding-left:6px}
+.f>div{display:flex}.f input{width:66px}.f select{width:auto}.f input,.f select{font-size:15px;font-weight:600}
+.f button{border:1px solid var(--line);background:none;height:24px;padding:0 6px;margin-left:3px;font-size:13px;color:var(--dim);cursor:pointer}.f button:hover{color:var(--ink);border-color:#5a5f64}
+#wave{display:block;width:100%;height:104px;background:#0b0c0d;touch-action:pan-y;cursor:pointer}
+#secs{display:flex;gap:1px;margin-top:1px;font-size:13px;line-height:20px;color:var(--dim)}
+#secs i{font-style:normal;background:#202224;padding-left:6px;overflow:hidden;white-space:nowrap}
+#secs .Groove{background:#2b2f33}#secs .Drop{background:#3a424b;color:var(--ink)}
+.cuerow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:8px}
 #cues{display:flex;flex-wrap:wrap;gap:6px}
-.cue{display:flex;border-radius:8px;overflow:hidden;background:var(--lift)}
-.cue button{border:0;background:none;height:44px;cursor:pointer}
-.cue .go{display:flex;align-items:center;gap:8px;padding:0 4px 0 0}
-.cue .go b{background:var(--c);color:#1a0c1f;width:30px;height:44px;display:grid;place-items:center}
-.cue input{height:44px;width:var(--w,74px);border:0;background:none;padding:0;font-weight:600}
-.cue small{font-size:13px;color:var(--dim);align-self:center}
-.cue .del{width:32px;color:var(--dim)}.cue .del:hover{color:var(--ink)}
-.cuetools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#time{font-variant-numeric:tabular-nums;margin-right:6px}
+.cue{display:flex;align-items:center;height:30px;border:1px solid var(--line);background:var(--bg);border-radius:3px}
+.cue .go{border:0;background:var(--c);color:#111;font-weight:700;width:24px;height:100%;padding:0;cursor:pointer;border-radius:2px 0 0 2px}
+.cue input{height:26px;width:var(--w,60px);border:0;background:none;padding:0 0 0 7px}
+.cue small{font-size:13px;color:var(--dim);padding-left:4px}
+.cue .del{border:0;background:none;color:var(--dim);width:24px;height:100%;padding:0;cursor:pointer}.cue .del:hover{color:var(--ink)}
 
-.work{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:28px;align-items:start}
-.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}.pair select{padding:0 4px 0 8px}
-#count{margin:12px 0 4px;color:var(--dim);font-size:14px}
-#list,#setList{list-style:none;margin:0;padding:0}
-#list li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 62px 54px 84px 116px 44px;gap:12px;align-items:center;min-height:58px;padding:6px 0 6px 10px;border-bottom:1px solid #3b2446;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 58px}
-#list li:hover{background:#291634}
-#list li.sel{background:var(--lift)}
-#list .t{display:grid;border:0;background:none;padding:0;text-align:left;cursor:pointer;line-height:1.3}
-#list .t b,#list .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#list .t span{color:var(--dim);font-size:14px}
-#list canvas{width:100%;height:34px}
-#list .bpm{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
-.key{display:inline-block;border-radius:6px;padding:2px 0;width:46px;text-align:center;font-weight:700;color:#1a0c1f}
-.en{display:flex;align-items:center;gap:6px;font-weight:600;font-variant-numeric:tabular-nums}
-.en::after{content:"";height:8px;flex:1;border-radius:2px;background:linear-gradient(90deg,var(--hot) var(--e),#4a2d56 0)}
-.plus{width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--lilac);border-radius:8px}.plus:hover{background:var(--lift)}
-.msg{grid-column:2/7;color:var(--dim);font-size:14px}.err .msg{color:#ffb3a3}
-#more{margin-top:14px}
+.tabs{display:none}
+main{flex:1;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:184px minmax(0,1fr) 330px;min-height:0}
+nav{border-right:1px solid var(--line);padding:8px 0;overflow-y:auto}
+nav h2{font-size:13px;font-weight:600;color:var(--dim);margin:14px 14px 4px}
+nav button{display:flex;justify-content:space-between;width:100%;height:28px;align-items:center;border:0;border-radius:0;background:none;padding:0 14px;cursor:pointer;text-align:left}
+nav button:hover{background:var(--panel)}nav button[aria-current=true]{background:var(--sel)}
+nav button span{color:var(--dim)}nav button[aria-current=true] span{color:inherit}
+nav button.none{color:var(--dim);opacity:.6}
+.lib{display:flex;flex-direction:column;min-height:0}
+.tools{display:flex;align-items:center;gap:16px;padding:8px 14px;border-bottom:1px solid var(--line)}
+#q{flex:0 1 260px}#grp{display:none}
+.rng{white-space:nowrap;color:var(--dim)}.rng input{width:54px;color:var(--ink)}
+.tools .chk{white-space:nowrap}
+#count{margin-left:auto;color:var(--dim);white-space:nowrap}
+#note{padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);color:var(--dim)}
+.scroll{overflow:auto;flex:1;min-height:0}
+table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+th{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:0;font-weight:400;text-align:left;z-index:1}
+th button{border:0;background:none;width:100%;height:28px;padding:0 8px;text-align:inherit;color:var(--dim);cursor:pointer;white-space:nowrap;overflow:hidden}th button:hover,th[aria-sort] button{color:var(--ink)}
+th:first-child button,td:first-child{padding-left:14px}
+td{height:32px;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid #26282a}
+tbody tr{cursor:default}tbody tr:hover td{background:#222426}tbody tr.sel td{background:var(--sel)}
+.n{text-align:right!important}
+.dim{color:var(--dim)}tr.sel .dim{color:#c5d0db}
+.fits{color:var(--ok);font-weight:600}
+.err,.err td{color:var(--bad)}
+td canvas{display:block;width:100%;height:20px}
+.en{display:flex;align-items:center;gap:8px}.en b{font-weight:400;width:17px;text-align:right}.en i{flex:1;height:4px;max-width:60px;background:linear-gradient(90deg,#9aa3ab var(--e),#3b3f43 0)}
+.add{border:0;background:none;width:28px;height:28px;padding:0;cursor:pointer;color:var(--dim);font-size:18px;line-height:1}.add:hover{color:var(--ink)}.add.in{color:var(--ok);font-size:14px}
+.empty{color:var(--dim);padding:18px 14px;white-space:normal;cursor:default}
 
-.set{background:var(--lift);border-radius:12px;padding:16px;position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
-.sethead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
-#setName{background:none;border-color:transparent;font-size:22px;font-weight:700;padding:0 6px;margin-left:-6px}#setName:hover{border-color:var(--line)}
-#setSum{color:var(--dim);font-size:14px}
-#curve{display:flex;align-items:flex-end;gap:2px;height:84px;margin:8px 0}
-#curve i{flex:1;background:var(--hot);border-radius:2px 2px 0 0}
-#setList{overflow-y:auto;flex:1 1 auto;min-height:60px}
-#setList li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
-#setList .t{border:0;background:none;text-align:left;padding:0;cursor:pointer;line-height:1.3;overflow:hidden}
-#setList .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#setList .t span{font-size:14px;color:var(--dim)}#setList .warn{color:#ffb3a3}
-#setList .mv{display:flex}.mv button{width:32px;height:44px;border:0;background:none;color:var(--dim);cursor:pointer;font-size:18px}.mv button:hover{color:var(--ink)}
-#setList .empty{display:block;color:var(--dim);padding:14px 0}
-.build{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding-top:12px}
-.build label{font-size:14px;color:var(--dim)}.build select{color:var(--ink);font-size:16px}
-.build p{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim);line-height:1.4}
+.set{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.sethead{display:flex;gap:8px;padding:8px 14px 0 8px}
+#setName{border-color:transparent;background:none;font-weight:600;font-size:15px;padding:0 5px}#setName:hover{border-color:var(--line)}
+#setSum{color:var(--dim);padding:2px 14px 8px}
+#curve{display:flex;align-items:flex-end;gap:1px;height:40px;margin:0 14px 10px}#curve:empty{display:none}#curve i{flex:1;background:#6b7680}
+#setList{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;border-top:1px solid var(--line)}
+#setList li{display:grid;grid-template-columns:20px minmax(0,1fr) 34px 78px;align-items:center;gap:6px;padding:5px 6px 5px 14px;border-bottom:1px solid var(--line)}
+#setList li.sel{background:var(--sel)}
+#setList .no{color:var(--dim)}
+#setList .t{border:0;background:none;padding:0;text-align:left;cursor:pointer;overflow:hidden}
+#setList .t b{display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#setList .t span{font-size:13px;color:var(--dim)}#setList .t .warn{color:var(--bad)}
+.mv{display:flex}.mv button{width:26px;height:28px;border:0;background:none;padding:0;color:var(--dim);cursor:pointer}.mv button:hover{color:var(--ink)}.mv button:disabled{opacity:.25}
+#setList li.empty{display:block}
+.build{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}.build label{color:var(--dim)}.build .btn{grid-column:1/-1}
 
-dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px;overflow-y:auto}
-dialog::backdrop{background:#0d0512cc}
-dialog form{display:flex;justify-content:space-between;align-items:center}h2{margin:0;font-size:28px;line-height:1.1}h3{margin:20px 0 6px;font-size:18px}
-.x{width:44px;height:44px;border:0;background:none;font-size:28px;cursor:pointer}
-#roots label{display:block;margin:12px 0}#roots small,.hint{color:var(--dim);font-size:14px}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 18px}.chk{grid-column:1/-1;display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;flex:none;accent-color:var(--hot)}
-#expMsg{min-height:1.5em;margin:10px 0 0;color:#ffc4b8}.steps{padding-left:22px;margin:0}.steps li{margin:4px 0}
-#drop{position:fixed;inset:12px;border:3px dashed var(--hot);border-radius:18px;background:#1f1027ee;display:grid;place-items:center;font-size:36px;font-weight:700;z-index:9}
+dialog{background:var(--panel);color:var(--ink);border:1px solid #474b4f;border-radius:4px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:16px 20px 20px;overflow-y:auto}
+dialog::backdrop{background:#0009}
+dialog form{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}dialog h2{margin:0;font-size:17px;font-weight:600}
+.x{width:32px;height:32px;border:0;background:none;font-size:22px;cursor:pointer;margin-right:-8px}
+#roots label{display:block;margin:10px 0}#roots input{margin:4px 0}#roots small,.hint{color:var(--dim);font-size:13px}
+.opts{display:grid;grid-template-columns:auto minmax(0,200px);justify-content:start;gap:8px 16px;align-items:center;margin:14px 0}.opts .chk{grid-column:1/-1}
+.acts{display:flex;flex-wrap:wrap;gap:8px}#expMsg{color:#f0b7ac;margin-bottom:10px}#expMsg:empty{display:none}#expMsg.good{color:var(--ok)}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer}details ol{padding-left:20px;margin:8px 0}details li{margin:4px 0}
+#drop{position:fixed;inset:0;border:2px solid var(--acc);background:#1c1d1fe6;display:grid;place-items:center;font-size:20px;z-index:9}
 
-@media(max-width:1180px){.now{grid-template-columns:64px minmax(0,1fr)}.nums{grid-column:1/-1;flex-wrap:wrap;gap:8px 20px}.work{grid-template-columns:minmax(0,1fr) 320px;gap:20px}#list li{grid-template-columns:minmax(0,1fr) 56px 50px 76px 44px}#list canvas,#list .mood{display:none}.msg{grid-column:2/5}}
-@media(max-width:820px){.work{grid-template-columns:minmax(0,1fr)}.set{position:static;max-height:none}#setList{max-height:420px}.top{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.filters{grid-template-columns:1fr 1fr}#q,#sort{grid-column:1/-1}#fMood{grid-row:3}#reset{grid-row:3;grid-column:2}#eTitle{font-size:24px}h1{font-size:32px}#list li{grid-template-columns:minmax(0,1fr) 46px 46px 40px;gap:8px;padding-left:4px}#list .en{display:none}.msg{grid-column:2/4}.opts{grid-template-columns:1fr}.acts .btn{flex:1 1 auto}}
+@media(max-width:1240px){main{grid-template-columns:160px minmax(0,1fr) 290px}.c-wave,.c-dur{display:none}}
+@media(max-width:1000px){
+  main{grid-template-columns:minmax(0,1fr)}nav{display:none}#grp{display:block;width:170px}
+  .tabs{display:flex;border-bottom:1px solid var(--line);padding:0 14px;gap:20px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;height:38px;padding:0 2px;color:var(--dim);cursor:pointer}.tabs [aria-pressed=true]{color:var(--ink);border-color:var(--acc)}
+  [data-view=lib] .set,[data-view=set] .lib{display:none}.set{border-left:0}
+  .info{flex-wrap:wrap;gap:8px 14px}.ttl{flex:1 1 calc(100% - 160px)}.tools{flex-wrap:wrap;gap:8px 14px}}
+@media(max-width:600px){
+  html,body{height:auto}body{display:block}
+  header{flex-wrap:wrap}h1{flex:1 0 auto;margin:0}header label.btn{order:3;flex:1 1 40%}#status{order:9;flex:1 0 100%;padding:0;white-space:normal}#status:empty{display:none}
+  .btn,input,select{height:40px}input,select{font-size:16px}.chk input{height:20px;width:20px}.f input,.f select,.f button{height:36px}.f button{min-width:36px}
+  .cue{height:40px}.cue .go,.cue .del{width:34px}.cue input{height:36px}.cuerow{flex-wrap:wrap}
+  #q{flex:1 1 100%}#grp{flex:1}.rng input{width:62px}.c-artist,.c-energy,.c-mood{display:none}td{height:46px}td .sub{display:block}.add{width:40px;height:40px}.mv button{width:34px;height:40px}#setList li{grid-template-columns:20px minmax(0,1fr) 34px 102px}
+  .scroll{overflow:hidden}th button,th span{padding:0 4px!important}th:first-child button{padding-left:14px!important}td{padding:0 4px}#setList{overflow:visible}th{position:static}#eTitle{font-size:18px}}
+.sub{display:none;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.sub{display:block}}
 </style>
 </head>
-<body>
-<header class="band top">
+<body data-view="lib">
+<header>
   <h1>Plattenwart</h1>
-  <p id="status" role="status">Beispielmusik wird vorbereitet …</p>
-  <div class="acts">
-    <label class="btn main" for="dir">Musikordner wählen<input type="file" id="dir" webkitdirectory multiple></label>
-    <label class="btn" for="files">Einzelne Dateien<input type="file" id="files" multiple accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff"></label>
-    <button id="openExport" class="btn">Exportieren</button>
-  </div>
+  <label class="btn main">Ordner hinzufügen<input type="file" id="dir" webkitdirectory multiple></label>
+  <label class="btn">Dateien<input type="file" id="files" multiple accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff"></label>
+  <p id="status" role="status"></p>
+  <button id="undo" class="btn" disabled>Rückgängig</button>
+  <button id="openExport" class="btn">Exportieren</button>
   <div id="bar" hidden><i></i></div>
 </header>
 
-<section class="band deck" aria-label="Deck">
-  <div class="now">
-    <button id="play" class="round" aria-label="Abspielen"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4l13 8-13 8z"/></svg></button>
+<section class="deck" aria-label="Deck">
+  <div class="info">
+    <button id="play" aria-label="Abspielen"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4l13 8-13 8z"/></svg></button>
     <div class="ttl"><input id="eTitle" aria-label="Titel" autocomplete="off"><input id="eArtist" aria-label="Künstler" placeholder="Künstler" autocomplete="off"></div>
-    <div class="nums">
-      <div><span>BPM</span><b><input id="eBpm" inputmode="decimal" aria-label="BPM" autocomplete="off"></b><button id="half" class="mini" title="BPM halbieren">÷2</button><button id="dbl" class="mini" title="BPM verdoppeln">×2</button></div>
-      <div><span>Tonart</span><b><select id="eKey" aria-label="Tonart"></select></b></div>
-      <div><span>Energie</span><b><select id="eEnergy" aria-label="Energie"></select></b></div>
-      <div><span>Stimmung</span><b><select id="eMood" aria-label="Stimmung"></select></b></div>
-    </div>
+    <span id="time">0:00 / 0:00</span>
+    <div class="f"><label for="eBpm">BPM</label><div><input id="eBpm" inputmode="decimal" autocomplete="off"><button id="half" title="BPM halbieren">÷2</button><button id="dbl" title="BPM verdoppeln">×2</button></div></div>
+    <div class="f"><label for="eKey">Tonart</label><select id="eKey"></select></div>
+    <div class="f"><label for="eEnergy">Energie</label><select id="eEnergy"></select></div>
+    <div class="f"><label for="eMood">Stimmung</label><select id="eMood"></select></div>
   </div>
-  <div class="wavebox"><canvas id="wave" tabindex="0" role="slider" aria-label="Position im Track" aria-valuemin="0"></canvas><div id="secs" aria-hidden="true"></div></div>
-  <div class="cuerow"><div id="cues"></div>
-    <div class="cuetools"><span id="time">0:00 / 0:00</span><button id="addCue" class="btn sm">Cue hier setzen</button><button id="undo" class="btn sm" disabled>Rückgängig</button></div></div>
+  <canvas id="wave" tabindex="0" role="slider" aria-label="Position im Track" aria-valuemin="0"></canvas>
+  <div id="secs" aria-hidden="true"></div>
+  <div class="cuerow"><div id="cues"></div><button id="addCue" class="btn">Cue setzen</button></div>
 </section>
 
-<section class="band work">
-  <div class="lib">
-    <div class="filters">
-      <input id="q" type="search" placeholder="Titel, Künstler, Ordner" aria-label="Suche">
-      <div class="pair"><input id="bMin" inputmode="decimal" placeholder="BPM von" aria-label="BPM von"><input id="bMax" inputmode="decimal" placeholder="bis" aria-label="BPM bis"></div>
-      <div class="pair"><select id="eMin" aria-label="Energie von"></select><select id="eMax" aria-label="Energie bis"></select></div>
-      <select id="fMood" aria-label="Stimmung filtern"></select>
-      <select id="sort" aria-label="Sortierung"><option value="added">Reihenfolge im Ordner</option><option value="title">Titel</option><option value="bpm">BPM</option><option value="key">Tonart</option><option value="energy">Energie</option><option value="fit">Passt nach dem Track im Deck</option></select>
-      <button id="reset" class="btn sm">Filter leeren</button>
+<div class="tabs"><button data-v="lib" aria-pressed="true">Sammlung</button><button data-v="set" aria-pressed="false">Set <span id="setN"></span></button></div>
+
+<main>
+  <nav id="nav" aria-label="Gruppen"></nav>
+  <section class="lib" aria-label="Sammlung">
+    <div class="tools">
+      <input id="q" type="search" placeholder="Suchen" aria-label="Suchen">
+      <select id="grp" aria-label="Gruppe"></select>
+      <span class="rng">BPM <input id="bMin" inputmode="decimal" placeholder="von" aria-label="BPM von"> – <input id="bMax" inputmode="decimal" placeholder="bis" aria-label="BPM bis"></span>
+      <label class="chk"><input type="checkbox" id="fit"> Passend zum Deck</label>
+      <span id="count"></span>
     </div>
-    <p id="count"></p>
-    <ol id="list"></ol>
-    <button id="more" class="btn" hidden>Mehr anzeigen</button>
-  </div>
-  <aside class="set">
-    <div class="sethead"><input id="setName" aria-label="Name des Sets" value="Samstag" autocomplete="off"><span id="setSum"></span></div>
-    <div id="curve" aria-hidden="true"></div>
+    <p id="note" hidden>Zum Ausprobieren sind sechs künstliche Beispieltracks geladen. Sie verschwinden, sobald du deinen Musikordner hinzufügst. Deine Dateien bleiben auf deinem Gerät.</p>
+    <div class="scroll" id="pane">
+      <table>
+        <thead><tr id="head"></tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+      <div id="more"></div>
+    </div>
+  </section>
+  <aside class="set" aria-label="Set">
+    <div class="sethead"><input id="setName" aria-label="Name des Sets" value="Neues Set" autocomplete="off"><button id="clearSet" class="btn">Leeren</button></div>
+    <p id="setSum"></p>
+    <div id="curve" title="Energieverlauf" aria-hidden="true"></div>
     <ol id="setList"></ol>
     <div class="build">
-      <label>Dauer <select id="len"><option value="30">30 min</option><option value="60">1 Std.</option><option value="90">1½ Std.</option><option value="120" selected>2 Std.</option><option value="180">3 Std.</option><option value="240">4 Std.</option></select></label>
-      <label>Verlauf <select id="shape"><option value="up">Aufbauen</option><option value="wave" selected>Wellen</option><option value="peak">Peak in der Mitte</option><option value="flat">Gleichbleibend</option></select></label>
-      <button id="auto" class="btn main">Set vorschlagen</button><button id="clearSet" class="btn sm">Leeren</button>
-      <p>Der Vorschlag nutzt die gefilterten Tracks und achtet auf Tonart, Tempo und Energie.</p>
+      <label for="len">Dauer</label><select id="len"><option value="30">30 min</option><option value="60">1 Std.</option><option value="90">1½ Std.</option><option value="120" selected>2 Std.</option><option value="180">3 Std.</option><option value="240">4 Std.</option></select>
+      <label for="shape">Energieverlauf</label><select id="shape"><option value="up">Ansteigend</option><option value="wave" selected>Wellen</option><option value="peak">Peak in der Mitte</option><option value="flat">Gleichbleibend</option></select>
+      <button id="auto" class="btn" title="Nutzt die Tracks der aktuellen Ansicht">Set vorschlagen</button>
     </div>
   </aside>
-</section>
+</main>
 
 <dialog id="exp" aria-labelledby="expT">
   <form method="dialog"><h2 id="expT">Exportieren</h2><button class="x" aria-label="Schließen">×</button></form>
   <div id="roots"></div>
   <div class="opts">
-    <label>Tonart als <select id="oKey"><option value="cam">Camelot (8A)</option><option value="std">Note (Am)</option></select></label>
-    <label>Cues verschieben (ms) <input id="oOff" inputmode="numeric" value="0"></label>
-    <label class="chk"><input type="checkbox" id="oMem"> Cues zusätzlich als Memory Cues</label>
-    <label class="chk"><input type="checkbox" id="oRel"> Energie relativ zu meiner Bibliothek (1 bis 10 gleichmäßig verteilt)</label>
+    <label for="oKey">Tonart</label><select id="oKey"><option value="cam">Camelot (8A)</option><option value="std">Note (Am)</option></select>
+    <label for="oOff">Cues verschieben (ms)</label><input id="oOff" inputmode="numeric" value="0">
+    <label class="chk"><input type="checkbox" id="oMem"> Cues auch als Memory Cues speichern</label>
+    <label class="chk"><input type="checkbox" id="oRel"> Energie gleichmäßig über meine Sammlung verteilen</label>
   </div>
-  <div class="acts"><button id="xXml" class="btn main">rekordbox-XML</button><button id="xM3u" class="btn">Set als M3U8</button><button id="xCsv" class="btn">Liste als CSV</button></div>
   <p id="expMsg" role="status"></p>
-  <h3>So kommt es in rekordbox</h3>
-  <ol class="steps">
-    <li>Sichere zuerst deine Sammlung über das Datei-Menü (Backup Library).</li>
+  <div class="acts"><button id="xXml" class="btn main">rekordbox-XML</button><button id="xM3u" class="btn">Set als M3U8</button><button id="xCsv" class="btn">Liste als CSV</button></div>
+  <details><summary>Import in rekordbox</summary>
+  <ol>
+    <li>Sammlung über das Datei-Menü sichern (Backup Library).</li>
     <li>Einstellungen, Erweitert, Datenbank: unter „rekordbox xml“ die gespeicherte Datei auswählen.</li>
     <li>Einstellungen, Ansicht, Layout: „rekordbox xml“ einschalten.</li>
-    <li>Links im Baum „rekordbox xml“ öffnen, Tracks oder Playlists markieren, Rechtsklick, in die Sammlung importieren (Import To Collection).</li>
+    <li>Im Baum links „rekordbox xml“ öffnen, Tracks oder Playlists markieren, Rechtsklick, in die Sammlung importieren (Import To Collection).</li>
   </ol>
-  <p>Probiere es zuerst mit einem einzelnen Track. Vorhandene Cues dieses Tracks werden beim Import ersetzt. Sitzen die Cues hörbar daneben, was bei manchen MP3s vorkommt, gleiche es mit „Cues verschieben“ aus.</p>
+  <p>Teste es zuerst mit einem einzelnen Track, denn vorhandene Cues können ersetzt werden. Sitzen die Cues hörbar daneben, gleiche es mit „Cues verschieben“ aus.</p></details>
 </dialog>
-<div id="drop" hidden>Musik hier loslassen</div>
+<div id="drop" hidden>Musik hier ablegen</div>
 <audio id="audio" preload="auto"></audio>
 <script>/* Plattenwart – Analyse-Engine.
    Reine Funktion ohne DOM: läuft im Web Worker (Browser) und in Node (Tests).
@@ -544,14 +563,14 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
   const camelotOf = {}, nameOf = {};
   for (let r = 0; r < 12; r++) for (const m of [true, false]) { const c = EN.camelot(r, m), n = EN.keyName(r, m); camelotOf[n] = c; nameOf[c] = n; }
   for (let i = 1; i <= 12; i++) KEYS.push(i + 'A', i + 'B');
-  const CUE = { start: ['#5fd0b5', [40, 200, 160]], bass: ['#b79be6', [150, 110, 240]], break: ['#7fb8ff', [60, 140, 255]], drop: ['#ff7056', [255, 80, 50]], outro: ['#f3c969', [240, 190, 40]], own: ['#f29ad0', [240, 90, 180]] };
+  const CUE = { start: ['#58b98a', [70, 190, 130]], bass: ['#a58ad8', [150, 110, 240]], break: ['#5f9fdc', [60, 140, 255]], drop: ['#e0604c', [255, 80, 50]], outro: ['#d9b24c', [240, 190, 40]], own: ['#c9ccd0', [220, 220, 220]] };
   const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
   const bpmTxt = b => b.toLocaleString('de-DE', { maximumFractionDigits: 2 });
   const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const keyColor = c => `hsl(${(parseInt(c) - 1) * 30 + 340} ${c.endsWith('A') ? '62% 70%' : '78% 80%'})`;
+  const fitsDeck = t => cur && cur.r && t.r && t !== cur && keyDist(cur.r.camelot, t.r.camelot) <= 1;
 
-  let tracks = [], cur = null, set = [], shown = 150, undo = [], prefs = {};
+  let tracks = [], cur = null, set = [], shown = 200, grp = 'all', undo = [], prefs = {};
   const byId = new Map();
 
   // ---------- Speicher: Analyse und Änderungen bleiben im Browser ----------
@@ -626,13 +645,14 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
       if (!byId.has(t.id)) continue;
       done++; paintRow(t); progress(); if (!cur && t.st === 'ok') load(t); if (t.demo && done === total) demoSet();
     }
-    lanes[i].busy = false; if (lanes.every(l => !l.busy)) { lanes.forEach(l => { if (l.w) l.w.terminate(); l.w = null; }); progress(); refresh(); }
+    lanes[i].busy = false; if (lanes.every(l => !l.busy)) { lanes.forEach(l => { if (l.w) l.w.terminate(); l.w = null; }); progress(); paintNav(); refresh(); }
   }
   function pump() { if (!t0) t0 = Date.now(); for (let i = 0; i < LANES; i++) { lanes[i] = lanes[i] || { busy: false }; if (!lanes[i].busy && queue.length) { lanes[i].busy = true; lane(i); } } progress(); }
   function progress() {
     const act = done < total, bad = tracks.filter(t => t.st === 'err').length, demo = tracks.some(t => t.demo); $('bar').hidden = !act; $('bar').firstElementChild.style.width = (total ? done / total * 100 : 0) + '%';
     if (act) { const left = done > 3 ? (Date.now() - t0) / done * (total - done) / 1000 : 0; $('status').textContent = demo ? `Beispielmusik wird analysiert: ${done} von ${total}` : `${done} von ${total} Tracks analysiert${left ? ', noch etwa ' + (left > 90 ? Math.round(left / 60) + ' Minuten' : Math.max(5, Math.round(left / 5) * 5) + ' Sekunden') : ''}`; }
-    else { t0 = 0; const n = tracks.filter(t => t.r).length, off = tracks.some(t => t.r && !t.file); $('status').textContent = demo ? 'Das sind künstliche Beispieltracks. Wähle deinen Musikordner, deine Dateien bleiben auf deinem Gerät.' : `${n} Tracks fertig${bad ? `, ${bad} übersprungen` : ''}${off ? '. Zum Abspielen den Ordner erneut wählen.' : ''}`; }
+    else { t0 = 0; const n = tracks.filter(t => t.r).length, off = tracks.some(t => t.r && !t.file); $('status').textContent = demo ? '' : `${n.toLocaleString('de-DE')} Tracks analysiert${bad ? `, ${bad} nicht lesbar` : ''}${off ? '. Zum Abspielen den Ordner erneut hinzufügen.' : ''}`; }
+    $('note').hidden = !demo;
   }
 
   // ---------- Import ----------
@@ -647,7 +667,7 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
       const i = path.indexOf('/'), name = path.split('/').pop(), t = { id, path, root: i > 0 ? path.slice(0, i) : '', rel: i > 0 ? path.slice(i + 1) : path, name, size: file.size, file, st: 'wait', ...fromName(name) };
       tracks.push(t); byId.set(id, t); queue.push(t); total++;
     }
-    if (cur && !audio.src) load(cur); refresh(); pump(); paintSet();
+    if (cur && !audio.src) load(cur); grp = 'all'; paintNav(); refresh(); pump(); paintSet();
   }
   for (const id of ['dir', 'files']) $(id).onchange = e => { addFiles([...e.target.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name }))); e.target.value = ''; };
   let depth = 0; const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
@@ -664,50 +684,69 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
   const cost = (a, b, e) => keyDist(a.r.camelot, b.r.camelot) + Math.max(0, bpmGap(a.r.bpm, b.r.bpm) - 1) * 0.55 + Math.abs(b.r.energy - e) * 0.7 + (a.artist && a.artist === b.artist ? 1.5 : 0);
 
   // ---------- Liste ----------
-  const F = ['q', 'bMin', 'bMax', 'eMin', 'eMax', 'fMood', 'sort'];
+  const GROUPS = [['all', 'Alle Tracks'], ['Energie'], ['e1-3', '1–3 Warm-up'], ['e4-5', '4–5 Aufbau'], ['e6-7', '6–7 Hauptteil'], ['e8-10', '8–10 Peak'], ['Stimmung'], ...MOODS.map(m => ['m' + m, m])];
+  const inGroup = (t, g) => { if (g === 'all') return true; if (g === 'err') return t.st === 'err'; if (!t.r) return false; if (g[0] === 'm') return t.r.mood === g.slice(1); const [a, b] = g.slice(1).split('-'); return t.r.energy >= +a && t.r.energy <= +b; };
+  const keyNo = t => parseInt(t.r.camelot) * 2 + (t.r.camelot.endsWith('B') ? 1 : 0);
+  // Spalten: [Schlüssel, Name, Breite, Sortierwert, Klasse]
+  const COLS = [['title', 'Titel', '', t => t.title.toLowerCase()], ['artist', 'Künstler', '18%', t => (t.artist || '').toLowerCase(), 'c-artist'], ['', 'Vorschau', '120px', null, 'c-wave'], ['bpm', 'BPM', '64px', t => t.r.bpm, 'n'], ['key', 'Tonart', '62px', keyNo], ['energy', 'Energie', '88px', t => t.r.energy, 'c-energy'], ['mood', 'Stimmung', '112px', t => t.r.mood, 'c-mood'], ['dur', 'Dauer', '58px', t => t.r.dur, 'n c-dur'], ['', '', '42px', null]];
+  let sort = { col: '', dir: 1 };
   function filtered() {
-    const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean), a = num($('bMin').value), b = num($('bMax').value), e0 = +$('eMin').value, e1 = +$('eMax').value, m = $('fMood').value, s = $('sort').value, strict = a || b || e0 > 1 || e1 < 10 || m;
-    const l = tracks.filter(t => { const h = `${t.title} ${t.artist} ${t.path || ''} ${t.genre || ''}`.toLowerCase(); if (!q.every(w => h.includes(w))) return false; if (!t.r) return !strict && s !== 'fit'; return (!a || t.r.bpm >= a) && (!b || t.r.bpm <= b) && t.r.energy >= e0 && t.r.energy <= e1 && (!m || t.r.mood === m) && !(s === 'fit' && t === cur); });
-    const k = { title: t => t.title.toLowerCase(), bpm: t => (t.r ? t.r.bpm : 999), key: t => (t.r ? parseInt(t.r.camelot) * 2 + (t.r.camelot.endsWith('B') ? 1 : 0) : 99), energy: t => (t.r ? -t.r.energy : 9), fit: t => (cur && cur.r ? cost(cur, t, cur.r.energy) : 0) }[s];
-    if (k) { const m2 = new Map(l.map(t => [t, k(t)])); l.sort((x, y) => { const p = m2.get(x), r = m2.get(y); return typeof p === 'string' ? p.localeCompare(r, 'de') : p - r; }); }
+    const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean), a = num($('bMin').value), b = num($('bMax').value), fit = $('fit').checked && cur && cur.r;
+    const l = tracks.filter(t => { const h = `${t.title} ${t.artist} ${t.path || ''} ${t.genre || ''}`.toLowerCase(); if (!inGroup(t, grp) || !q.every(w => h.includes(w))) return false; if (!t.r) return !a && !b && !fit; return (!a || t.r.bpm >= a) && (!b || t.r.bpm <= b) && (!fit || (fitsDeck(t) && bpmGap(cur.r.bpm, t.r.bpm) <= 6)); });
+    const c = COLS.find(c => c[0] && c[0] === sort.col), k = c ? c[3] : fit ? t => cost(cur, t, cur.r.energy) : null, d = c ? sort.dir : 1;
+    if (k) { const v = new Map(l.map(t => [t, t.r || c && (c[0] === 'title' || c[0] === 'artist') ? k(t) : null])); l.sort((x, y) => { const p = v.get(x), r = v.get(y); if (p === null || r === null) return (p === null) - (r === null); return d * (typeof p === 'string' ? p.localeCompare(r, 'de') : p - r); }); }
     return l;
   }
+  function paintHead() {
+    const h = $('head'); h.textContent = ''; for (const [k, n, w, , cl] of COLS) { const th = el('th', cl || ''); if (w) th.style.width = w; const b = el(k ? 'button' : 'span', '', n + (k && sort.col === k ? (sort.dir > 0 ? ' ↑' : ' ↓') : '')); if (k) { if (sort.col === k) th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending'); b.onclick = () => { sort = sort.col !== k ? { col: k, dir: 1 } : sort.dir > 0 ? { col: k, dir: -1 } : { col: '', dir: 1 }; prefs.sort2 = sort; savePrefs(); paintHead(); refresh(); }; } else { b.style.cssText = 'padding:0 8px;color:var(--dim)'; } th.append(b); h.append(th); }
+  }
+  function paintNav() {
+    const N = $('nav'), S = $('grp'), G = [...GROUPS]; if (tracks.some(t => t.st === 'err')) G.splice(1, 0, ['err', 'Nicht lesbar']); else if (grp === 'err') grp = 'all'; N.textContent = ''; S.textContent = ''; let box = S;
+    for (const [g, n] of G) { if (!n) { N.append(el('h2', '', g)); box = el('optgroup'); box.label = g; S.append(box); continue; } const c = tracks.filter(t => inGroup(t, g)).length, b = el('button', c ? '' : 'none', n), o = el('option', '', `${n} (${c})`); b.append(el('span', '', c.toLocaleString('de-DE'))); b.setAttribute('aria-current', g === grp); b.onclick = () => pick(g); N.append(b); o.value = g; box.append(o); }
+    S.value = grp;
+  }
+  const pick = g => { grp = g; shown = 200; $('pane').scrollTop = 0; paintNav(); refresh(); };
   function bars(c, r, h) {
     const w = c.clientWidth, d = Math.min(2, devicePixelRatio || 1); if (!w) return null; c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d);
-    const W = r.wave, n = W.length / 3, mid = h / 2; const bw = 1; for (let x = 0; x < w; x += bw) { const a = Math.floor(x / w * n), b = Math.max(a + 1, Math.floor((x + bw) / w * n)); [['#ff7056', 1], ['#b79be6', 0.72], ['#f7eff9', 0.42]].forEach(([col, k], j) => { let v = 0; for (let i = a; i < b; i++) v = Math.max(v, W[i * 3 + j]); const q = v / 255 * mid * k; g.fillStyle = col; g.fillRect(x, mid - q, bw, 2 * q); }); }
+    const W = r.wave, n = W.length / 3, mid = h / 2; const bw = 1; for (let x = 0; x < w; x += bw) { const a = Math.floor(x / w * n), b = Math.max(a + 1, Math.floor((x + bw) / w * n)); [['#2f62c9', 1], ['#cf8a45', 0.7], ['#eceff2', 0.38]].forEach(([col, k], j) => { let v = 0; for (let i = a; i < b; i++) v = Math.max(v, W[i * 3 + j]); const q = v / 255 * mid * k; g.fillStyle = col; g.fillRect(x, mid - q, bw, 2 * q); }); }
     return g;
   }
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); const t = byId.get(e.target.dataset.id); if (t && t.r) bars(e.target, t.r, 34); } }), { rootMargin: '200px' });
-  function fillRow(li, t) {
-    li.className = (t === cur ? 'sel ' : '') + (t.st === 'err' ? 'err' : ''); li.textContent = '';
-    const b = el('button', 't'); b.append(el('b', '', t.title), el('span', '', t.artist || (t.demo ? 'Beispieltrack' : t.root || t.name))); li.append(b); b.onclick = e => { e.stopPropagation(); if (t.r) load(t, true); };
-    if (!t.r) { li.append(el('span', 'msg', t.st === 'err' ? t.err : t.st === 'work' ? 'wird analysiert …' : 'wartet')); return; }
-    const c = el('canvas'); c.dataset.id = t.id; const k = el('span'), ks = el('span', 'key', t.r.camelot); ks.style.background = keyColor(t.r.camelot); ks.title = nameOf[t.r.camelot]; k.append(ks);
-    const bp = el('span', 'bpm', bpmTxt(t.r.bpm)); if (!t.r.steady) { bp.textContent = '~' + bp.textContent; bp.title = 'Tempo schwankt oder ist unsicher'; }
-    const e = el('span', 'en', t.r.energy); e.style.setProperty('--e', t.r.energy * 10 + '%'); const p = el('button', 'plus', '+'); p.setAttribute('aria-label', `${t.title} zum Set hinzufügen`); p.onclick = ev => { ev.stopPropagation(); pushUndo(); set.push(t.id); paintSet(true); };
-    li.append(c, bp, k, e, el('span', 'mood', t.r.mood), p); io.observe(c);
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); const t = byId.get(e.target.dataset.id); if (t && t.r) bars(e.target, t.r, 20); } }), { rootMargin: '200px' });
+  function fillRow(tr, t) {
+    tr.className = (t === cur ? 'sel ' : '') + (t.st === 'err' ? 'err' : ''); tr.textContent = ''; const td = (cl, x) => { const d = el('td', cl, x); tr.append(d); return d; };
+    const T = td('', t.title); T.title = t.path || t.title; T.append(el('span', 'sub dim', t.artist || '')); td('c-artist dim', t.artist || '');
+    if (!t.r) { const m = td('dim', t.st === 'err' ? t.err : t.st === 'work' ? 'Wird analysiert' : 'Wartet'); m.colSpan = 7; if (t.st === 'err') m.className = ''; return; }
+    const c = el('canvas'); c.dataset.id = t.id; td('c-wave').append(c); io.observe(c);
+    const b = td('n', (t.r.steady ? '' : '~') + bpmTxt(t.r.bpm)); if (!t.r.steady) b.title = 'Tempo schwankt oder ist unsicher';
+    const k = td(fitsDeck(t) ? 'fits' : '', t.r.camelot); k.title = nameOf[t.r.camelot] + (fitsDeck(t) ? ', passt zum Track im Deck' : '');
+    const e = el('div', 'en'), i = el('i'); i.style.setProperty('--e', t.r.energy * 10 + '%'); e.append(el('b', '', t.r.energy), i); td('c-energy').append(e); td('c-mood', t.r.mood); td('n c-dur dim', fmt(t.r.dur));
+    const inn = set.includes(t.id), p = el('button', 'add' + (inn ? ' in' : ''), inn ? '✓' : '+'); p.title = inn ? 'Aus dem Set entfernen' : 'Zum Set hinzufügen'; p.setAttribute('aria-label', `${t.title}: ${p.title}`); p.onclick = ev => { ev.stopPropagation(); pushUndo(); set = inn ? set.filter(x => x !== t.id) : [...set, t.id]; paintSet(true); }; p.ondblclick = ev => ev.stopPropagation(); const z = td('', null); z.style.padding = '0'; z.append(p);
   }
-  const rows = new Map(); let soon = 0;
-  function paintRow(t) { const li = rows.get(t.id); if (li) fillRow(li, t); if (!soon) soon = setTimeout(() => { soon = 0; count(); }, 400); }
-  function count(l) { l = l || filtered(); $('count').textContent = `${l.length.toLocaleString('de-DE')} von ${tracks.length.toLocaleString('de-DE')} Tracks`; return l; }
+  const rows = new Map(); let soon = 0, view = [];
+  function paintRow(t) { const li = rows.get(t.id); if (li) fillRow(li, t); if (!soon) soon = setTimeout(() => { soon = 0; paintNav(); count(); }, 500); }
+  function count(l) { l = l || filtered(); $('count').textContent = `${l.length.toLocaleString('de-DE')} Track${l.length === 1 ? '' : 's'}`; return l; }
+  function append(a, b) { for (const t of view.slice(a, b)) { const tr = el('tr'); rows.set(t.id, tr); tr.onclick = () => { if (t.r && t !== cur) load(t, !audio.paused); }; tr.ondblclick = () => { if (t.r && audio.paused) toggle(); }; fillRow(tr, t); $('list').append(tr); } }
   function refresh() {
-    const l = count(), o = $('list'); io.disconnect(); rows.clear(); o.textContent = '';
-    for (const t of l.slice(0, shown)) { const li = el('li'); rows.set(t.id, li); li.onclick = () => t.r && load(t, true); fillRow(li, t); o.append(li); }
-    if (!l.length) o.append(el('p', 'hint', 'Kein Track passt zu diesen Filtern.')); $('more').hidden = l.length <= shown; document.querySelectorAll('#list canvas').forEach(c => io.observe(c));
+    view = count(); io.disconnect(); rows.clear(); $('list').textContent = ''; append(0, shown);
+    if (!view.length) { const tr = el('tr'), d = el('td', 'empty', $('fit').checked && cur ? `In dieser Ansicht passt kein Track zu „${cur.title}“.` : 'Keine Tracks in dieser Ansicht.'); d.colSpan = 9; tr.append(d); $('list').append(tr); }
   }
-  F.forEach(id => $(id).addEventListener('input', () => { shown = 150; prefs[id] = $(id).value; savePrefs(); refresh(); })); $('more').onclick = () => { shown += 300; refresh(); };
-  $('reset').onclick = () => { ['q', 'bMin', 'bMax', 'fMood'].forEach(i => { $(i).value = ''; }); $('eMin').value = 1; $('eMax').value = 10; F.forEach(i => { prefs[i] = $(i).value; }); savePrefs(); refresh(); };
+  new IntersectionObserver(e => { if (e[0].isIntersecting && shown < view.length) { append(shown, shown + 200); shown += 200; } }, { rootMargin: '600px' }).observe($('more'));
+  for (const id of ['q', 'bMin', 'bMax', 'fit']) $(id).addEventListener('input', () => { shown = 200; refresh(); });
+  $('grp').onchange = () => pick($('grp').value);
+  document.querySelectorAll('.tabs button').forEach(b => { b.onclick = () => { document.body.dataset.view = b.dataset.v; document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); }; });
 
   // ---------- Deck ----------
   const audio = $('audio'); let base = null, drag = null, lastUrl = '';
   const dur = () => (cur && cur.r ? cur.r.dur : 0), pos = () => audio.currentTime || 0;
   function stop() { audio.pause(); audio.removeAttribute('src'); if (lastUrl) URL.revokeObjectURL(lastUrl); lastUrl = ''; }
+  // Nur Markierung und Tonart-Farbe ändern, Zeilen nicht neu bauen
+  function mark(tr, t) { tr.classList.toggle('sel', t === cur); const k = tr.cells[4]; if (k) k.className = fitsDeck(t) ? 'fits' : ''; }
   function load(t, auto) {
-    if (t === cur && lastUrl) { if (auto) toggle(); return; } const was = cur; cur = t; stop();
+    if (t === cur && lastUrl) { if (auto) toggle(); return; } cur = t; stop();
     if (t.file) { let f = t.file; const go = () => { if (cur !== t) return; lastUrl = URL.createObjectURL(f); audio.src = lastUrl; if (auto) audio.play().catch(() => {}); }; if (/\.aiff?$/i.test(t.name || '')) f.arrayBuffer().then(b => { f = new Blob([aiffToWav(b)], { type: 'audio/wav' }); go(); }).catch(() => {}); else go(); }
-    if (was) paintRow(was); paintRow(t); paintDeck(); if ($('sort').value === 'fit') refresh();
+    paintDeck(); if ($('fit').checked) refresh(); else { rows.forEach((tr, id) => { const x = byId.get(id); if (x && x.r) mark(tr, x); }); paintRow(t); } document.querySelectorAll('#setList li').forEach(l => l.classList.toggle('sel', l.dataset.id === t.id));
   }
-  function toggle() { if (!lastUrl) { if (cur && !cur.file) $('status').textContent = 'Zum Abspielen bitte den Musikordner erneut wählen.'; return; } if (audio.paused) audio.play().catch(() => { $('status').textContent = 'Dieses Format kann der Browser nicht abspielen.'; }); else audio.pause(); }
+  function toggle() { if (!lastUrl) { if (cur && !cur.file) $('status').textContent = 'Zum Abspielen den Ordner erneut hinzufügen.'; return; } if (audio.paused) audio.play().catch(() => { $('status').textContent = 'Dieses Format kann der Browser nicht abspielen.'; }); else audio.pause(); }
   const seek = t => { if (lastUrl) audio.currentTime = clamp(t, 0, Math.max(0, dur() - 0.05)); drawHead(); };
   audio.onplay = audio.onpause = audio.onended = () => { $('playIcon').setAttribute('d', audio.paused ? 'M7 4l13 8-13 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z'); $('play').setAttribute('aria-label', audio.paused ? 'Abspielen' : 'Pause'); loop(); };
   audio.onseeked = () => drawHead(); $('play').onclick = toggle;
@@ -716,18 +755,18 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
   function drawWave() { const c = $('wave'); if (!cur || !cur.r) { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); base = null; return; } const g = bars(c, cur.r, WH()); if (!g) return; base = document.createElement('canvas'); base.width = c.width; base.height = c.height; base.getContext('2d').drawImage(c, 0, 0); drawHead(); }
   function drawHead() {
     $('time').textContent = `${fmt(pos())} / ${fmt(dur())}`; const c = $('wave'); if (!base || !cur) return; const g = c.getContext('2d'), w = c.clientWidth, h = WH(), d = c.width / w, x = pos() / dur() * w;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(base, 0, 0); g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#150a1b99'; g.fillRect(0, 0, x, h);
-    g.font = '700 14px Archivo, sans-serif'; cur.r.cues.forEach((q, i) => { const X = clamp(q.t / dur() * w, 1, w - 1), col = CUE[q.kind][0]; g.fillStyle = col; g.fillRect(X - 1, 0, 2, h); const L = X > w - 24; g.fillRect(L ? X - 20 : X, 0, 20, 22); g.fillStyle = '#1a0c1f'; g.fillText('ABCDEFGH'[i], (L ? X - 20 : X) + 5, 16); });
-    g.fillStyle = '#fff'; g.fillRect(x - 1, 0, 2.5, h); c.setAttribute('aria-valuemax', Math.round(dur())); c.setAttribute('aria-valuenow', Math.round(pos())); c.setAttribute('aria-valuetext', fmt(pos()));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(base, 0, 0); g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#0b0c0d99'; g.fillRect(0, 0, x, h);
+    g.font = '700 12px "Segoe UI", system-ui, sans-serif'; cur.r.cues.forEach((q, i) => { const X = clamp(q.t / dur() * w, 1, w - 1), col = CUE[q.kind][0]; g.fillStyle = col; g.fillRect(X - 0.5, 0, 1.5, h); const L = X > w - 18; g.fillRect(L ? X - 15 : X, 0, 15, 15); g.fillStyle = '#111'; g.fillText('ABCDEFGH'[i], (L ? X - 15 : X) + 3.5, 12); });
+    g.fillStyle = '#fff'; g.fillRect(x - 0.75, 0, 1.5, h); c.setAttribute('aria-valuemax', Math.round(dur())); c.setAttribute('aria-valuenow', Math.round(pos())); c.setAttribute('aria-valuetext', fmt(pos()));
   }
   function paintDeck() {
-    const r = cur && cur.r; $('eTitle').value = cur ? cur.title : 'Wird vorbereitet …'; $('eArtist').value = cur ? cur.artist || (cur.demo ? 'Beispieltrack' : '') : ''; for (const i of ['eTitle', 'eArtist', 'eBpm', 'eKey', 'eEnergy', 'eMood', 'half', 'dbl', 'addCue', 'play']) $(i).disabled = !r;
+    const r = cur && cur.r; $('eTitle').value = cur ? cur.title : 'Kein Track geladen'; $('eArtist').value = cur ? cur.artist || (cur.demo ? 'Beispieltrack' : '') : ''; for (const i of ['eTitle', 'eArtist', 'eBpm', 'eKey', 'eEnergy', 'eMood', 'half', 'dbl', 'addCue', 'play']) $(i).disabled = !r;
     $('eBpm').value = r ? bpmTxt(r.bpm) : ''; if (r) { $('eKey').value = r.camelot; $('eEnergy').value = r.energy; $('eMood').value = r.mood; }
     const S = $('secs'), C = $('cues'); S.textContent = ''; C.textContent = ''; if (r) {
       r.sections.forEach(s => { const i = el('i', s.kind, s.kind); i.style.flex = `${Math.max(0.1, s.end - s.start)} 1 0`; S.append(i); });
       r.cues.forEach((q, i) => {
-        const w = el('div', 'cue'), go = el('button', 'go'), nm = el('input'), del = el('button', 'del', '×'); w.style.setProperty('--c', CUE[q.kind][0]); go.append(el('b', '', 'ABCDEFGH'[i])); go.setAttribute('aria-label', `Zu Cue ${q.name} springen`); go.onclick = () => { seek(q.t); if (audio.paused) toggle(); };
-        nm.value = q.name; nm.setAttribute('aria-label', 'Name des Cues'); nm.style.setProperty('--w', Math.max(4, q.name.length + 1) * 9 + 'px'); nm.onchange = () => { pushUndo(cur); q.name = nm.value.trim() || 'Cue'; edited(); }; del.setAttribute('aria-label', `Cue ${q.name} löschen`); del.onclick = () => { pushUndo(cur); r.cues.splice(i, 1); edited(); };
+        const w = el('div', 'cue'), go = el('button', 'go', 'ABCDEFGH'[i]), nm = el('input'), del = el('button', 'del', '×'); w.style.setProperty('--c', CUE[q.kind][0]); go.setAttribute('aria-label', `Zu Cue ${q.name} springen`); go.onclick = () => { seek(q.t); if (audio.paused) toggle(); };
+        nm.value = q.name; nm.setAttribute('aria-label', 'Name des Cues'); nm.style.setProperty('--w', Math.max(4, q.name.length + 1) * 8 + 8 + 'px'); nm.onchange = () => { pushUndo(cur); q.name = nm.value.trim() || 'Cue'; edited(); }; del.setAttribute('aria-label', `Cue ${q.name} löschen`); del.onclick = () => { pushUndo(cur); r.cues.splice(i, 1); edited(); };
         w.append(go, nm, el('small', '', fmt(q.t)), del); C.append(w);
       });
       $('addCue').disabled = r.cues.length >= 8;
@@ -744,7 +783,7 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
   const snapT = t => { const p = 60 / cur.r.bpm, g = cur.r.grid % p; return cur.r.steady ? clamp(Math.round((t - g) / p) * p + g, 0, dur()) : t; };
   $('addCue').onclick = () => { if (cur.r.cues.length >= 8) return; pushUndo(cur); cur.r.cues.push({ name: 'Cue', t: Math.round(snapT(pos()) * 1000) / 1000, kind: 'own' }); edited(); };
   { const c = $('wave'), at = e => { const b = c.getBoundingClientRect(); return clamp((e.clientX - b.left) / b.width, 0, 1) * dur(); };
-    c.onpointerdown = e => { if (!cur || !cur.r) return; const b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, i = y < 34 ? cur.r.cues.findIndex(q => { const X = q.t / dur() * b.width; return X > b.width - 24 ? x > X - 24 && x < X + 4 : x > X - 5 && x < X + 25; }) : -1; c.setPointerCapture(e.pointerId); drag = i >= 0 ? { q: cur.r.cues[i], x, moved: false, s: snap(cur) } : { seek: true }; if (drag.seek) seek(at(e)); };
+    c.onpointerdown = e => { if (!cur || !cur.r) return; const b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, i = y < 22 ? cur.r.cues.findIndex(q => { const X = q.t / dur() * b.width; return X > b.width - 18 ? x > X - 20 && x < X + 5 : x > X - 6 && x < X + 21; }) : -1; c.setPointerCapture(e.pointerId); drag = i >= 0 ? { q: cur.r.cues[i], x, moved: false, s: snap(cur) } : { seek: true }; if (drag.seek) seek(at(e)); };
     c.onpointermove = e => { if (!drag) return; if (drag.seek) return seek(at(e)); const x = e.clientX - c.getBoundingClientRect().left; if (!drag.moved && Math.abs(x - drag.x) < 4) return; drag.moved = true; drag.q.t = Math.round(snapT(at(e)) * 1000) / 1000; drawHead(); };
     c.onpointerup = c.onpointercancel = () => { const d = drag; drag = null; if (!d || d.seek) return; if (d.moved) { undo.push({ id: cur.id, s: d.s }); $('undo').disabled = false; edited(); } else seek(d.q.t); }; }
   addEventListener('keydown', e => {
@@ -756,15 +795,16 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
 
   // ---------- Set ----------
   function paintSet(save) {
-    const T = set.map(i => byId.get(i)).filter(t => t && t.r), o = $('setList'), c = $('curve'); o.textContent = ''; c.textContent = '';
-    $('setSum').textContent = T.length ? `${T.length} Tracks, ${fmt(T.reduce((a, t) => a + t.r.dur, 0))}` : '';
+    const T = set.map(i => byId.get(i)).filter(t => t && t.r), o = $('setList'), c = $('curve'), top = o.scrollTop; o.textContent = ''; c.textContent = '';
+    $('setSum').textContent = T.length ? `${T.length} Track${T.length === 1 ? '' : 's'}, ${fmt(T.reduce((a, t) => a + t.r.dur, 0))}${T.length > 1 ? `, gemixt etwa ${fmt(T.reduce((a, t) => a + t.r.dur * 0.85, 0))}` : ''}` : ''; $('setN').textContent = T.length || ''; $('clearSet').disabled = !T.length;
+    rows.forEach((tr, id) => { const t = byId.get(id), b = tr.querySelector('.add'); if (t && b && b.classList.contains('in') !== set.includes(id)) fillRow(tr, t); });
     T.forEach((t, i) => {
-      const b = el('i'); b.style.height = t.r.energy * 10 + '%'; c.append(b); const li = el('li'), n = el('button', 't'), p = T[i - 1], info = el('span', '', `${bpmTxt(t.r.bpm)} BPM, Energie ${t.r.energy}`); n.append(el('b', '', t.title), info); n.onclick = () => load(t, true);
-      if (p) { const kd = keyDist(p.r.camelot, t.r.camelot), bg = bpmGap(p.r.bpm, t.r.bpm), w = [kd >= 2 && 'Tonart beißt sich', bg > 6 && 'großer Temposprung'].filter(Boolean); if (w.length) { info.className = 'warn'; info.textContent = `${bpmTxt(t.r.bpm)} BPM, ${w.join(', ')}`; } }
-      const k = el('span', 'key', t.r.camelot); k.style.background = keyColor(t.r.camelot); const mv = el('div', 'mv'); [['↑', -1, 'nach oben'], ['↓', 1, 'nach unten'], ['×', 0, 'entfernen']].forEach(([s, d, l]) => { const q = el('button', '', s); q.setAttribute('aria-label', `${t.title} ${l}`); q.onclick = () => { pushUndo(); const ids = T.map(x => x.id); if (d) { if (i + d < 0 || i + d >= ids.length) return; [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; } else ids.splice(i, 1); set = ids; paintSet(true); }; mv.append(q); });
-      li.append(n, k, mv); o.append(li);
+      const b = el('i'); b.style.height = t.r.energy * 10 + '%'; c.append(b); const li = el('li', t === cur ? 'sel' : ''), n = el('button', 't'), p = T[i - 1], info = el('span', '', `${bpmTxt(t.r.bpm)} BPM, Energie ${t.r.energy}`); li.dataset.id = t.id; n.append(el('b', '', t.title), info); n.onclick = () => load(t, true);
+      if (p) { const kd = keyDist(p.r.camelot, t.r.camelot), bg = bpmGap(p.r.bpm, t.r.bpm), w = [kd >= 2 && 'Tonart passt nicht', bg > 6 && 'Temposprung'].filter(Boolean); if (w.length) { info.className = 'warn'; info.textContent = `${bpmTxt(t.r.bpm)} BPM, ${w.join(', ')}`; } }
+      const k = el('span', '', t.r.camelot); const mv = el('div', 'mv'); [['↑', -1, 'nach oben'], ['↓', 1, 'nach unten'], ['×', 0, 'entfernen']].forEach(([s, d, l]) => { const q = el('button', '', s); q.setAttribute('aria-label', `${t.title} ${l}`); q.onclick = () => { pushUndo(); const ids = T.map(x => x.id); if (d) { if (i + d < 0 || i + d >= ids.length) return; [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; } else ids.splice(i, 1); set = ids; paintSet(true); }; q.disabled = (d < 0 && !i) || (d > 0 && i === T.length - 1); mv.append(q); });
+      li.append(el('span', 'no', i + 1), n, k, mv); o.append(li);
     });
-    if (!T.length) o.append(el('li', 'empty', 'Füge Tracks mit + hinzu oder lass dir ein Set vorschlagen.')); if (save) saveSet();
+    if (!T.length) o.append(el('li', 'empty', 'Noch leer. Tracks in der Tabelle mit + hinzufügen oder unten ein Set vorschlagen lassen.')); o.scrollTop = top; if (save) saveSet();
   }
   const SHAPE = { up: p => p, wave: p => 0.25 + 0.55 * p + 0.2 * Math.sin(p * Math.PI * 5), peak: p => Math.sin(Math.PI * Math.min(1, p * 0.85 + 0.12)), flat: () => 0.6 };
   function suggest(pool, mins, shape) {
@@ -772,7 +812,7 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
     while (left.size && s < mins * 60) { const e = want(s / (mins * 60)); let b = null, bc = 1e9; for (const t of left) { const c = last ? cost(last, t, e) : Math.abs(t.r.energy - e) + (t.r.steady ? 0 : 1); if (c < bc) { bc = c; b = t; } } out.push(b.id); left.delete(b); s += b.r.dur * 0.85; last = b; } // 15 % Überblendung
     return out;
   }
-  $('auto').onclick = () => { const p = filtered(), pool = ($('sort').value === 'fit' && cur ? [cur, ...p] : p).filter(t => t.r); if (!pool.length) return; pushUndo(); set = suggest(pool, +$('len').value, $('shape').value); paintSet(true); };
+  $('auto').onclick = () => { const p = filtered(), pool = ($('fit').checked && cur ? [cur, ...p] : p).filter(t => t.r); if (!pool.length) return; pushUndo(); set = suggest(pool, +$('len').value, $('shape').value); paintSet(true); };
   $('clearSet').onclick = () => { if (set.length) { pushUndo(); set = []; paintSet(true); } }; $('setName').onchange = () => saveSet();
   function demoSet() { if (!set.length) { set = suggest(tracks.filter(t => t.r), 8, 'wave'); paintSet(); } }
 
@@ -789,36 +829,37 @@ if (typeof module !== 'undefined') module.exports = plattenwartDemo;
       r.cues.forEach((q, i) => { s += mk(q, i); }); if ($('oMem').checked) r.cues.forEach(q => { s += mk(q, -1); }); return s + '    </TRACK>\n';
     }).join('');
     const list = (n, l) => `<NODE${at({ Name: n, Type: 1, KeyType: 0, Entries: l.length })}>${l.map(t => `<TRACK Key="${id.get(t.id)}"/>`).join('')}</NODE>\n`, fold = (n, c) => `<NODE${at({ Name: n, Type: 0, Count: c.length })}>\n${c.join('')}</NODE>\n`, some = a => a.filter(([, l]) => l.length).map(([n, l]) => list(n, l));
-    const S = set.map(i => byId.get(i)).filter(t => t && id.has(t.id)), top = [...(S.length ? [list($('setName').value.trim() || 'Set', S)] : []), fold('Nach Energie', some([['1-3 Warm-up', 1, 3], ['4-5 Aufbauen', 4, 5], ['6-7 Volle Fahrt', 6, 7], ['8-10 Peak', 8, 10]].map(([n, a, b]) => [n, L.filter(t => En.get(t) >= a && En.get(t) <= b)]))), fold('Nach Stimmung', some(MOODS.map(m => [m, L.filter(t => t.r.mood === m)])))];
+    const S = set.map(i => byId.get(i)).filter(t => t && id.has(t.id)), top = [...(S.length ? [list($('setName').value.trim() || 'Set', S)] : []), fold('Nach Energie', some([['1-3 Warm-up', 1, 3], ['4-5 Aufbau', 4, 5], ['6-7 Hauptteil', 6, 7], ['8-10 Peak', 8, 10]].map(([n, a, b]) => [n, L.filter(t => En.get(t) >= a && En.get(t) <= b)]))), fold('Nach Stimmung', some(MOODS.map(m => [m, L.filter(t => t.r.mood === m)])))];
     return `<?xml version="1.0" encoding="UTF-8"?>\n<DJ_PLAYLISTS Version="1.0.0">\n  <PRODUCT Name="Plattenwart" Version="1.0" Company=""/>\n  <COLLECTION Entries="${L.length}">\n${body}  </COLLECTION>\n  <PLAYLISTS>\n<NODE Type="0" Name="ROOT" Count="1">\n${fold('Plattenwart', top)}</NODE>\n  </PLAYLISTS>\n</DJ_PLAYLISTS>\n`;
   }
   const m3u = () => '#EXTM3U\r\n' + set.map(i => byId.get(i)).filter(t => t && t.r && !t.demo).map(t => `#EXTINF:${Math.round(t.r.dur)},${(t.artist ? t.artist + ' - ' : '') + t.title}\r\n${full(t)}\r\n`).join('');
   const csv = () => { const En = energies(ready()), q = v => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }; return '\ufeff' + [['Titel', 'Künstler', 'BPM', 'Camelot', 'Tonart', 'Energie', 'Stimmung', 'Dauer', 'Cues', 'Datei'], ...ready().map(t => [t.title, t.artist, bpmTxt(t.r.bpm), t.r.camelot, nameOf[t.r.camelot], En.get(t), t.r.mood, fmt(t.r.dur), t.r.cues.map(c => `${c.name} ${fmt(c.t)}`).join(', '), full(t)])].map(r => r.map(q).join(';')).join('\r\n'); };
   let dl = null; if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {});
   async function save(name, data, type) {
-    const say = s => { $('expMsg').textContent = s; };
-    try { if (dl) await dl.save({ filename: name, data: new Blob([data], { type }) }); else if (window.claude && window.claude.use) return say('Speichern ist in dieser Ansicht nicht möglich. Öffne die Seite im Browser oder nutze die heruntergeladene Version.'); else { const a = el('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } say(`${name} wurde erstellt.`); }
+    const say = (s, g) => { $('expMsg').textContent = s; $('expMsg').className = g ? 'good' : ''; };
+    try { if (dl) await dl.save({ filename: name, data: new Blob([data], { type }) }); else if (window.claude && window.claude.use) return say('Speichern ist in dieser Ansicht nicht möglich. Öffne die Seite im Browser oder nutze die heruntergeladene Version.'); else { const a = el('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } say(`${name} gespeichert.`, true); }
     catch { say('Die Datei wurde nicht gespeichert.'); }
   }
-  const pathOk = () => { const miss = [...new Set(ready().map(t => t.root))].filter(r => !/^([A-Za-z]:[\\/]|\/|\\\\)/.test(((prefs.roots || {})[r] || '').trim().replace(/^"/, ''))); if (miss.length) $('expMsg').textContent = `Bitte oben den vollständigen Ordnerpfad eintragen${miss[0] ? ` für „${miss[0]}“` : ''}, sonst findet rekordbox die Dateien nicht.`; return !miss.length; };
-  const any = () => { if (ready().length) return true; $('expMsg').textContent = 'Lade zuerst deine eigene Musik. Beispieltracks lassen sich nicht exportieren.'; return false; };
+  const pathOk = () => { $('expMsg').className = ''; const miss = [...new Set(ready().map(t => t.root))].filter(r => !/^([A-Za-z]:[\\/]|\/|\\\\)/.test(((prefs.roots || {})[r] || '').trim().replace(/^"/, ''))); if (miss.length) $('expMsg').textContent = `Bitte oben den vollständigen Ordnerpfad eintragen${miss[0] ? ` für „${miss[0]}“` : ''}, sonst findet rekordbox die Dateien nicht.`; return !miss.length; };
+  const any = () => { $('expMsg').className = ''; if (ready().length) return true; $('expMsg').textContent = 'Lade zuerst deine eigene Musik. Beispieltracks lassen sich nicht exportieren.'; return false; };
   $('xXml').onclick = () => { if (any() && pathOk()) save('plattenwart-rekordbox.xml', xml(), 'application/xml'); };
   $('xM3u').onclick = () => { if (!any() || !pathOk()) return; if (!set.length) { $('expMsg').textContent = 'Dein Set ist noch leer.'; return; } save(($('setName').value.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'Set') + '.m3u8', m3u(), 'audio/x-mpegurl'); };
   $('xCsv').onclick = () => { if (any()) save('plattenwart.csv', csv(), 'text/csv'); };
   $('openExport').onclick = () => {
-    const R = $('roots'); R.textContent = ''; $('expMsg').textContent = ''; [...new Set(ready().map(t => t.root))].forEach((r, i) => { const l = el('label', '', r ? `Wo liegt der Ordner „${r}“ auf deinem Computer?` : 'In welchem Ordner liegen die Einzeldateien?'), n = el('input'); n.id = 'root' + i; n.placeholder = r ? `C:\\Users\\Name\\Music\\${r}` : 'C:\\Users\\Name\\Music'; n.value = (prefs.roots || {})[r] || ''; n.autocomplete = 'off'; n.oninput = () => { (prefs.roots = prefs.roots || {})[r] = n.value; savePrefs(); }; l.append(n); if (!i) l.append(el('small', '', 'Der Browser darf den Pfad nicht selbst auslesen. Im Explorer: Ordner öffnen, in die Adresszeile klicken, kopieren.')); R.append(l); });
+    const R = $('roots'); R.textContent = ''; $('expMsg').textContent = ''; [...new Set(ready().map(t => t.root))].forEach((r, i) => { const l = el('label', '', r ? `Wo liegt der Ordner „${r}“ auf deinem Computer?` : 'In welchem Ordner liegen die Einzeldateien?'), n = el('input'); n.id = 'root' + i; n.placeholder = r ? `C:\\Users\\Name\\Music\\${r}` : 'C:\\Users\\Name\\Music'; n.value = (prefs.roots || {})[r] || ''; n.autocomplete = 'off'; n.oninput = () => { (prefs.roots = prefs.roots || {})[r] = n.value; savePrefs(); }; l.append(n); if (!i) l.append(el('small', '', 'Der Browser darf den Pfad nicht selbst auslesen. Du findest ihn im Explorer in der Adresszeile.')); R.append(l); });
     if (!ready().length) R.append(el('p', 'hint', 'Lade zuerst deine eigene Musik. Beispieltracks lassen sich nicht exportieren.')); $('exp').showModal();
   };
   for (const i of ['oKey', 'oOff']) $(i).onchange = () => { prefs[i] = $(i).value; savePrefs(); }; for (const i of ['oMem', 'oRel']) $(i).onchange = () => { prefs[i] = $(i).checked; savePrefs(); };
 
   // ---------- Start ----------
   const opt = (id, l) => { for (const [v, t] of l) { const o = el('option', '', t); o.value = v; $(id).append(o); } };
-  opt('eKey', KEYS.map(k => [k, `${k} (${nameOf[k]})`])); opt('eEnergy', Array.from({ length: 10 }, (_, i) => [i + 1, i + 1])); opt('eMood', MOODS.map(m => [m, m])); opt('fMood', [['', 'Alle Stimmungen'], ...MOODS.map(m => [m, m])]); opt('eMin', Array.from({ length: 10 }, (_, i) => [i + 1, 'E ' + (i + 1)])); opt('eMax', Array.from({ length: 10 }, (_, i) => [i + 1, 'bis ' + (i + 1)])); $('eMax').value = 10;
-  for (const i of [...F, 'oKey', 'oOff']) if (prefs[i] != null && prefs[i] !== '') $(i).value = prefs[i]; for (const i of ['oMem', 'oRel']) $(i).checked = !!prefs[i];
-  paintDeck(); paintSet();
+  opt('eKey', KEYS.map(k => [k, `${k} (${nameOf[k]})`])); opt('eEnergy', Array.from({ length: 10 }, (_, i) => [i + 1, i + 1])); opt('eMood', MOODS.map(m => [m, m]));
+  if (prefs.sort2 && COLS.some(c => c[0] && c[0] === prefs.sort2.col)) sort = prefs.sort2;
+  for (const i of ['oKey', 'oOff']) if (prefs[i] != null && prefs[i] !== '') $(i).value = prefs[i]; for (const i of ['oMem', 'oRel']) $(i).checked = !!prefs[i];
+  paintHead(); paintNav(); paintDeck(); paintSet();
   dbReady.then(async () => {
     const old = await read('tracks', s => s.getAll()); if (tracks.length) return;
-    if (old && old.length) { old.sort((a, b) => a.path.localeCompare(b.path, 'de', { numeric: true })); for (const t of old) { t.st = 'ok'; tracks.push(t); byId.set(t.id, t); } const s = await read('misc', q => q.get('set')); if (s) { set = s.ids; $('setName').value = s.name; } load(tracks[0]); paintSet(); progress(); refresh(); return; }
+    if (old && old.length) { old.sort((a, b) => a.path.localeCompare(b.path, 'de', { numeric: true })); for (const t of old) { t.st = 'ok'; tracks.push(t); byId.set(t.id, t); } const s = await read('misc', q => q.get('set')); if (s) { set = s.ids; $('setName').value = s.name; } paintNav(); refresh(); load(tracks[0]); paintSet(); progress(); return; }
     plattenwartDemo().TRACKS.forEach((d, i) => { const t = { id: 'demo' + i, demo: true, demoNo: i, title: d.title, artist: '', name: '', path: '', st: 'wait' }; tracks.push(t); byId.set(t.id, t); queue.push(t); total++; }); refresh(); pump();
   });
 }
