@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plattenwart</title>
+<meta name="claude:search" content="Plattenwart ist ein Werkzeug für DJs, das einen Musikordner direkt im Browser analysiert. Es ermittelt BPM, Tonart (Camelot), Energie und Stimmung, setzt Hot Cues, filtert die Bibliothek, baut Sets und exportiert alles als rekordbox-XML, M3U8 oder CSV. Dunkle pflaumenfarbene Oberfläche mit Wellenform-Deck. Auch: DJ library tagger, Key- und BPM-Analyse, Set-Planer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header class="band top">
+  <h1>Plattenwart</h1>
+  <p id="status" role="status">Beispielmusik wird vorbereitet …</p>
+  <div class="acts">
+    <label class="btn main" for="dir">Musikordner wählen<input type="file" id="dir" webkitdirectory multiple></label>
+    <label class="btn" for="files">Einzelne Dateien<input type="file" id="files" multiple accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff"></label>
+    <button id="openExport" class="btn">Exportieren</button>
+  </div>
+  <div id="bar" hidden><i></i></div>
+</header>
+
+<section class="band deck" aria-label="Deck">
+  <div class="now">
+    <button id="play" class="round" aria-label="Abspielen"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4l13 8-13 8z"/></svg></button>
+    <div class="ttl"><input id="eTitle" aria-label="Titel" autocomplete="off"><input id="eArtist" aria-label="Künstler" placeholder="Künstler" autocomplete="off"></div>
+    <div class="nums">
+      <div><span>BPM</span><b><input id="eBpm" inputmode="decimal" aria-label="BPM" autocomplete="off"></b><button id="half" class="mini" title="BPM halbieren">÷2</button><button id="dbl" class="mini" title="BPM verdoppeln">×2</button></div>
+      <div><span>Tonart</span><b><select id="eKey" aria-label="Tonart"></select></b></div>
+      <div><span>Energie</span><b><select id="eEnergy" aria-label="Energie"></select></b></div>
+      <div><span>Stimmung</span><b><select id="eMood" aria-label="Stimmung"></select></b></div>
+    </div>
+  </div>
+  <div class="wavebox"><canvas id="wave" tabindex="0" role="slider" aria-label="Position im Track" aria-valuemin="0"></canvas><div id="secs" aria-hidden="true"></div></div>
+  <div class="cuerow"><div id="cues"></div>
+    <div class="cuetools"><span id="time">0:00 / 0:00</span><button id="addCue" class="btn sm">Cue hier setzen</button><button id="undo" class="btn sm" disabled>Rückgängig</button></div></div>
+</section>
+
+<section class="band work">
+  <div class="lib">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Titel, Künstler, Ordner" aria-label="Suche">
+      <div class="pair"><input id="bMin" inputmode="decimal" placeholder="BPM von" aria-label="BPM von"><input id="bMax" inputmode="decimal" placeholder="bis" aria-label="BPM bis"></div>
+      <div class="pair"><select id="eMin" aria-label="Energie von"></select><select id="eMax" aria-label="Energie bis"></select></div>
+      <select id="fMood" aria-label="Stimmung filtern"></select>
+      <select id="sort" aria-label="Sortierung"><option value="added">Reihenfolge im Ordner</option><option value="title">Titel</option><option value="bpm">BPM</option><option value="key">Tonart</option><option value="energy">Energie</option><option value="fit">Passt nach dem Track im Deck</option></select>
+      <button id="reset" class="btn sm">Filter leeren</button>
+    </div>
+    <p id="count"></p>
+    <ol id="list"></ol>
+    <button id="more" class="btn" hidden>Mehr anzeigen</button>
+  </div>
+  <aside class="set">
+    <div class="sethead"><input id="setName" aria-label="Name des Sets" value="Samstag" autocomplete="off"><span id="setSum"></span></div>
+    <div id="curve" aria-hidden="true"></div>
+    <ol id="setList"></ol>
+    <div class="build">
+      <label>Dauer <select id="len"><option value="30">30 min</option><option value="60">1 Std.</option><option value="90">1½ Std.</option><option value="120" selected>2 Std.</option><option value="180">3 Std.</option><option value="240">4 Std.</option></select></label>
+      <label>Verlauf <select id="shape"><option value="up">Aufbauen</option><option value="wave" selected>Wellen</option><option value="peak">Peak in der Mitte</option><option value="flat">Gleichbleibend</option></select></label>
+      <button id="auto" class="btn main">Set vorschlagen</button><button id="clearSet" class="btn sm">Leeren</button>
+      <p>Der Vorschlag nutzt die gefilterten Tracks und achtet auf Tonart, Tempo und Energie.</p>
+    </div>
+  </aside>
+</section>
+
+<dialog id="exp" aria-labelledby="expT">
+  <form method="dialog"><h2 id="expT">Exportieren</h2><button class="x" aria-label="Schließen">×</button></form>
+  <div id="roots"></div>
+  <div class="opts">
+    <label>Tonart als <select id="oKey"><option value="cam">Camelot (8A)</option><option value="std">Note (Am)</option></select></label>
+    <label>Cues verschieben (ms) <input id="oOff" inputmode="numeric" value="0"></label>
+    <label class="chk"><input type="checkbox" id="oMem"> Cues zusätzlich als Memory Cues</label>
+    <label class="chk"><input type="checkbox" id="oRel"> Energie relativ zu meiner Bibliothek (1 bis 10 gleichmäßig verteilt)</label>
+  </div>
+  <div class="acts"><button id="xXml" class="btn main">rekordbox-XML</button><button id="xM3u" class="btn">Set als M3U8</button><button id="xCsv" class="btn">Liste als CSV</button></div>
+  <p id="expMsg" role="status"></p>
+  <h3>So kommt es in rekordbox</h3>
+  <ol class="steps">
+    <li>Sichere zuerst deine Sammlung über das Datei-Menü (Backup Library).</li>
+    <li>Einstellungen, Erweitert, Datenbank: unter „rekordbox xml“ die gespeicherte Datei auswählen.</li>
+    <li>Einstellungen, Ansicht, Layout: „rekordbox xml“ einschalten.</li>
+    <li>Links im Baum „rekordbox xml“ öffnen, Tracks oder Playlists markieren, Rechtsklick, in die Sammlung importieren (Import To Collection).</li>
+  </ol>
+  <p>Probiere es zuerst mit einem einzelnen Track. Vorhandene Cues dieses Tracks werden beim Import ersetzt. Sitzen die Cues hörbar daneben, was bei manchen MP3s vorkommt, gleiche es mit „Cues verschieben“ aus.</p>
+</dialog>
+<div id="drop" hidden>Musik hier loslassen</div>
+<audio id="audio" preload="auto"></audio>
+<script>/*ENGINE*/</script>
+<script>/*DEMO*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
