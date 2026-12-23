@@ -28,7 +28,8 @@
       <dl>
         <dt>BPM</dt><dd>Das Tempo in Schlägen pro Minute. Eine Tilde davor (~128) heißt: Das Tempo schwankt oder ist unsicher.</dd>
         <dt>Tonart</dt><dd>Angegeben als Camelot-Code, zum Beispiel 8A. Die Zahl geht von 1 bis 12, A steht für Moll, B für Dur. Zwei Tracks passen gut zusammen, wenn der Code gleich ist, die Zahl um eins abweicht (8A und 9A) oder nur der Buchstabe wechselt (8A und 8B). Nach 12 kommt wieder 1.</dd>
-        <dt>Energie</dt><dd>Von 1 (ruhig) bis 10 (volle Wucht). Berechnet aus Lautheit, Dichte der Schläge, Helligkeit des Klangs und Tempo.</dd>
+        <dt>Energie</dt><dd>Jeder Track bekommt eine Bewertung von 1 (ruhig) bis 10 (volle Wucht), berechnet aus Lautheit, Dichte der Schläge, Helligkeit des Klangs und Tempo. Blau heißt 1 bis 3, Gelb 4 bis 6, Rot 7 bis 10.</dd>
+        <dt>Maßstab</dt><dd>Legt fest, womit verglichen wird.<br><b>Meine Sammlung</b> vergleicht deine Tracks untereinander: Die ruhigsten 10 Prozent bekommen eine 1, die stärksten 10 Prozent eine 10. So nutzt du die ganze Skala. Das gilt ab zehn Tracks, und die Werte können sich verschieben, wenn neue Musik dazukommt.<br><b>Fester Maßstab</b> bewertet jeden Track für sich. Ähnliche Musik liegt dann oft eng beieinander.</dd>
         <dt>Stimmung</dt><dd>Eine von zehn Beschreibungen, von Melancholisch bis Aggressiv, abgeleitet aus Tonart, Klang und Energie.</dd>
       </dl>
       <p>BPM stimmt meistens. Die Tonart traf im Test bei etwa zwei von drei Tracks genau, sonst oft eine verwandte. Energie und Stimmung sind Schätzungen. Vertrau im Zweifel deinen Ohren und korrigiere den Wert.</p></section>
@@ -39,7 +40,8 @@
         <dt>Abspielen</dt><dd>Der Knopf links startet und pausiert. Daneben stehen Titel, Künstler, Position und Länge.</dd>
         <dt>Wellenform</dt><dd>Blau ist der Bass, Orange die Mitten, Weiß die Höhen. Klicken oder Ziehen springt an die Stelle. Die weiße Linie ist die aktuelle Position.</dd>
         <dt>Abschnitte</dt><dd>Die Leiste darunter zeigt den Aufbau:<br><b>Intro</b> ist der Anfang, <b>Groove</b> der laufende Teil mit Bass, <b>Break</b> die ruhige Stelle ohne Bass, <b>Drop</b> der Moment, in dem der Bass zurückkommt, <b>Outro</b> das Ende zum Ausblenden.</dd>
-        <dt>Werte ändern</dt><dd>Titel, Künstler, BPM, Tonart, Energie und Stimmung kannst du direkt anklicken und ändern. Es wird sofort gespeichert. Deine Musikdateien selbst bleiben unverändert.</dd>
+        <dt>Werte ändern</dt><dd>Titel, Künstler, BPM, Tonart und Stimmung kannst du direkt anklicken und ändern. Es wird sofort gespeichert. Deine Musikdateien selbst bleiben unverändert.</dd>
+        <dt>Energie bewerten</dt><dd>Auf eines der zehn Kästchen klicken. Deine eigene Bewertung bleibt immer erhalten, auch wenn sich der Maßstab ändert. <b>Auto</b> stellt den berechneten Wert wieder her.</dd>
         <dt>÷2 und ×2</dt><dd>Halbiert oder verdoppelt das Tempo, falls zum Beispiel 87 statt 174 erkannt wurde.</dd>
       </dl></section>
 
@@ -55,7 +57,9 @@
 
     <section id="g-liste"><h3>Sammlung durchsuchen</h3>
       <dl>
-        <dt>Gruppen links</dt><dd>Zeigt nur Tracks mit einer bestimmten Energie oder Stimmung. Die Zahl sagt, wie viele es sind. In schmalen Fenstern ist das ein Auswahlfeld über der Tabelle.</dd>
+        <dt>Energie 1 bis 10</dt><dd>Links auf eine Stufe klicken, dann siehst du nur diese Tracks. Du kannst mehrere Stufen zugleich wählen, zum Beispiel 7, 8 und 9. Nochmal klicken hebt die Auswahl auf. Die kleine Zahl sagt, wie viele Tracks es sind.</dd>
+        <dt>Stimmung</dt><dd>Zeigt nur Tracks mit dieser Stimmung. Lässt sich mit der Energie kombinieren. In schmalen Fenstern stehen beide über der Tabelle.</dd>
+        <dt>Alle Tracks</dt><dd>Hebt die Auswahl von Energie und Stimmung wieder auf.</dd>
         <dt>Suchen</dt><dd>Durchsucht Titel, Künstler, Genre und Ordnernamen.</dd>
         <dt>BPM von bis</dt><dd>Begrenzt das Tempo. Ein Feld darf leer bleiben.</dd>
         <dt>Passend zum Deck</dt><dd>Zeigt nur Tracks, die in Tonart und Tempo zum geladenen Track passen, die besten zuerst. Praktisch für die Frage: Was spiele ich als Nächstes?</dd>
@@ -84,8 +88,7 @@
         <dt>Tonart</dt><dd>Als Camelot-Code (8A) oder als Note (Am).</dd>
         <dt>Cues verschieben</dt><dd>Verschiebt alle Cues um Millisekunden, falls sie in rekordbox hörbar danebenliegen. Normalerweise bleibt hier 0.</dd>
         <dt>Memory Cues</dt><dd>Legt die Cues zusätzlich als Memory Cues an, die zweite Art von Markierung in rekordbox.</dd>
-        <dt>Energie verteilen</dt><dd>Verteilt die Energie von 1 bis 10 gleichmäßig über deine Sammlung. Sinnvoll, wenn fast alle deine Tracks ähnliche Werte haben. Gilt nur für den Export und ab zehn Tracks.</dd>
-        <dt>rekordbox-XML</dt><dd>Die ganze Sammlung mit Werten, Cues und Beatgrid, dazu dein Set und Playlists nach Energie und Stimmung. Energie und Stimmung stehen im Kommentarfeld.</dd>
+        <dt>rekordbox-XML</dt><dd>Die ganze Sammlung mit Werten, Cues und Beatgrid, dazu dein Set, je eine Playlist für jede Energiestufe und Playlists nach Stimmung. Energie und Stimmung stehen im Kommentarfeld.</dd>
         <dt>Set als M3U8</dt><dd>Nur das Set als Playlist, zum Beispiel für VLC oder andere DJ-Programme.</dd>
         <dt>Liste als CSV</dt><dd>Eine Tabelle für Excel.</dd>
       </dl></section>

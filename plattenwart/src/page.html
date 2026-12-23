@@ -26,7 +26,7 @@
     <span id="time">0:00 / 0:00</span>
     <div class="f"><label for="eBpm">BPM</label><div><input id="eBpm" inputmode="decimal" autocomplete="off"><button id="half" title="BPM halbieren">÷2</button><button id="dbl" title="BPM verdoppeln">×2</button></div></div>
     <div class="f"><label for="eKey">Tonart</label><select id="eKey"></select></div>
-    <div class="f"><label for="eEnergy">Energie</label><select id="eEnergy"></select></div>
+    <div class="f rate"><span id="rateL">Energie</span><div id="eEnergy" role="group" aria-labelledby="rateL"></div></div>
     <div class="f"><label for="eMood">Stimmung</label><select id="eMood"></select></div>
   </div>
   <canvas id="wave" tabindex="0" role="slider" aria-label="Position im Track" aria-valuemin="0"></canvas>
@@ -43,6 +43,7 @@
       <input id="q" type="search" placeholder="Suchen" aria-label="Suchen">
       <select id="grp" aria-label="Gruppe"></select>
       <span class="rng">BPM <input id="bMin" inputmode="decimal" placeholder="von" aria-label="BPM von"> – <input id="bMax" inputmode="decimal" placeholder="bis" aria-label="BPM bis"></span>
+      <div id="enTools" class="enbox"></div>
       <label class="chk"><input type="checkbox" id="fit"> Passend zum Deck</label>
       <span id="count"></span>
     </div>
@@ -75,7 +76,6 @@
     <label for="oKey">Tonart</label><select id="oKey"><option value="cam">Camelot (8A)</option><option value="std">Note (Am)</option></select>
     <label for="oOff">Cues verschieben (ms)</label><input id="oOff" inputmode="numeric" value="0">
     <label class="chk"><input type="checkbox" id="oMem"> Cues auch als Memory Cues speichern</label>
-    <label class="chk"><input type="checkbox" id="oRel"> Energie gleichmäßig über meine Sammlung verteilen</label>
   </div>
   <p id="expMsg" role="status"></p>
   <div class="acts"><button id="xXml" class="btn main">rekordbox-XML</button><button id="xM3u" class="btn">Set als M3U8</button><button id="xCsv" class="btn">Liste als CSV</button></div>

@@ -73,7 +73,16 @@ tbody tr{cursor:default}tbody tr:hover td{background:#222426}tbody tr.sel td{bac
 .fits{color:var(--ok);font-weight:600}
 .err,.err td{color:var(--bad)}
 td canvas{display:block;width:100%;height:20px}
-.en{display:flex;align-items:center;gap:8px}.en b{font-weight:400;width:17px;text-align:right}.en i{flex:1;height:4px;max-width:60px;background:linear-gradient(90deg,#9aa3ab var(--e),#3b3f43 0)}
+.e1,.e2,.e3{--ec:#5f9fdc}.e4,.e5,.e6{--ec:#d9b24c}.e7,.e8,.e9,.e10{--ec:#e0604c}
+.en{display:flex;align-items:center;gap:8px}.en b{font-weight:600;width:18px;text-align:right}.en i{flex:none;width:69px;height:10px;background:linear-gradient(90deg,var(--ec) calc(var(--e)*7px),#3b3f43 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 6px,#0000 6px 7px);mask:repeating-linear-gradient(90deg,#000 0 6px,#0000 6px 7px)}
+.rate>span{display:block;font-size:13px;color:var(--dim)}#eEnergy{display:flex;align-items:center}
+#eEnergy button{border:0;background:none;margin:0;padding:4px 1px;width:16px;height:24px;border-radius:0}#eEnergy button::before{content:"";display:block;height:100%;background:#33373a}#eEnergy button.on::before{background:var(--ec)}#eEnergy button:hover::before{outline:1px solid #a0a4a8}
+#eEnergy b{font-size:15px;font-weight:600;min-width:46px;padding-left:8px;white-space:nowrap}#eEnergy b small{color:var(--dim);font-size:13px;font-weight:400}#eEnergy .auto{width:auto;padding:0 6px;margin-left:8px;border:1px solid var(--line);border-radius:3px}#eEnergy .auto::before{display:none}
+.lv{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}nav .lv{padding:0 12px}
+.lv button,nav .lv button{display:block;height:38px;padding:3px 0;border:1px solid var(--line);border-radius:3px;background:var(--bg);text-align:center;line-height:1.15;cursor:pointer;border-bottom:3px solid var(--ec)}.lv button:hover{background:#2c2f32}
+.lv button b{display:block;font-weight:600}.lv button span{font-size:13px;color:var(--dim)}.lv button.none{border-bottom-color:var(--line)}.lv [aria-pressed=true],nav .lv [aria-pressed=true]{background:var(--sel);border-color:var(--acc)}.lv [aria-pressed=true] span{color:inherit}
+.scale{display:block;padding:8px 12px 0;color:var(--dim);font-size:13px}.scale select{margin-top:3px;color:var(--ink);font-size:14px}
+#enTools{display:none}#enTools .lv::before{content:"Energie";grid-column:1/-1;font-size:13px;color:var(--dim)}
 .add{border:0;background:none;width:28px;height:28px;padding:0;cursor:pointer;color:var(--dim);font-size:18px;line-height:1}.add:hover{color:var(--ink)}.add.in{color:var(--ok);font-size:14px}
 .empty{color:var(--dim);padding:18px 14px;white-space:normal;cursor:default}
 
@@ -110,17 +119,19 @@ kbd{font:inherit;font-weight:400;border:1px solid #54595e;border-radius:3px;padd
 
 @media(max-width:1240px){main{grid-template-columns:160px minmax(0,1fr) 290px}.c-wave,.c-dur{display:none}}
 @media(max-width:1000px){
-  main{grid-template-columns:minmax(0,1fr)}nav{display:none}#grp{display:block;width:170px}
+  main{grid-template-columns:minmax(0,1fr)}nav{display:none}#grp{display:block;width:170px}#enTools{display:flex;flex:1 0 100%;gap:12px;align-items:flex-end}#enTools .lv{grid-template-columns:repeat(10,1fr);flex:1;max-width:520px}#enTools .scale{padding:0;width:190px}
   .tabs{display:flex;border-bottom:1px solid var(--line);padding:0 14px;gap:20px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;height:38px;padding:0 2px;color:var(--dim);cursor:pointer}.tabs [aria-pressed=true]{color:var(--ink);border-color:var(--acc)}
   [data-view=lib] .set,[data-view=set] .lib{display:none}.set{border-left:0}
   .info{flex-wrap:wrap;gap:8px 14px}.ttl{flex:1 1 calc(100% - 160px)}.tools{flex-wrap:wrap;gap:8px 14px}}
+@media(max-width:860px){header{flex-wrap:wrap}h1{flex:1}#status{order:9;flex:1 0 100%;padding:0;white-space:normal}#status:empty{display:none}}
 @media(max-width:600px){
   html,body{height:auto}body{display:block}
   .gbox{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#gNav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0 8px}#gNav button{flex:none;width:auto;height:44px;padding:0 10px}#gText{padding:0 20px 40px}#gText dl{grid-template-columns:minmax(0,1fr)}#gText dt{border:0;padding-bottom:0}#gText dd{padding-top:2px}#gText .keys{grid-template-columns:120px minmax(0,1fr)}#gText .keys dt{border-bottom:1px solid var(--line);padding:7px 0}#gText .keys dd{padding:7px 0}
-  header{flex-wrap:wrap}h1{flex:1 0 100%;margin:0}header>button{flex:1 1 28%;padding:0 6px}header label.btn{order:3;flex:1 1 40%}#status{order:9;flex:1 0 100%;padding:0;white-space:normal}#status:empty{display:none}
+  header{flex-wrap:wrap}h1{flex:1 0 100%;margin:0}header>button{flex:1 1 28%;padding:0 6px}header label.btn{order:3;flex:1 1 40%}
   .btn,input,select{height:40px}input,select{font-size:16px}.chk input{height:20px;width:20px}.f input,.f select,.f button{height:36px}.f button{min-width:36px}
   .cue{height:40px}.cue .go,.cue .del{width:34px}.cue input{height:36px}.cuerow{flex-wrap:wrap}
-  #q{flex:1 1 100%}#grp{flex:1}.rng input{width:62px}.c-artist,.c-energy,.c-mood{display:none}td{height:46px}td .sub{display:block}.add{width:40px;height:40px}.mv button{width:34px;height:40px}#setList li{grid-template-columns:20px minmax(0,1fr) 34px 102px}
+  #enTools{flex-wrap:wrap}#enTools .lv{flex:1 0 100%}#enTools .scale{width:100%}.lv button{height:44px}.rate{flex:1 0 100%}#eEnergy button{height:36px;width:auto;min-width:0;flex:1}#eEnergy .auto{flex:none}
+  #q{flex:1 1 100%}#grp{flex:1}.rng input{width:62px}.c-artist,.c-mood{display:none}th.c-energy{width:66px!important}.en i{display:none}.en b{color:var(--ec);width:auto}td{height:46px}td .sub{display:block}.add{width:40px;height:40px}.mv button{width:34px;height:40px}#setList li{grid-template-columns:20px minmax(0,1fr) 34px 102px}
   .scroll{overflow:hidden}th button,th span{padding:0 4px!important}th:first-child button{padding-left:14px!important}td{padding:0 4px}#setList{overflow:visible}th{position:static}#eTitle{font-size:18px}}
 .sub{display:none;font-size:13px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.sub{display:block}}
