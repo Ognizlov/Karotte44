@@ -2,7 +2,7 @@
 
 DJ-Bibliothek automatisch taggen, direkt im Browser. Vorbild ist der DaJent-Reel: Ordner rein, und jeder Track kommt mit BPM, Tonart, Energie, Stimmung und Hot Cues zurück.
 
-**Benutzen:** `plattenwart.html` herunterladen und in Chrome oder Edge öffnen. Kein Server, keine Installation, die Musik verlässt den Rechner nicht.
+**Benutzen:** https://plattenwart.est-pt-2.workers.dev öffnen oder `plattenwart.html` herunterladen und in Chrome oder Edge öffnen. Kein Server, keine Installation, die Musik verlässt den Rechner nicht.
 
 **Kann:** MP3, WAV, FLAC, M4A, AIFF, OGG · Analyse wird gespeichert und nach einem Abbruch fortgesetzt · Werte und Cues von Hand ändern · Filter und „passt danach“ · Set-Vorschlag · Export als rekordbox-XML (mit Beatgrid, Hot Cues, Playlists nach Energie und Stimmung), M3U8, CSV.
 
@@ -11,6 +11,7 @@ DJ-Bibliothek automatisch taggen, direkt im Browser. Vorbild ist der DaJent-Reel
 `src/` bearbeiten, dann:
 
 - `node build.js` erzeugt `plattenwart.html`
+- `npx wrangler deploy` lädt die gebaute Seite zu Cloudflare hoch
 - `node test/test.js` prüft die Engine an synthetischen Tracks mit bekannten Werten
 - `node test/eval-key.js <Ordner>` misst die Tonart an gelabelter Musik (`*.f32` mit 22050 Hz mono und `*.json`)
 

@@ -229,7 +229,7 @@
     c.onpointermove = e => { if (!drag) return; if (drag.seek) return seek(at(e)); const x = e.clientX - c.getBoundingClientRect().left; if (!drag.moved && Math.abs(x - drag.x) < 4) return; drag.moved = true; drag.q.t = Math.round(snapT(at(e)) * 1000) / 1000; drawHead(); };
     c.onpointerup = c.onpointercancel = () => { const d = drag; drag = null; if (!d || d.seek) return; if (d.moved) { undo.push({ id: cur.id, s: d.s }); $('undo').disabled = false; edited(); } else seek(d.q.t); }; }
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || $('exp').open || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key;
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key;
     if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); toggle(); } else if (/^[1-8]$/.test(k) && cur && cur.r && cur.r.cues[k - 1]) seek(cur.r.cues[k - 1].t); else if (k === 'ArrowLeft' || k === 'ArrowRight') { if (cur && cur.r) { e.preventDefault(); seek(pos() + (k === 'ArrowLeft' ? -1 : 1) * 960 / cur.r.bpm); } }
     else if (k === 'ArrowDown' || k === 'ArrowUp') { const l = filtered().filter(t => t.r), i = l.indexOf(cur), n = l[i + (k === 'ArrowDown' ? 1 : -1)]; if (n) { e.preventDefault(); load(n, !audio.paused); const li = rows.get(n.id); if (li) li.scrollIntoView({ block: 'nearest' }); } }
   });
@@ -292,6 +292,12 @@
     if (!ready().length) R.append(el('p', 'hint', 'Lade zuerst deine eigene Musik. Beispieltracks lassen sich nicht exportieren.')); $('exp').showModal();
   };
   for (const i of ['oKey', 'oOff']) $(i).onchange = () => { prefs[i] = $(i).value; savePrefs(); }; for (const i of ['oMem', 'oRel']) $(i).onchange = () => { prefs[i] = $(i).checked; savePrefs(); };
+
+  // ---------- Anleitung ----------
+  { let pin = -1, now = -1; const T = $('gText'), S = [...T.children], B = S.map((s, i) => { const b = el('button', '', s.firstElementChild.textContent); b.onclick = () => { pin = i; track(); T.scrollTo({ top: s.offsetTop, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }; $('gNav').append(b); return b; });
+    for (const e of ['wheel', 'touchmove', 'keydown', 'pointerdown']) T.addEventListener(e, () => { pin = -1; }, { passive: true });
+    const track = () => { let i = S.findLastIndex(s => s.offsetTop <= T.scrollTop + 60); if (T.scrollTop + T.clientHeight >= T.scrollHeight - 4) i = S.length - 1; i = pin >= 0 ? pin : Math.max(0, i); if (i === now) return; now = i; B.forEach((b, j) => b.setAttribute('aria-current', j === i)); const n = $('gNav'), b = B[i]; n.scrollLeft = b.offsetLeft - n.offsetLeft - 20; };
+    T.onscroll = track; $('openGuide').onclick = () => { $('guide').showModal(); T.focus({ preventScroll: true }); track(); }; }
 
   // ---------- Start ----------
   const opt = (id, l) => { for (const [v, t] of l) { const o = el('option', '', t); o.value = v; $(id).append(o); } };

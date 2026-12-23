@@ -1,0 +1,6 @@
+name = "plattenwart"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# plattenwart.html wird als Text in den Worker gepackt. Vor dem Hochladen: node build.js
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = false }]
