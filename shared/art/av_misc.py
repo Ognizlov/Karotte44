@@ -94,15 +94,6 @@ def _():
     pp=[G([cyl((x,-.1,z),.135,.05,mat('gloss','#c8241c',r=.3,noise='#8a1410',nscale=12),(90,0,0),bev=.02),torus((x,-.12,z),.125,.016,'#a01814')],(x,-.1,z)) for x,z in((-.24,.22),(.22,.27),(.02,-.12))]; ol=[torus((x,-.11,z),.05,.024,mat('gloss','#1c1a22'),(100,10,0)) for x,z in((-.02,.33),(.16,.03),(-.12,-.38+.2))]
     lf=[plate(spl([(0,-.12),(.07,0),(0,.13),(-.07,0)],24,True),.01,mat('gloss','#3fae3a',r=.35),(x,-.15,z),(75,a,0),.006) for x,z,a in((-.05,.12,50),(.3,.1,-30),(0,-.42,10))]
     g=G([base,chz,cr,*pp,*ol,*lf],(0,0,.1)); sway(g,7); A(lambda t:(g.rotation_euler.__setitem__(2,.35*sin(t+.25)),g.rotation_euler.__setitem__(0,-.1)))
-@item('avatar','s-sushi',bg=('#ff8a7a','#8a1030','rad+rings','#ffffff'),light=dict(rim='#ffffff',rim2='#ffc08a',key=1.2))
-def _():
-    rg=np.random.default_rng(2); rc=blob([E((0,0,-.22),(.62,.36,.26),'#fff')],('matte',{}),k=.1); gr=[]
-    v,f,_=BL[rc.name]; q=v[rg.choice(len(v),620)]; me=bm_mesh(lambda B,b:B.ops.create_uvsphere(b,u_segments=10,v_segments=6,radius=1)); me.materials.append(mat('skin','#fffdf4',r=.35,coat=.4)); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
-    for p in q: o=link(bpy.data.objects.new('g',me)); o.location=p; o.scale=(.03,.03,.062); o.rotation_euler=rg.uniform(0,3,3); gr.append(o)
-    sl=S(lambda P:np.hypot(P[...,0]/.8,P[...,1]/.46)*0+np.maximum(np.hypot(np.maximum(np.abs(P[...,0])-.45,0),np.maximum(np.abs(P[...,1])-.18,0))-.27,np.abs(P[...,2]-.12+.32*P[...,0]**2+.35*P[...,1]**2)-.075)*.8,'#ff7a3a',(-.8,-.5,-.35),(.8,.5,.3))
-    sm_=blob([sl],('gloss',dict(r=.12,sss=.5)),res=.02,paint=[S(lambda P,c=c:np.abs(P[...,0]+P[...,1]*.35-c+.05*np.sin(P[...,2]*9+P[...,1]*6))-.02,'#ffd0b0',(0,)*3,(1,)*3) for c in np.linspace(-.62,.62,8)],edge=.012,sm=3)
-    n=S(lambda P:np.maximum(np.abs(field(P,[E((0,0,-.1),(.67,.45,.36))],.1)[0])-.018,np.abs(P[...,0])-.12),'#10241a',(-.15,-.55,-.5),(.15,.55,.35)); nb=blob([n],('matte',dict(r=.5,bump=.8,bscale=20)),res=.018)
-    cs=G([tube([(-.1+.1*i,-.75,-.02-.05*i),(1.5,-.2,1.25-.12*i)],[.035,.05],mat('gloss',['#1c1a22','#1c1a22'][i])) for i in(0,1)],(1.5,-.2,1.2)); g=G([sm_,nb,rc,*gr],(0,0,-.1)); g.scale=(1.12,)*3; g.rotation_euler=(.12,0,.3); bob(g,.05,1); A(lambda t:(cs.rotation_euler.__setitem__(1,math.radians(3*sin(t))),g.rotation_euler.__setitem__(2,.35+.2*sin(t+.3))))
 @item('avatar','s-burger',bg=('#ffd45a','#d9481e','rays+half','#fff6d0'),light=dict(rim='#fff0b0',rim2='#ff9a7a',key=1.2))
 def _():
     L=[]; dome=blob([S(lambda P:np.maximum(E((0,0,0),(.66,.62,.42)).f(P),-P[...,2]-.02)-.02,'#e8963a',(-.7,-.66,-.06),(.7,.66,.46))],('gloss',dict(r=.28,coat=.6)),res=.028,paint=[E((0,0,-.02),(.9,.9,.06),'#ffd998')],edge=.05); rg=random.Random(1); se=[]

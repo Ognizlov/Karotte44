@@ -28,10 +28,10 @@ Jedes Shop-Teil und jede Level-Belohnung ist eine kleine 3D-Szene in Python (Ble
 pip install bpy numba scipy scikit-image pillow        # Python 3.13, dazu ffmpeg mit libsvtav1 und die Schrift IPA Gothic
 python run.py av_tiere avatar:s-fox --still --out aus  # Vorschau (Standbild)
 python run.py bg_himmel all --samples 12 --out aus     # fertige Schleifen
-python upload.py aus                                   # nach Cloudflare KV, nur Geändertes
+python upload.py aus --stand 3                         # nach Cloudflare KV, nur Geändertes
 ```
 
-Ausgeliefert werden die Dateien vom Worker `falsche-frage` unter `/art/<Stand>/…`. Browser behalten sie dauerhaft, deshalb nach einem Austausch die Zahl in `ART_BASE` (`who-liked/index.html`) erhöhen und neu bauen.
+Ausgeliefert werden die Dateien vom Worker `falsche-frage` unter `/art/<Stand>/…`. Browser und Cloudflare behalten sie dauerhaft. Wird ein Bild ausgetauscht, bekommt es deshalb einen neuen Stand: mit `python upload.py aus --stand 3` hochladen (Schlüssel `3/avatar/…`), in `ART_NEW` (`who-liked/index.html`) eintragen und neu bauen. Alle anderen Bilder bleiben im Speicher der Spieler.
 Neue Teile brauchen zusätzlich eine Zeile mit Preis in der Tabelle `wl_shop_items`.
 
 ## Easter Egg

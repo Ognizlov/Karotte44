@@ -18,15 +18,6 @@ def _():
         for i,q in enumerate(mo): q.scale=(1,1,.5+1.6*abs(sin(2*t+i*.2)))
         for i,q in enumerate(eq): q.scale=(1,1,.4+1.0*abs(sin(2*t+i*.31)))
     A(an)
-@item('avatar','m-boba',bg=('#ffb0d8','#8a2a8a','bokeh+rad','#ffffff'),light=dict(rim='#ffe0f0',rim2='#a8d8ff',key=1.2),samples=48)
-def _():
-    cp=lathe(spl([(.33,-.78),(.36,-.76),(.47,.36),(.48,.4)],30),mat('gloss','#ffffff',alpha=.16,r=.04)); lq=lathe([(0,-.74),(.335,-.74),(.44,.22),(0,.22)],mat('skin','#e8b088',sss=.4,r=.3,coat=.6)); sw=blob([Pt([(.28*math.cos(a)*(1+.2*a/9),.28*math.sin(a)*(1+.2*a/9),-.5+.085*a) for a in np.linspace(0,8,12)],(.05,)*4,'#8a4a1e')],res=.03)
-    ld=lathe(spl([(.5,.38),(.52,.42),(.5,.46),(.4,.6),(.2,.72),(0,.75)],30),mat('gloss','#ffffff',alpha=.22,r=.04)); rm=torus((0,0,.4),.495,.03,mat('gloss','#ff5aa8'),(0,0,0)); fm=blob([E((.17*math.cos(a),.17*math.sin(a),.36),(.2,.2,.15),'#fff8f0') for a in np.linspace(0,tau,6)]+[E((0,0,.46),(.18,.18,.16),'#fff8f0')],('matte',{}),k=.06); st=cyl((.1,0,.78),.065,1.3,mat('gloss','#ff3d9a',r=.1),(0,14,0),bev=.01); P=[]
-    rg=np.random.default_rng(5)
-    for i in range(34):
-        a=rg.uniform(0,tau); r=rg.choice([.31,.31,.2]); z0=-.68+.34*rg.random()**1.5; b=ball((0,0,0),.066,mat('gloss','#2a120c',r=.05,sss=.1),seg=20); ph=rg.random(); up=rg.random()<.35
-        A(lambda t,b=b,a=a,r=r,z0=z0,ph=ph,up=up:setattr(b,'location',((r+.05)*math.cos(a+.5*sin(t+ph)*.3),(r+.05)*math.sin(a+.5*sin(t+ph)*.3)-.02,z0+(.42*max(0,sin(t+ph)) if up else .02*sin(2*t+ph))))); P.append(b)
-    lb=plate(heart2(.17),.012,mat('gloss','#ff3d7a',r=.2),(0,-.455,-.12),(84,0,0)); g=G([cp,lq,ld,rm,fm,st,*P,lb],(0,0,-.7)); g.scale=(.98,)*3; sway(g,7); A(lambda t:g.rotation_euler.__setitem__(0,.1))
 @item('avatar','m-ghost',bg=('#7a3af0','#0a0226','smoke+stars','#d85aff'),light=dict(rim='#d8a8ff',rim2='#7af0ff',key=1.0),glow=.5)
 def _():
     w='#f4f0ff'; sh=blob([E((0,0,.22),(.46,.42,.46),w),C((0,0,.1),(0,.05,-.85),.46,.6,w)],('cloth',dict(sheen=.8,r=.8)),k=.15,sub=[S(lambda P:P[...,2]+.62+.09*np.sin(np.arctan2(P[...,1],P[...,0])*7),None,(-1,-1,-1),(1,1,0))]+[E((s*.17,-.45,.24),(.11,.25,.14),'#080312',rot=(0,s*-16,0)) for s in(-1,1)],disp=lambda P:.045*np.sin(np.arctan2(P[...,1],P[...,0])*7+1)*smooth(.0,-.8,P[...,2])); 
@@ -81,14 +72,3 @@ def _():
     L=[box((-.08+.055*i,-.98,-.72),(.018,.01,.03),mat('glow',c_,em=5,r=.5+.001*i),bev=.002) for i,c_ in enumerate(('#ff3a5a','#ffd23a','#3aff7a','#3ad8ff'))]; A(lambda t:[setattr(q,'scale',(1,1,.4+1.8*abs(sin(2*t+i*.27)))) for i,q in enumerate(L)]); hn=blob([C((.52,-.3,-.55),(.45,-.72,-.6),.09,.07,c),*[C((.45,-.74,-.6),(.45+.08*j,-.88,-.63),.035,.045,c) for j in(-1,0,1)]],('gloss',dict(r=.25,sss=.35)),k=.05,res=.02); A(lambda t:hn.location.__setitem__(0,.03*sin(4*t)))
 def lasers(o,X,Y,t):
     for i,c in enumerate(('#ff3af0','#2affe8','#7aff3a','#ffd23a','#7a5aff')): a=math.radians(-60+30*i+26*sin(t+i*.21)); u=(X-(i-2)*.12)*math.cos(a)+(Y-1.15)*math.sin(a); v=(X-(i-2)*.12)*math.sin(a)-(Y-1.15)*math.cos(a); o['b']+=((np.exp(-(u/.012)**2)*1.2+np.exp(-(u/(.03+.1*np.clip(v,0,3)))**2)*.28)*(v>0)*(.55+.45*sin(4*t+i*.3)))[...,None]*fx.H(c)
-@item('avatar','m-dragon',still=0.55,bg=('#ff5a1a','#22030a','smoke','#ffb03a'),light=dict(rim='#ffb04a',rim2='#ff4a3a',key=.95),glow=.45,n=40,post=lambda o,X,Y,t:breath(o,X,Y,t))
-def _():
-    c='#c81e2e';d='#6a0a1a';y='#ffc46a'; sk=('gloss',dict(r=.3,sss=.12,coat=.5)); sc=lambda P:-.014*np.abs(np.sin(P[...,0]*24+np.floor(P[...,2]*8)*1.57)*np.sin(P[...,2]*25))
-    hd=blob([E((.1,.05,.22),(.38,.34,.32),c),C((-.05,-.05,.14),(-.62,-.12,.04),.24,.13,c),E((-.66,-.12,.12),(.12,.14,.09),c),E((-.02,-.24,.36),(.2,.09,.08),d,rot=(0,18,0)),Pt([(.25,.1,.1),(.55,.15,-.2),(.4,.1,-1.0)],(.27,.32,.4),c)],sk,k=.13,disp=sc,res=.022,paint=[S(lambda P:P[...,0]-.12-.35*(P[...,2]+.2)*0+.6*(P[...,2]+.35)*.6,y,(0,)*3,(1,)*3) if False else E((.14,-.12,-.8),(.2,.3,.5),y)],sub=[E((-.73,-.24,.15),(.035,.05,.03),'#1c0308')])
-    jw=G([blob([C((.0,-.05,-.1),(-.54,-.12,-.13),.13,.075,c)],sk,k=.05,disp=sc,paint=[C((.0,-.05,-.0),(-.54,-.12,-.05),.08,.05,'#ff7a6a')],res=.02),*[cone((-.5+.13*i,-.19,-.05),.024,.085,mat('gloss','#fff6e0'),bev=0) for i in range(4)]],(.1,0,-.05)); tt=[cone((-.68+.12*i,-.235-.01*(i%2),-.03+.015*i),.028,.1,mat('gloss','#fff6e0'),(180,0,0),bev=0) for i in range(5)]
-    hr=[tube(spl([(.2,s*.16+.05,.45),(.5,s*.22+.05,.68),(.86,s*.24+.05,.7)],12),[.095-.0078*i for i in range(12)],mat('gloss','#3a2a2a',r=.3)) for s in(-1,1)]; sp=[cone((.42+.11*i,.1,.33-.17*i),.07,.26,mat('gloss','#ff8a2a'),(0,62+12*i,0),bev=0) for i in range(5)]; e=eye(-.03,-.27,.27,.095,iris='#ffd21e',pupil='slit',lid=.34,lidc='#9a1424',tilt=-24,look=(-14,0),em=1.5); A(lambda t:e.set(.34+.5*pulse(t,.12,.06)))
-    g=G([hd,jw,*tt,*hr,*sp]+e.objs,(.45,0,-.7)); l=lamp((-.75,-.6,-.1),.1,.2,'#ff8a2a'); on=lambda t:smooth(.3,.4,t)*(1-smooth(.72,.84,t)); A(lambda t:(jw.rotation_euler.__setitem__(1,-.5*on(t)-.04*sin(t)),g.rotation_euler.__setitem__(1,.09*smooth(.1,.28,t)*(1-smooth(.3,.4,t))-.07*on(t)),setattr(g,'location',(.47+.05*(1-on(t)),0,-.68)),setattr(l.data,'energy',.01+80*on(t))))
-def breath(o,X,Y,t):
-    a=smooth(.3,.4,t)*(1-smooth(.72,.84,t)); sm=1-a
-    if a>0: v=(-.42-X)/.75; yc=.02-.22*v; w=.08+.5*np.clip(v,0,1.2); f=fx.fbm(X*3.2+t*8+30,Y*3.2+30,t*3,(8,64,3),4,2); d=np.exp(-((Y-yc)/w)**2*1.3)*smooth(-.1,.1,v)*(1.2-.35*v+f*1.1)*a; o['add']+=fx.ramp(np.clip(d,0,1.3),fx.FIRE)*1.0; k=smooth(.3,.8,d)[...,None]*.8; o['c']*=1-k; o['a']*=1-k
-    o['add']+=fx.parts(X,Y,t,26,6,(-.2,1),(.006,.014),('#ffb04a','#ff5a2a'),.15,((-1,1),(-1.1,1.1)),1.8)

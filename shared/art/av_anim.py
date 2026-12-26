@@ -11,40 +11,6 @@ def _():
     cf=cyl((0,0,.1),.485,.02,mat('gloss','#6b3a1a',r=.06),bev=0,seg=96); lt=[plate(heart2(.27*q),.008,mat('gloss',c_,r=.2),(0,0,0),(0,0,180),.004) for q,c_ in((1,'#fbeed8'),(.62,'#a8683a'),(.36,'#fbeed8'))]; L=G(lt); L.location=(0,-.06,.118); [setattr(l,'location',(0,.0,.013*i)) for i,l in enumerate(lt)]
     bn=[blob([E((0,0,0),(.075,.055,.045),'#4a2410')],('gloss',dict(r=.25)),sub=[Bx((0,0,.045),(.08,.008,.02),.0,'#1f0d06')],res=.012) for i in range(5)]; [setattr(b,'location',p) or setattr(b,'rotation_euler',(1.2,i,i*2)) for i,(b,p) in enumerate(zip(bn,((-.55,-.55,-.6),(.5,-.6,-.6),(.68,-.45,-.56),(-.72,-.35,-.55),(.1,-.75,-.62))))]
     g=G([cup,bd,hd,pl,cf,L,*bn]); g.rotation_euler=(.62,0,0); g.location=(-.08,0,-.06); A(lambda t:(g.rotation_euler.__setitem__(2,.12*sin(t)),L.rotation_euler.__setitem__(2,tau*t)))
-@item('avatar','m-heart',bg=('#ff5a8a','#5a0424','rings+rad','#ffd0e0'),light=dict(rim='#ffc0d8',rim2='#ff9a6a',key=1.15),glow=.45,post=lambda o,X,Y,t:None)
-def _():
-    hs=S(lambda P:((lambda x,y,z:(np.cbrt(np.maximum((x*x+2.25*y*y+z*z-1),-1e9))*0+np.sign(x*x+2.25*y*y+z*z-1)*np.abs(x*x+2.25*y*y+z*z-1)**(1/1)))(P[...,0]*0,P[...,1]*0,P[...,2]*0)*0+heartf(P)),'#ff1f4a',(-.85,-.5,-.85),(.85,.5,.85)); h=blob([hs],('gloss',dict(r=.1,sss=.3)),res=.026,sm=4)
-    vn=[tube(p,r,mat('gloss','#b8082c')) for p,r in (([(-.1,-.0,.55),(-.12,0,.78),(-.3,0,.95)],[.11,.1,.09]),([(.1,.1,.5),(.14,.1,.82),(.34,.1,.9)],[.1,.09,.08]))]
-    g=G([h,*vn],(0,0,-.05)); g.location[2]=-.1; bt=lambda t:max(pulse(t,.12,.09),.6*pulse(t,.3,.09),pulse(t,.62,.09),.6*pulse(t,.8,.09)); A(lambda t:(setattr(g,'scale',(.78+.13*bt(t),)*3),g.rotation_euler.__setitem__(2,.3*sin(t))))
-    bn=[]
-    for x,z,a in((-.33,.12,24),):
-        q=G([box((x,-.47,z),(.22,.02,.075),mat('skin','#f2c8a0',r=.6),(0,a,0),.03),box((x,-.485,z),(.075,.016,.07),mat('skin','#e8b488',r=.7),(0,a,0),.01)]); q.parent=g; q.rotation_euler=(.05,0,-.35)
-def heartf(P):
-    x,y,z=P[...,0]/.68,P[...,1]/.68,(P[...,2]+.02)/.68; a=x*x+2.25*y*y+z*z-1; f=a**3-x*x*z**3-.1125*y*y*z**3; e=.02; return np.sign(f)*np.abs(f)**(1/3)*.18
-@item('avatar','m-cactus',bg=('#ffb84a','#c8401a','rays','#fff0b0'),light=dict(rim='#fff0a8',rim2='#ff9a7a',key=1.15))
-def _():
-    c='#3aae4a'; rib=lambda P:0; 
-    def arm(pts,rr): return Pt(pts,rr,c)
-    bd=blob([C((0,0,-.4),(0,0,.42),.29,.27,c),arm([(-.2,0,-.12),(-.56,0,-.1),(-.6,0,.28)],(.1,.13,.12)),arm([(.2,0,.02),(.54,0,.06),(.58,0,.44)],(.1,.12,.11))],('skin',dict(r=.45,sss=.2)),k=.1,disp=lambda P:.016*np.cos(np.arctan2(P[...,1],P[...,0])*12)*smooth(.36,.28,np.abs(P[...,0])),res=.024)
-    rg=np.random.default_rng(1); v,f,_=BL[bd.name]; I=rg.choice(len(v),300); sp=[]; h=[tuple(p) for p in v[I]]; cen=lambda p:np.array((0 if abs(p[0])<.38 else np.sign(p[0])*.58,0,min(max(p[2],-.4),.42)))
-    fur(bd,1100,.075,(0,0,0),w=.0045,jit=.6,cvar=0,colf=lambda p,c_:np.tile(np.array(hexc('#fff6d0')[:3]),(len(p),1)))
-    fl=[]; 
-    for (x,y,z),q in (((0,-.05,.7),1.0),((-.6,0,.42),.5),((.58,0,.57),.55)): fl.append(G([*[ball((x+.085*q*math.cos(a),y+.085*q*math.sin(a),z+.02),(.075*q,.05*q,.03),mat('skin','#ff4aa0',sss=.5),(0,-20,math.degrees(a))) for a in np.linspace(0,tau,7,endpoint=False)],ball((x,y,z+.04),.05*q,mat('gloss','#ffd84a'))],(x,y,z)))
-    sg=G([*[blob([S(lambda P,s=s:np.maximum(np.maximum(np.abs(P[...,0]-s*.135)-.115,np.abs(P[...,2]-.2)-.075-.0*P[...,0]),np.abs(P[...,1]+.3)-.025)-.02,'#0b0912',(s*.135-.14,-.36,.08),(s*.135+.14,-.24,.32))],('gloss',dict(r=.04)),res=.014) for s in(-1,1)],box((0,-.31,.235),(.05,.02,.018),mat('gloss','#0b0912'),bev=.01)],(0,-.3,.2)); m=smile(.12,-.3,.0,.055,.016,'#0b3014')
-    must=[tube(spl([(0,-.33,.05),(s*.1,-.36,.02),(s*.22,-.32,.06),(s*.27,-.28,.13)],10),[.03,.042,.044,.04,.036,.03,.024,.018,.01,.004],mat('gloss','#2a1408')) for s in(-1,1)]
-    g=G([bd,*fl,sg,*must],(0,0,-.5)); pt=lathe([(0,-1.0),(.32,-1.0),(.42,-.58),(.47,-.58),(.47,-.44),(.4,-.44),(.38,-.5),(0,-.5)],mat('skin','#d8602a',r=.6,bump=.3)); zz=[tube([(.44*math.cos(a),.44*math.sin(a),-.8+.06*(i%2)) for i,a in enumerate(np.linspace(0,tau,25))],.014,'#ffe0a0',smooth_=False)]; zz[0].scale=(.87,.87,1)
-    A(lambda t:(g.rotation_euler.__setitem__(1,.2*sin(2*t)),g.location.__setitem__(2,-.5+.03*abs(sin(2*t))),g.rotation_euler.__setitem__(2,.35*sin(2*t+.25)))); 
-@item('avatar','m-cloud',bg=('#4a5a8a','#0a0d20','smoke','#6a7ac0'),light=dict(rim='#8ab8ff',rim2='#b08aff',key=1.0),glow=.5,post=lambda o,X,Y,t:cl_post(o,X,Y,t))
-def _():
-    c='#8e99b8'; h=blob([E((0,0,.2),(.5,.38,.34),c),E((-.42,.02,.06),(.32,.3,.25),c),E((.42,.02,.08),(.34,.3,.27),c),E((-.2,.05,.42),(.28,.26,.24),c),E((.22,.05,.38),(.26,.26,.24),c),E((0,-.1,-.02),(.6,.3,.16),c)],('matte',dict(r=1,sss=.4)),k=.08,disp=lambda P:.05*fx.fbm(P[...,0]*3+30,P[...,1]*3+30,P[...,2]*3+30,(64,64,64),4),res=.026)
-    ey=eyes(.19,-.35,.17,.11,iris='#ffd82a',lid=.38,lidc='#6a7498',tilt=-24,low=.3,ps=.4,blink=None); br=[brow(s*.2,-.44,.31,.15,s*24,.04,'#3a4262') for s in(-1,1)]; m=tube(spl([(-.17,-.42,-.1),(-.06,-.45,-.03),(.06,-.45,-.03),(.17,-.42,-.1)],14),.02,'#232842')
-    g=G([h,*br,m]+all_objs(ey),(0,0,.1)); l=lamp((0,.1,.15),.1,.2,'#a8d8ff'); l2=lamp((.1,-.6,-.6),.1,.2,'#a8d8ff'); fl=lambda t:max(pulse(t,.3,.035),.7*pulse(t,.38,.03),pulse(t,.75,.04)); A(lambda t:(setattr(l2.data,'energy',.01+90*fl(t)),setattr(g,'location',(.02*sin(7*t)*(1 if fl(t)>.05 else .2),0,.12+.03*sin(t))),setattr(g,'scale',(1+.06*fl(t),)*3)))
-def cl_post(o,X,Y,t):
-    r=np.random.default_rng(3)
-    for i in range(26): x=r.uniform(-.7,.7); y=.0-1.15*((r.random()+2*t)%1); u=X-x+(Y-y)*.12; o['b']+=(np.exp(-(u/.008)**2)*np.exp(-((Y-y)/.07)**2)*.7)[...,None]*fx.H('#a8c8ff')
-    for at,w,sd in((.3,.035,1),(.38,.03,4),(.75,.04,9)):
-        k=pulse(t,at,w*1.6)
-        if k>0: rg=np.random.default_rng(sd); x=rg.uniform(-.25,.25); P=fx.bolt((x,-.02),(x+rg.uniform(-.25,.25),-1.1),rg,.16,5); d=fx.draw_line(X,Y,P,.018)*3+fx.draw_line(X,Y,P,.09,1.2)*.8; o['add']+=(d*k)[...,None]*fx.H('#b8d8ff'); o['b']+=k*.25*fx.H('#8aa8ff')
 @item('avatar','m-lava',bg=('#4a0a8a','#0c0118','rad+bokeh','#ff7ae0'),light=dict(rim='#ff7ae0',rim2='#ffb04a',key=.8,fill=.3),glow=.5,samples=48)
 def _():
     gl=lathe(spl([(.2,.62),(.27,.3),(.36,-.05),(.34,-.4),(.27,-.5)],40),mat('gloss','#c03aff',alpha=.3,r=.03)); tp=lathe([(0,.86),(.14,.86),(.215,.6),(0,.6)],mat('chrome','#e8c8f4',r=.1)); bs=lathe(spl([(.28,-.48),(.2,-.68),(.24,-.78),(.42,-1.0),(0,-1.0)],30),mat('chrome','#e8c8f4',r=.1)); lq=lathe(spl([(.0,.6),(.19,.6),(.255,.3),(.345,-.05),(.325,-.4),(.26,-.48),(0,-.48)],40),mat('glow','#7a10c8',em=.55))
