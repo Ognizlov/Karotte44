@@ -3,3 +3,11 @@ main = "src/worker.js"
 compatibility_date = "2026-12-01"
 
 rules = [{ type = "Text", globs = ["**/*.html", "**/*.txt"], fallthrough = false }]
+
+[[durable_objects.bindings]]
+name = "TISCH"
+class_name = "Tisch"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Tisch"]

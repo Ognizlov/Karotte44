@@ -1,5 +1,5 @@
-// Mäxchen – ein Handy geht rum. Der Worker liefert die Seite und rechnet fertige Spiele nach, bevor er XP und Münzen gutschreibt.
-// Er merkt sich nichts: Mitspieler-Karten und Spielscheine sind mit GAME_SECRET unterschrieben und liegen solange auf dem Handy.
+// Mäxchen – der Worker liefert die Seite und öffnet Lobbys (tisch.js). Geht ein Handy rum, rechnet er fertige Spiele nach, bevor er XP und Münzen gutschreibt.
+// Dafür merkt er sich nichts: Mitspieler-Karten und Spielscheine sind mit GAME_SECRET unterschrieben und liegen solange auf dem Handy.
 import HTML from './index.html';
 import SPIEL from './spiel.txt';
 import SV from './spiel-version.js';
@@ -7,6 +7,7 @@ import PROFIL from './profil.txt';
 import PV from './profil-version.js';
 import { login, award } from './konto.js';
 import { spiele, lohn, MIN_SPIELER, MAX_SPIELER, LEBEN } from './regeln.js';
+export { Tisch } from './tisch.js';
 
 const TAG = 864e5, te = new TextEncoder(), td = new TextDecoder();
 const b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -28,6 +29,14 @@ const json = (d, status = 200) => new Response(JSON.stringify(d), { status, head
 const js = t => new Response(t, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable' } });
 
 const API = {
+  // Neue Lobby mit freiem 4-stelligem Code (1111 ist das Easter Egg)
+  async neu(env) {
+    for (let i = 0; i < 12; i++) {
+      const code = String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000); if (code === '1111') continue;
+      if ((await env.TISCH.get(env.TISCH.idFromName(code)).fetch('https://do/neu?code=' + code)).ok) return json({ code });
+    }
+    return json({ fehler: 'Gerade sind alle Tische voll. Versuch es gleich nochmal.' }, 503);
+  },
   // Anmeldung → Karte (24 Stunden gültig). Mit der Karte kann man nur XP bekommen, sonst nichts.
   async karte(env, { token }) {
     const a = await login(env, token);
@@ -59,7 +68,9 @@ export default {
     const p = new URL(req.url).pathname;
     if (p === '/profil.js') return js(PROFIL);
     if (p === '/spiel.js') return js(SPIEL);
-    const m = p.match(/^\/api\/(karte|start|ende)$/);
+    const w = p.match(/^\/ws\/(\d{4})$/);
+    if (w) return req.headers.get('Upgrade') === 'websocket' ? env.TISCH.get(env.TISCH.idFromName(w[1])).fetch(req) : new Response('WebSocket erwartet', { status: 426 });
+    const m = p.match(/^\/api\/(neu|karte|start|ende)$/);
     if (m) {
       if (req.method !== 'POST') return json({ fehler: 'POST erwartet' }, 405);
       const t = await req.text(); let d;

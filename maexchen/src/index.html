@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060f0b">
 <title>Mäxchen</title>
-<meta name="description" content="Mäxchen auf einem Handy: würfeln, heimlich gucken, lügen, weitergeben.">
+<meta name="description" content="Mäxchen mit Freunden: würfeln, heimlich gucken, lügen. Jeder am eigenen Handy oder ein Handy für alle.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%23f6e8c8'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23c5281a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
@@ -106,6 +106,14 @@ details{margin:0}dialog details{margin:4px 0}summary{font:400 20px "Alfa Slab On
 .platz wl-av{width:34px;height:34px;margin:3px}.platz .nr{font:400 22px "Alfa Slab One",serif;color:var(--messing);text-align:center}
 .platz b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.platz small{color:var(--leise);font-size:13px}.gut{color:var(--messing);text-align:right;font-size:15px;line-height:1.3}
 .titel{display:grid;gap:12px;margin-top:12px}.titel div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center}.titel wl-av{width:36px;height:36px;margin:4px}.titel strong{display:block}
+/* Lobby */
+input.code{font:400 24px/1 "Alfa Slab One",Rockwell,serif;letter-spacing:.16em}input.code::placeholder{letter-spacing:0;font:700 17px Figtree,system-ui,sans-serif}
+.kopf.klein{min-height:0;padding-bottom:14vh}
+.codeblatt{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:14px;align-items:center}.codeblatt strong{display:block;font-size:clamp(50px,15.5vw,68px);color:var(--messing);margin:2px 0 12px;font-weight:400}
+.qr{background:#fff;border-radius:14px;padding:10px;line-height:0}.qr svg{width:100%;height:auto;display:block}
+.leute li.weg,.sp.weg{opacity:.5}.sp.weg::after{content:"offline";position:absolute;top:4px;right:4px;font-size:10px;background:#0009;border-radius:6px;padding:1px 5px}
+.wahl button:disabled{cursor:default;opacity:.55}.wahl button:disabled[aria-pressed=true]{opacity:1}
+#leitung{position:fixed;inset:auto 0 0;z-index:55;background:var(--rot);color:#fff;font-weight:800;text-align:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));transform:translateY(110%);opacity:0;transition:transform .3s .8s,opacity .1s .8s;pointer-events:none}#leitung.on{transform:none;opacity:1}
 /* Fenster */
 dialog{border:1px solid var(--rand);border-radius:22px;background:var(--karte);color:var(--text);padding:20px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}dialog::backdrop{background:#000b}
 dialog h2{font-size:25px;margin-bottom:10px}dialog form,dialog .st{display:grid;gap:10px}dialog label{font-weight:800}
@@ -118,6 +126,7 @@ dialog h2{font-size:25px;margin-bottom:10px}dialog form,dialog .st{display:grid;
 <body>
 <canvas id="buehne" aria-hidden="true"></canvas><div id="ohne3d"></div>
 <div id="app"></div>
+<div id="leitung" role="status">Verbindung weg. Ich verbinde neu …</div>
 <div id="hinweis" role="status" aria-live="polite"></div>
 <dialog id="mitDlg" aria-labelledby="mitT"><h2 id="mitT">Mit Account mitspielen</h2>
   <form id="mitForm" autocomplete="off"><p class="leise klein">Damit bekommst auch du XP und Münzen. Du wirst auf diesem Handy nicht dauerhaft angemeldet und dein Passwort wird nicht gespeichert.</p>

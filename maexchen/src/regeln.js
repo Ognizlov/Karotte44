@@ -73,3 +73,13 @@ export function lohn(s) {
       rounds: p.runden, hits: p.erwischt, games: fertig ? 1 : 0, wins: fertig && pl[i] === 1 && runden >= 4 ? 1 : 0 };
   });
 }
+// Lobby: jemand verlässt mitten im Spiel den Tisch. Der Rest spielt ohne diese Person weiter.
+export function verlaesst(s, i) {
+  if (!lebt(s, i) || s.ph === 'ende') return s;
+  s.p[i].leben = 0; s.raus.push(i);
+  if (s.p.filter(p => p.leben > 0).length === 1) { s.ph = 'ende'; return s; }
+  if (s.ph === 'ergebnis') return s;
+  if (s.ph === 'glauben' && s.ansage.von === i) { s.ansage = s.wuerfel = null; s.ph = 'wurf'; }   // Ansage ohne Ansager zählt nicht
+  if (s.dran === i) { s.dran = naechster(s, i); if (s.ph === 'ansage') { s.ph = 'wurf'; s.wuerfel = null; } }
+  return s;
+}

@@ -106,7 +106,7 @@ export function szene(canvas, klang = {}) {
   const funken = () => { for (let i = 0; i < FN; i++) { const a = rnd(6.3), v = rnd(5, 1); fp.set([0, .8, 0], i * 3); fv.set([Math.cos(a) * v, rnd(8.5, 3), Math.sin(a) * v], i * 3); } fl = 2.4; F.visible = true; };
 
   // ---- Zustand ----
-  const KAM = { tisch: [[0, 6.3, 7.6], [0, 1.0, 0]], wurf: [[0, 7.0, 8.0], [0, 2.1, 0]], guck: [[0, 5.0, 3.9], [0, .25, .25]], auf: [[0, 4.7, 3.3], [0, .35, 0]], held: [[2.6, 4.0, 7.4], [.1, .75, .1]] };
+  const KAM = { tisch: [[0, 6.3, 7.6], [0, 1.0, 0]], wurf: [[0, 7.0, 8.0], [0, 2.1, 0]], guck: [[0, 5.5, 4.4], [0, .25, .25]], auf: [[0, 4.7, 3.3], [0, .35, 0]], held: [[2.6, 4.0, 7.4], [.1, .75, .1]] };
   let kam = 'tisch', fit = 1, oben = 0, unten = 0, wackel = 0, guck = 0, guckZiel = 0, held = false, schuettel = false, an = true, laeuft = false, zuletzt = 0, zeit = 0;
   const kp = new Vector3(0, 6.3, 7.6), kl = new Vector3(0, 1, 0), v1 = new Vector3(), v2 = new Vector3(), anim = new Set();
   let w = [2, 1], platz = [[-.6, .05, .4], [.62, .12, -.5]], frei = false;   // platz: x, z, Drehung
@@ -126,7 +126,7 @@ export function szene(canvas, klang = {}) {
   function groesse() { r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(canvas.clientWidth || 1, canvas.clientHeight || 1, false); rand(); los(); }
   function bild(jetzt) {
     if (!an) { laeuft = false; return; }
-    const dt = Math.min(.05, (jetzt - zuletzt) / 1000 || .016); zuletzt = jetzt; zeit += dt;
+    const dt = Math.min(.12, (jetzt - zuletzt) / 1000 || .016); zuletzt = jetzt; zeit += dt;
     for (const a of [...anim]) if (a.schritt(dt)) anim.delete(a);
     let aktiv = anim.size > 0 || held;
     if (Math.abs(guck - guckZiel) > .002) { guck += (guckZiel - guck) * (1 - Math.exp(-dt * 11)); aktiv = true; } else guck = guckZiel;
@@ -163,7 +163,7 @@ export function szene(canvas, klang = {}) {
     // Nach dem Neuladen: Becher liegt schon über den Würfeln
     verdeckt(a) { da(true); held = false; w = a; mische(); lege(); zu(); kam = 'tisch'; los(); },
     // Schütteln, solange halten() wahr ist, dann auf den Tisch knallen
-    async wurf(ergebnis, halten) {
+    async wurf(ergebnis, halten) {   // ergebnis: Augen oder Funktion (Lobby: der Server würfelt, das Ergebnis kommt erst während des Schüttelns)
       held = false; guckZiel = guck = 0; kam = 'wurf'; schuettel = true;
       const abgedeckt = Math.hypot(B.position.x, B.position.z) < .5; if (abgedeckt) D.forEach(d => d.quaternion.copy(zufall()));
       D.forEach((d, i) => { ws[i].copy(d.position); wq[i].copy(d.quaternion); });
@@ -177,7 +177,7 @@ export function szene(canvas, klang = {}) {
         if (s > naechst) { klang.klapper?.(); naechst = s + rnd(.075, .035); }
         if (s > .85 && !(halten && halten() && s < 9)) { ok(); return true; }
       } }); los(); });
-      w = ergebnis; mische(); const p1 = B.position.clone(), q1 = B.quaternion.clone(); D.forEach((d, i) => { ws[i].copy(d.position); wq[i].copy(d.quaternion); });
+      w = (typeof ergebnis === 'function' ? ergebnis() : ergebnis) || w; mische(); const p1 = B.position.clone(), q1 = B.quaternion.clone(); D.forEach((d, i) => { ws[i].copy(d.position); wq[i].copy(d.quaternion); });
       await tween(.16, e => { B.position.y = p1.y + e * .75; });
       p1.copy(B.position);
       await tween(.23, (e, t) => { B.position.lerpVectors(p1, v2.set(0, HM, 0), e); B.quaternion.slerpQuaternions(q1, new Quaternion(), Math.min(1, t * 1.25)); B.updateMatrixWorld(); D.forEach((d, i) => { v1.set(platz[i][0], W / 2, platz[i][1]); d.position.lerpVectors(ws[i], v1, e); d.quaternion.slerpQuaternions(wq[i], lage(w[i], platz[i][2]), e); }); }, E.in);
