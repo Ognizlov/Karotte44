@@ -1,6 +1,6 @@
 """Preisformel (Bonding Curve) von Pump.fun. SOL in Lamports, Coins in Basiseinheiten."""
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 LAMPORTS = 1_000_000_000
 TOTAL_SUPPLY = 1_000_000_000 * 10**6
@@ -30,6 +30,13 @@ class Curve:
     @property
     def progress(self):
         return 100 * (1 - self.rt / INITIAL_REAL_TOKENS)
+
+    def with_own(self, tokens):
+        """Kurve, als haetten wir `tokens` wirklich gekauft (Spielgeld steht nicht auf der Blockchain)."""
+        if not 0 < tokens < self.vt:
+            return self
+        added = self.vs * tokens // (self.vt - tokens)
+        return replace(self, vt=self.vt - tokens, vs=self.vs + added, rt=max(self.rt - tokens, 0), rs=self.rs + added)
 
     def buy(self, lamports):
         """Coins fuer `lamports` Einsatz (Gebuehren gehen davon ab)."""

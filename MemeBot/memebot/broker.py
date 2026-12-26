@@ -42,6 +42,9 @@ class PaperBroker:
         start = int(self.cfg.risiko.startguthaben_sol * LAMPORTS)
         return start + self.store.pnl() - self.store.cash_in_positions()
 
+    def view(self, curve, pos):
+        return curve.with_own(pos.tokens)
+
     async def _curve(self, c):
         await asyncio.sleep(self.cfg.ausfuehrung.simulierte_verzoegerung)
         return (await self.chain.states([(c.mint, c.curve_key, c.creator)])).get(c.mint, (None,))[0]
@@ -60,6 +63,7 @@ class PaperBroker:
         c = await self._curve(pos)
         if not c:
             return Fill(False, error="kein Kurs")
+        c = self.view(c, pos)
         out = c.sell(tokens)
         if last and out * (1 + self.cfg.ausfuehrung.slippage_verkauf / 100) < last.sell(tokens):
             return Fill(False, lamports=-self.tx_fee, error="Kurs weggelaufen")
@@ -76,6 +80,9 @@ class LiveBroker:
 
     async def balance(self):
         return (await self.chain.call("getBalance", [self.owner, {"commitment": "confirmed"}]))["value"]
+
+    def view(self, curve, pos):
+        return curve               # unser Kauf ist auf der Blockchain schon enthalten
 
     async def holding(self, mint):
         a = await self.chain.accounts([token_account(self.owner, mint), token_account(self.owner, mint, TOKEN)])

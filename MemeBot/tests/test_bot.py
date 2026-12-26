@@ -69,6 +69,17 @@ def test_roundtrip_costs_fees_and_payout_is_capped():
     assert Curve(10**15, 100 * LAMPORTS, 1, 1000).sell(10**14) <= 1000
 
 
+def test_own_paper_buy_stays_in_the_curve():
+    before = curve(5)
+    t = before.buy(LAMPORTS // 20)
+    net = 0.05 * LAMPORTS * 0.995 / 1.0125
+    own = before.with_own(t)
+    assert abs(own.rs - before.rs - net) < 1000
+    assert abs(own.vt * own.vs / K - 1) < 1e-6
+    # Alle anderen steigen aus: es bleibt der Wert zum Startpreis, nicht null.
+    assert 0.65 < curve(0).with_own(t).sell(t) / net < 0.75
+
+
 # --- Filter und Einstieg ---
 @pytest.mark.parametrize("change,ok", [
     ({}, True), ({"pool": "bonk"}, False), ({"is_mayhem_mode": True}, False), ({"initialBuy": 90_000_000}, False)])
@@ -182,8 +193,9 @@ def test_too_few_trades_blocks(cfg, tmp_path):
 def test_limits_hold_for_simultaneous_signals(cfg, tmp_path):
     async def go():
         bot, chain, store = make(cfg, tmp_path)
+        chain.now = curve(15)
         for _ in range(8):
-            c = coin(time.time(), 1, 2, 3)
+            c = coin(time.time(), 10, 13, 15)
             c.mint = str(Pubkey.new_unique())
             bot.watch[c.mint] = c
         await bot.tick(); await settle(bot)
@@ -192,7 +204,7 @@ def test_limits_hold_for_simultaneous_signals(cfg, tmp_path):
         await bot.tick(); await settle(bot)
         assert not bot.positions
         assert store.pnl() >= -cfg.risiko.max_tagesverlust_sol * LAMPORTS
-        cfg.risiko.max_tagesverlust_sol = 0.15
+        cfg.risiko.max_tagesverlust_sol = 0.1
         assert bot.risk_block() == "Tagesverlust-Grenze"
     run(go())
 
@@ -200,10 +212,11 @@ def test_limits_hold_for_simultaneous_signals(cfg, tmp_path):
 def test_failed_sell_is_retried_and_fee_counted(cfg, tmp_path):
     async def go():
         bot, chain, _ = make(cfg, tmp_path)
-        bot.watch[MINT] = coin(time.time(), 1, 2, 3)
+        chain.now = curve(15)
+        bot.watch[MINT] = coin(time.time(), 10, 13, 15)
         await bot.tick(); await settle(bot)
         p = bot.positions[MINT]
-        bot.curves[MINT] = curve(3)
+        bot.curves[MINT] = curve(15)
         chain.now = curve(0.001)
         await bot.sell(p, 1.0, "x")
         assert p.failures == 1 and p.received < 0 and MINT in bot.positions
@@ -215,6 +228,7 @@ def test_failed_sell_is_retried_and_fee_counted(cfg, tmp_path):
 def test_uncertain_live_buy_stays_pending_and_counts(cfg, tmp_path):
     class Broken:
         live, tx_fee = True, 505_000
+        def view(self, curve, pos): return curve
         async def balance(self): return LAMPORTS
         async def buy(self, c, stake, id):
             Store(tmp_path / "t.db", "paper").set_sig(id, "sig")

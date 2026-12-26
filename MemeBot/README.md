@@ -39,7 +39,7 @@ Alles steht in `config.toml`.
 - **Gewinn ist nicht garantiert, Verlust ist wahrscheinlich.** Die allermeisten dieser Coins werden wertlos,
   und professionelle Bots sind schneller. Ein Kauf mit Verkauf kostet schon ohne Kursbewegung etwa 5 bis 6 %.
 - Ein Coin kann schneller abstürzen, als der Bot verkauft. `stop_loss` ist deshalb kein garantierter Preis.
-- Spielgeld ist eher zu optimistisch: Überlastung des Netzes und die Wirkung des eigenen Kaufs fehlen.
+- Spielgeld ist eher zu optimistisch: Überlastung des Netzes und Reaktionen anderer Bots fehlen.
 - Der Echtgeld-Modus wurde mit echten Transaktionen simuliert, aber noch nie mit echtem Geld ausgeführt.
 - Nach dem Umzug eines Coins an die Börse lehnt der Bot unbekannte Programme ab. Dann in der Wallet verkaufen.
 

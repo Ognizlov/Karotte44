@@ -188,6 +188,7 @@ class Bot:
             if mint not in states:
                 continue
             curve, dev = states[mint]
+            curve = self.broker.view(curve, pos)
             self.curves[mint] = curve
             pos.dev_start = max(pos.dev_start, dev)
             if pos.busy or now < pos.retry_at:
@@ -258,7 +259,7 @@ class Bot:
                 return
             log.info("Verkaufe %d offene Coins ...", len(todo))
             states = await self.chain.states([(p.mint, p.curve_key, p.creator) for p in todo])
-            self.curves.update({m: s[0] for m, s in states.items()})
+            self.curves.update({p.mint: self.broker.view(states[p.mint][0], p) for p in todo if p.mint in states})
             await asyncio.gather(*(self.sell(p, 1.0, reason) for p in todo))
             if self.positions:
                 await asyncio.sleep(3)
