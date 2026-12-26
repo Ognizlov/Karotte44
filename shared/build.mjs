@@ -25,7 +25,7 @@ avcss += (css.match(/@keyframes fr\w+ \{(?:[^{}]|\{[^{}]*\})*\}/g) || []).join('
 .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#25f4ee,#8b5cf6)}
 :host(wl-bar) button.coins{color:#ffd34d;padding:4px 14px;gap:6px}.coin{width:18px;height:18px;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}`;
-const html = rd('shared/profil.html').replace('%AUTH%', () => dlg('authDlg')).replace('%SHOP%', () => dlg('shopDlg')).replace('%PX%', () => dlg('pxDlg'));
+const html = rd('shared/profil.html').replace('%AUTH%', () => dlg('authDlg')).replace('%SHOP%', () => dlg('shopDlg')).replace('%PX%', () => dlg('pxDlg')).replace('%ACC%', () => cut('<section class="accBox">', '</section>') + '</section>');
 const parts = {
   CSS: JSON.stringify(css), AVCSS: JSON.stringify(avcss), HTML: JSON.stringify(html),
   CATALOG: cut('const svgUrl = ', '/* Liste füllen: rows'),

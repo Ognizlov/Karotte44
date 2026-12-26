@@ -33,7 +33,7 @@ function renderAccount() { document.querySelectorAll("wl-bar").forEach((b) => b.
 function renderProfile() {
   if (!account) return;
   $("profileAv").replaceChildren(avatar(account.username, "md", account.avatar));
-  $("profileName").textContent = account.username;
+  $("profileName").textContent = $("accName").textContent = account.username;
   $("profileAvRemove").hidden = !avParts(account.avatar).base;
   applyBg(root.querySelector("#statsDlg .profile"), avParts(account.avatar).bg, "profileBg");
   renderLevelBox($("levelBox"));
