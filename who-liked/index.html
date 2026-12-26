@@ -687,7 +687,7 @@
   /* ---------- Shop-Fenster (Layout 2) ---------- */
   /* Höhe am SICHTBAREN Bereich ausrichten (dvh): mit vh ragt das Fenster auf dem Handy unter die
      Browser-Leiste, sobald die Adressleiste eingeblendet ist → unterer Teil des Shops nicht erreichbar */
-  #shopDlg { width:min(600px, calc(100vw - 16px)); max-height:min(calc(100vh - 16px), 920px); max-height:min(calc(100dvh - 16px), 920px); padding:0; overflow:hidden; overscroll-behavior:contain; }
+  #shopDlg { width:min(600px, calc(100vw - 16px)); max-height:min(calc(100vh - 16px), 920px); max-height:min(calc(100dvh - 16px), 920px); height:920px; padding:0; overflow:hidden; overscroll-behavior:contain; }
   #shopDlg[open] { display:flex; flex-direction:column; }
   #shopDlg .shopGrid { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
   /* Kleine/kurze Bildschirme: Kopf + Reiter brauchen sonst fast die ganze Höhe und für die Artikel bleibt
@@ -695,8 +695,9 @@
   /* Handy (schmal) ODER kurzer Bildschirm: nur EINE Scrollfläche (das ganze Fenster) statt verschachtelt –
      verschachteltes Scrollen in einem Dialog hakt auf Handys (vor allem iPhone) */
   @media (max-width:700px), (max-height:760px) {
-    #shopDlg[open] { display:block; overflow-y:auto; -webkit-overflow-scrolling:touch; }
-    #shopDlg .shopGrid { overflow:visible !important; flex:none !important; touch-action:auto; }
+    #shopDlg[open] { display:flex; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+    #shopDlg[open] > * { flex-shrink:0; }
+    #shopDlg .shopGrid { overflow:visible !important; flex:1 0 auto !important; touch-action:auto; }
     #shopDlg .shopBar { position:sticky; bottom:0; z-index:4; background:var(--bg2); }
     #shopDlg #shopPreview { padding:16px; }
   }
@@ -719,13 +720,15 @@
   .shopEquip { display:flex; flex-direction:column; gap:2px; margin-top:6px; font-size:.8rem; color:var(--muted); font-weight:700; }
   .shopEquip em { font-style:normal; color:var(--text); font-weight:800; }
   .shopNav { flex:none; padding:12px 16px 4px; }
-  .shopTabs { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; padding:4px; border-radius:16px; background:rgba(0,0,0,.32); border:1px solid var(--line2); }
+  .shopTabs { display:grid; grid-template-columns:repeat(4, auto); gap:4px; padding:4px; border-radius:16px; background:rgba(0,0,0,.32); border:1px solid var(--line2); }
   .shopTabs button, .shopTabs button:hover, .shopTabs button:active { display:flex; align-items:center; justify-content:center; gap:7px; min-height:42px; padding:6px 4px; border-radius:12px; background:transparent; border:0; box-shadow:none; color:var(--muted); font-size:.86rem; transform:none; }
   .shopTabs button svg { width:18px; height:18px; flex:none; }
   .shopTabs button[aria-selected="true"] { background:var(--pink); color:#fff; box-shadow:0 3px 0 var(--pink-d); }
   #shopDlg .shopCats { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:10px -16px 0; padding:0 16px 6px; }
   #shopDlg .shopCats::-webkit-scrollbar { display:none; }
   #shopDlg .shopCats button { flex:none; }
+  #shopDlg .shopCats.mine { gap:6px; margin:10px 0 0; padding:0 0 6px; }
+  #shopDlg .shopCats.mine button { flex:1 1 auto; padding:6px 4px; font-size:clamp(.68rem, 3.3vw, .85rem); white-space:nowrap; }
   #shopDlg .shopGrid { flex:1; min-height:0; max-height:none; margin:0; padding:26px 16px 18px; overflow:auto; grid-template-columns:repeat(auto-fill, minmax(136px, 1fr)); grid-auto-rows:max-content; align-content:start; gap:18px 12px; }
   #shopDlg .shopItem { min-height:max-content; }
   .shopItem { position:relative; transition:transform .15s, border-color .15s; }
@@ -774,8 +777,10 @@
   .shopAct .resetBtn { flex:none; width:44px; min-height:44px; padding:0; font-size:1.1rem; }
   #shopMsg { margin:8px 0 0; }
   #shopMsg:empty { display:none; }
+  .shopEmpty { grid-column:1 / -1; display:flex; flex-direction:column; align-items:center; gap:14px; padding:34px 12px; text-align:center; color:var(--muted); font-weight:700; }
   .shopAct .actInfo small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   @media (max-width:440px) { .shopTabs button, .shopTabs button:hover, .shopTabs button:active { font-size:.78rem; gap:4px; } .shopTabs button svg { display:none; } #shopPreview { padding:22px 20px 18px; } #shopPreview .av.lg { width:80px; height:80px; } .shopAct .actBtn { padding:8px 14px; } }
+  @media (max-width:350px) { .shopTabs { gap:2px; padding:3px; } .shopTabs button, .shopTabs button:hover, .shopTabs button:active { font-size:.68rem; padding:6px 2px; } }
 
   /* ---------- Level-System ---------- */
   .lvBox { margin:0 0 16px; padding:14px; border-radius:18px; background:var(--glass); border:1px solid var(--line2); min-width:0; }
@@ -1161,6 +1166,7 @@
       <button type="button" role="tab" id="tabShopAv" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profilbilder</button>
       <button type="button" role="tab" id="tabShopFr" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" stroke-dasharray="3 3"/></svg>Rahmen</button>
       <button type="button" role="tab" id="tabShopBg" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>Hintergründe</button>
+      <button type="button" role="tab" id="tabShopMine" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/><path d="M9 14l2 2 4-4"/></svg>Meine Sachen</button>
     </div>
     <div class="shopCats" id="shopCats"></div>
   </div>
@@ -3904,6 +3910,12 @@ $("logoutBtn").addEventListener("click", async () => {
 /* ---------- Shop: Münzen, Anprobieren, Kaufen, Anlegen ---------- */
 let shopTab = "avatar", shopSel = null;   // shopSel = Vorschau oben: { base, fr, bg, item }
 const shopCat = { avatar: "pixel", frame: "pixel", bg: "scene" };
+const SHOP_TABS = [["avatar", "tabShopAv", "Profilbilder"], ["frame", "tabShopFr", "Rahmen"], ["bg", "tabShopBg", "Hintergründe"], ["mine", "tabShopMine"]];
+let shopMine = "avatar";   // Reiter „Meine Sachen“: welche Art gerade gezeigt wird
+const shopKind = () => (shopTab === "mine" ? shopMine : shopTab);
+const myItems = (kind) => [
+  ...(kind === "avatar" && owns(CPX_KEY) ? [CPX_KEY] : []),
+  ...(kind === "avatar" ? SHOP_AVATARS : kind === "frame" ? SHOP_FRAMES : BGS).map((x) => kind + ":" + x.id).filter(owns)];
 const PHOTO_KEY = () => "wl_photo_" + (account ? account.username : "");
 function savePhoto(d) { try { if (d) localStorage.setItem(PHOTO_KEY(), d); } catch (e) {} }
 function loadPhoto() { try { return localStorage.getItem(PHOTO_KEY()) || ""; } catch (e) { return ""; } }
@@ -3921,26 +3933,29 @@ async function refreshShop() {
   if (eggWait) { eggWait = false; findEgg(); }
 }
 function shopItems(cur) {
-  const items = [], cat = shopCat[shopTab], setName = (ids) => ids.map((id) => (FRAME_BY_ID[id] || {}).name).filter(Boolean).join(", ");
-  if (shopTab === "avatar") {
+  const items = [], kind = shopKind(), mine = shopTab === "mine", cat = mine ? null : shopCat[kind], setName = (ids) => ids.map((id) => (FRAME_BY_ID[id] || {}).name).filter(Boolean).join(", ");
+  const show = (x) => (mine ? owns(kind + ":" + x.id) : x.cat === cat);   // „Meine Sachen“ zeigt alles, was einem gehört
+  if (kind === "avatar") {
     if (cat === "pixel") {
       items.push({ id: "", name: "Buchstabe", free: true });
       if (loadPhoto()) items.push({ id: "@photo", name: "Eigenes Foto", free: true });
+    }
+    if (cat === "pixel" || (mine && owns(CPX_KEY))) {
       items.push({ id: "@custom", name: "Eigenes Pixelbild", key: CPX_KEY, price: CPX_PRICE, rar: "e", custom: true });
     }
-    SHOP_AVATARS.filter((a) => a.cat === cat && (!ARCHIVED_CATS.includes(cat) || owns("avatar:" + a.id))).forEach((a) => items.push({ ...a, key: "avatar:" + a.id, setName: a.set ? setName([a.set]) : "" }));
+    SHOP_AVATARS.filter((a) => show(a) && (!ARCHIVED_CATS.includes(a.cat) || owns("avatar:" + a.id))).forEach((a) => items.push({ ...a, key: "avatar:" + a.id, setName: a.set ? setName([a.set]) : "" }));
     items.forEach((it) => { it.on = cur.base === shopBaseOf(it); it.preview = avJoin(shopBaseOf(it), shopSel.fr); });
-  } else if (shopTab === "frame") {
+  } else if (kind === "frame") {
     if (cat === "pixel") items.push({ id: "", name: "Ohne Rahmen", free: true });
-    SHOP_FRAMES.filter((f) => f.cat === cat).forEach((f) => items.push({ ...f, key: "frame:" + f.id,
+    SHOP_FRAMES.filter(show).forEach((f) => items.push({ ...f, key: "frame:" + f.id,
       setName: SHOP_AVATARS.filter((a) => a.set === f.id && !ARCHIVED_CATS.includes(a.cat)).map((a) => a.name).join(", ") }));
     items.forEach((it) => { it.on = cur.fr === it.id; it.preview = avJoin(shopSel.base, it.id); });
   } else {
     if (cat === "scene") items.push({ id: "", name: "Ohne Hintergrund", free: true });
-    BGS.filter((b) => b.cat === cat).forEach((b) => items.push({ ...b, key: "bg:" + b.id }));
+    BGS.filter(show).forEach((b) => items.push({ ...b, key: "bg:" + b.id }));
     items.forEach((it) => { it.on = cur.bg === it.id; });
   }
-  items.forEach((it) => { it.tab = shopTab; it.owned = !!it.free || owns(it.key); });
+  items.forEach((it) => { it.tab = kind; it.owned = !!it.free || owns(it.key); });
   return items;
 }
 function shopNames(sel) {
@@ -3956,17 +3971,18 @@ function renderShop() {
   $("shopEquip").replaceChildren(...shopNames(shopSel).map(([k, v]) => { const s = document.createElement("span"), e = document.createElement("em"); e.textContent = v; s.append(k + ": ", e); return s; }));
   $("shopPreview").replaceChildren(avatar(account.username, "lg", avJoin(shopSel.base, shopSel.fr)));
   applyBg($("shopHead"), shopSel.bg);
-  [["avatar", "tabShopAv"], ["frame", "tabShopFr"], ["bg", "tabShopBg"]].forEach(([t, id]) => $(id).setAttribute("aria-selected", String(shopTab === t)));
-  const cats = SHOP_CATS[shopTab].filter(([id]) => !ARCHIVED_CATS.includes(id) || SHOP_AVATARS.some((a) => a.cat === id && owns("avatar:" + a.id)));   // Archiv nur für Besitzer
-  if (!cats.some(([id]) => id === shopCat[shopTab])) shopCat[shopTab] = cats[0][0];
-  $("shopCats").hidden = cats.length < 2;
+  SHOP_TABS.forEach(([t, id]) => $(id).setAttribute("aria-selected", String(shopTab === t)));
+  const mine = shopTab === "mine";
+  const cats = mine ? SHOP_TABS.slice(0, 3).map(([t, , label]) => [t, `${label} (${myItems(t).length})`]) : SHOP_CATS[shopTab].filter(([id]) => !ARCHIVED_CATS.includes(id) || SHOP_AVATARS.some((a) => a.cat === id && owns("avatar:" + a.id)));   // Archiv nur für Besitzer
+  if (!mine && !cats.some(([id]) => id === shopCat[shopTab])) shopCat[shopTab] = cats[0][0];
+  $("shopCats").hidden = cats.length < 2; $("shopCats").classList.toggle("mine", mine);
   $("shopCats").replaceChildren(...cats.map(([id, label]) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = label;
-    b.setAttribute("aria-pressed", String(shopCat[shopTab] === id));
-    b.onclick = () => { shopCat[shopTab] = id; renderShop(); $("shopGrid").scrollTop = 0; };
+    b.setAttribute("aria-pressed", String((mine ? shopMine : shopCat[shopTab]) === id));
+    b.onclick = () => { if (mine) shopMine = id; else shopCat[shopTab] = id; renderShop(); $("shopGrid").scrollTop = 0; };
     return b;
   }));
-  const sel = shopSel.item && shopSel.item.tab === shopTab ? shopSel.item.id : null;
+  const sel = shopSel.item && shopSel.item.tab === shopKind() ? shopSel.item.id : null;
   $("shopGrid").replaceChildren(...shopItems(cur).map((it) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -3986,6 +4002,11 @@ function renderShop() {
     b.onclick = () => shopPick(it);
     return b;
   }));
+  if (mine && !myItems(shopMine).length) {   // noch nichts da: freundlicher Hinweis mit Weg in den Shop
+    const d = document.createElement("div"), p = document.createElement("span"), b = document.createElement("button"), [, id, label] = SHOP_TABS.find(([t]) => t === shopMine);
+    d.className = "shopEmpty"; p.textContent = `Du hast noch keine ${label}.`; b.type = "button"; b.textContent = label + " ansehen"; b.onclick = () => $(id).click();
+    d.append(p, b); $("shopGrid").replaceChildren(d);
+  }
   renderShopAct(cur, coins);
 }
 /* Antippen = oben anprobieren (noch nichts gekauft oder angelegt) */
@@ -4007,7 +4028,7 @@ function renderShopAct(cur, coins) {
     t.textContent = "Tippe auf ein Teil zum Anprobieren";
     sub.textContent = "Münzen: 4 pro Treffer + Bonus für Platz 1–3";
   } else {
-    const fresh = shopItems(cur).find((x) => x.tab === it.tab && x.id === it.id) || it;
+    const fresh = { ...it, owned: !!it.free || owns(it.key), on: it.tab === "avatar" ? cur.base === shopBaseOf(it) : (it.tab === "frame" ? cur.fr : cur.bg) === it.id };   // auch wenn das Teil gerade nicht in der Liste steht
     t.textContent = it.name;
     if (!fresh.owned && it.lvl) sub.textContent = "Gibt es nicht zu kaufen – schalte es mit Level " + it.lvl + " frei";
     else if (!fresh.owned && coins < it.price) { sub.textContent = "Fehlen noch " + (it.price - coins); sub.className = "miss"; }
@@ -4096,7 +4117,7 @@ $("shopClose").addEventListener("click", () => $("shopDlg").close());
   $("shopDlg").addEventListener("scroll", onScroll, { passive: true, capture: true });   // capture: auch das Scrollen in der Artikel-Liste
 }
 $("shopDlg").addEventListener("click", (e) => { if (e.target === $("shopDlg")) $("shopDlg").close(); });
-[["avatar", "tabShopAv"], ["frame", "tabShopFr"], ["bg", "tabShopBg"]].forEach(([t, id]) =>
+SHOP_TABS.forEach(([t, id]) =>
   $(id).addEventListener("click", () => { shopTab = t; setText($("shopMsg"), ""); renderShop(); $("shopGrid").scrollTop = 0; }));
 
 /* ---------- Pixel-Studio (Editor) ---------- */
