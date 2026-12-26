@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1730">
 <title>Falsche Frage</title>
 <meta name="claude:search" content="Ein lustiges Partyspiel für mehrere Handys: Der Host erstellt eine Lobby mit vierstelligem Zahlencode, alle treten bei und beantworten gleichzeitig ihre Frage. Nur die Imposter bekommen heimlich eine andere, peinliche Frage. Danach werden die Antworten aufgedeckt, alle stimmen ab, und der Host löst mit Bestenliste auf. Drei Modi: Klassisch, Spicy ab 18 und Funny. Ähnlich wie Imposter-, Spyfall- oder Werwolf-Spiele.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffd23f,#1b1730);
---card:light-dark(#fffaf0,#2a2447);
---ink:light-dark(#1d1a14,#fff6dc);
---soft:light-dark(#5c5240,#c9bfe6);
---hot:#ff3d6e;--sea:#16b3a5;--line:light-dark(#1d1a14,#0d0b18)}
+:root{color-scheme:dark;
+--bg:#1b1730;
+--card:#2a2447;
+--ink:#fff6dc;
+--soft:#c9bfe6;
+--hot:#ff3d6e;--sea:#16b3a5;--line:#0d0b18}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
@@ -31,7 +32,7 @@ button.sea{background:var(--sea)}
 button.wide{width:100%}
 button:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:4px solid var(--sea);outline-offset:3px}
-input{width:100%;font-size:18px;padding:12px 14px;border:3px solid var(--line);border-radius:14px;background:light-dark(#fff,#191530);color:var(--ink);min-height:52px}
+input{width:100%;font-size:18px;padding:12px 14px;border:3px solid var(--line);border-radius:14px;background:#191530;color:var(--ink);min-height:52px}
 .lbl{display:block;font-weight:900;margin-bottom:6px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row>input{flex:1 1 140px}
@@ -40,7 +41,7 @@ input{width:100%;font-size:18px;padding:12px 14px;border:3px solid var(--line);b
 .codein{font-family:"Luckiest Guy",Impact,sans-serif;font-size:28px;letter-spacing:8px;text-align:center}
 .code{font-family:"Luckiest Guy",Impact,sans-serif;font-size:clamp(64px,22vw,110px);line-height:1;letter-spacing:10px;color:var(--hot);-webkit-text-stroke:3px var(--line);margin:6px 0}
 ul{list-style:none;padding:0;margin:12px 0 0}
-.chip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 8px 8px 16px;border:3px solid var(--line);border-radius:14px;margin-bottom:8px;font-weight:800;background:light-dark(#fff,#211c3b);min-height:52px}
+.chip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 8px 8px 16px;border:3px solid var(--line);border-radius:14px;margin-bottom:8px;font-weight:800;background:#211c3b;min-height:52px}
 .chip>span{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .chip button{min-height:44px;width:44px;padding:0;font-size:22px;box-shadow:none;background:transparent;color:var(--ink);border-color:transparent}
 .chip.off{opacity:.55}
@@ -51,7 +52,7 @@ ul{list-style:none;padding:0;margin:12px 0 0}
 .tag{display:inline-block;background:var(--ink);color:var(--bg);font-weight:900;font-size:14px;border-radius:99px;padding:3px 12px}
 .tag.hot{background:var(--hot);color:#fff}
 .ans{display:grid;gap:10px;margin-top:12px}
-.ans div{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:3px dashed light-dark(#e3d8bf,#433b68);padding:8px 2px}
+.ans div{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:3px dashed #433b68;padding:8px 2px}
 .ans div.sel{background:color-mix(in srgb,var(--hot) 14%,transparent);border-radius:12px}
 .ans div>span{flex:1}
 .cbx{flex:none;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;border:3px solid var(--ink);background:var(--card);color:#fff;font-size:26px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:none}
@@ -72,14 +73,14 @@ ul{list-style:none;padding:0;margin:12px 0 0}
 .modes button{background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:2px;padding:12px 14px}
 .modes .big{font-size:26px}.modes small{font-size:14px;font-weight:700;opacity:.85}
 .modes button[aria-pressed=true]{background:var(--mc);color:#fff}
-.score div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;padding:6px 0;border-bottom:2px solid light-dark(#efe4c8,#3a3360)}
+.score div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;padding:6px 0;border-bottom:2px solid #3a3360}
 .score i{font-style:normal;font-family:"Luckiest Guy",sans-serif;font-size:22px}
 .plus{color:var(--sea);font-weight:900;font-size:15px}
 .bars div{margin:8px 0}
 .bars p{display:flex;justify-content:space-between;margin:0 0 4px;font-weight:800}
 .bars s{display:block;height:14px;border-radius:99px;background:var(--hot);border:2px solid var(--line);text-decoration:none;min-width:14px}
 .prog{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.prog span{border:2px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:800;font-size:15px;background:light-dark(#fff,#211c3b)}
+.prog span{border:2px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:800;font-size:15px;background:#211c3b}
 .prog span.done{background:var(--sea);color:#fff}
 .center{text-align:center}
 .pass{min-height:60vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
@@ -97,7 +98,7 @@ wl-bar{margin:0 0 14px}
 .chip wl-bg{border-radius:11px}.chip.wlHasBg{color:#fff;border-color:#0d0b18;text-shadow:0 1px 3px #000,0 0 8px #000}.chip.wlHasBg button{color:#fff}.chip.wlHasBg .tag{text-shadow:none}
 .lv{display:inline-block;font-size:13px;font-weight:900;border-radius:99px;padding:1px 9px;color:#fff;background:linear-gradient(120deg,#2563eb,#7c3aed);text-shadow:none;white-space:nowrap}
 .who{vertical-align:middle;display:inline-flex;align-items:center;gap:10px}.who wl-av{flex:none;width:30px;height:30px;margin:2px 4px}
-.mecard{position:relative;display:flex;align-items:center;gap:18px;padding:18px;border:3px solid var(--line);border-radius:18px;margin-bottom:14px;overflow:hidden;background:light-dark(#fff,#211c3b)}
+.mecard{position:relative;display:flex;align-items:center;gap:18px;padding:18px;border:3px solid var(--line);border-radius:18px;margin-bottom:14px;overflow:hidden;background:#211c3b}
 .mecard wl-av{flex:none;width:72px;height:72px;margin:10px}.mecard>div{position:relative}.mecard b{display:block;font-size:22px;overflow-wrap:anywhere}
 .mecard.wlHasBg{color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000}
 .mecard .lnk{min-height:44px;padding:4px 14px;font-size:15px;box-shadow:none;margin-top:6px}
@@ -178,7 +179,7 @@ ${[[60,'#16b3a5',0],[150,'#ff8a3d',1],[250,'#7ed957',2]].map(([x,c,i])=>`
 <path d="M322 154 q10 -10 20 -2 q10 -8 20 2 q-10 8 -20 2 q-10 6 -20 -2z" fill="#1d1a14"/>
 <path d="M378 112 q6 10 0 14 q-6 -4 0 -14z" fill="#8fd3ff" stroke="#1d1a14" stroke-width="2"/></g>
 <g fill="#c6e86b" stroke="#1d1a14" stroke-width="3" opacity=".95"><circle cx="292" cy="182" r="9"/><circle cx="280" cy="170" r="7"/><circle cx="270" cy="160" r="5"/></g>
-<text x="360" y="62" font-family="Luckiest Guy,Impact" font-size="34" fill="#1d1a14" text-anchor="middle">?!</text>
+<text x="360" y="62" font-family="Luckiest Guy,Impact" font-size="34" fill="#ffd23f" text-anchor="middle">?!</text>
 </svg>`;
 
 /* ---------------- Verbindung ---------------- */
