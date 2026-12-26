@@ -1,0 +1,48 @@
+# Einstellungen des Bots. Alle Betraege in SOL, Prozente als ganze Zahl (20 = 20 %).
+
+[verbindung]
+# Der oeffentliche Server ist gratis, aber langsam. Fuer Echtgeld besser einen
+# eigenen (z.B. kostenloser Helius-Account) eintragen.
+rpc_url = "https://api.mainnet-beta.solana.com"
+poll_sekunden = 2.0
+
+[risiko]
+einsatz_sol = 0.05            # pro Coin
+max_offene_coins = 3
+max_tagesverlust_sol = 0.2    # harte Grenze: offene Einsaetze zaehlen als moeglicher Verlust mit
+max_kaeufe_pro_tag = 40
+startguthaben_sol = 1.0       # nur Spielgeld-Modus
+verkaufen_beim_beenden = true # bei Strg+C alles verkaufen
+
+[filter]
+max_dev_anteil = 6.0          # Ersteller darf hoechstens so viel % aller Coins halten
+max_coins_pro_ersteller = 1   # Serien-Ersteller ignorieren
+max_gleiche_symbole = 1       # Kopien mit gleichem Kuerzel ignorieren
+max_top10_anteil = 35.0       # groesste 10 Halter; wird nur mit eigenem rpc_url geprueft
+max_beobachtet = 100
+
+[einstieg]
+min_alter_sekunden = 6
+max_alter_sekunden = 240
+min_sol_im_coin = 2.0         # so viel echtes Geld muss drin sein ...
+max_sol_im_coin = 20.0        # ... aber nicht mehr, sonst sind wir zu spaet
+zufluss_fenster_sekunden = 15
+min_zufluss_sol = 1.0         # Netto-Zufluss in diesem Fenster
+max_abstand_vom_hoch = 8.0    # nicht in einen fallenden Kurs kaufen
+min_trades = 15               # Schutz vor einem einzelnen Grosskaeufer
+
+[ausstieg]
+stop_loss = 20.0
+teilverkauf_ab = 50.0         # ab +50 % ...
+teilverkauf_menge = 50.0      # ... die Haelfte verkaufen
+trailing_ab = 25.0            # ab +25 % Gewinn: Verkauf, sobald der Wert
+trailing_abstand = 15.0       # 15 % unter das Hoch faellt
+stillstand_sekunden = 90      # kein neues Hoch und kaum Gewinn
+max_halten_sekunden = 600
+max_fortschritt = 90.0        # vor dem Umzug an die Boerse (100 %) raus
+
+[ausfuehrung]
+slippage_kauf = 15
+slippage_verkauf = 25
+priority_fee_sol = 0.0005
+simulierte_verzoegerung = 1.5 # Spielgeld: Sekunden zwischen Signal und Ausfuehrung
