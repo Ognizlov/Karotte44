@@ -49,20 +49,23 @@ def gefieder(o, m, L, w, comb, dist, stops, lift=.25, lenf=None, keep=None, colk
         F.add(M, L * l_[i] * rg.uniform(.85, 1.15), w * l_[i], stops(p[i]) if callable(stops) else stops, bend, 0, 1 + rg.normal(0, colk), i, 7, 4, spitz)
     return F.obj(m)
 
+FM = lambda e: mat('gloss','@col',r=.34,coat=.35,em=e)
+def phkopf(schopf=1.0):   # Adlerkopf mit Flammenschopf, schaut nach -Y
+    sk=blob([E((0,.02,0),(.155,.2,.15),'#e03008'),E((0,-.13,-.015),(.11,.13,.105),'#ff8a14')],k=.08,res=.016); go=mat('gold','#ffb42a',r=.2)
+    hf=gefieder(sk,FM(.2),.115,.034,(0,1,.12),.034,lambda p:((0,'#a01408'),(.5,'#ff5a0c'),(1,'#ffd84a')) if p[2]>-.03 else ((0,'#c82a08'),(.5,'#ff9a1a'),(1,'#fff0a8')),.16,keep=lambda p:(p[:,1]>-.2)&(np.linalg.norm(np.c_[np.abs(p[:,0])-.115,p[:,1]+.105,p[:,2]-.035],axis=1)>.062),bend=.0)
+    bk=blob([C((0,-.2,-.005),(0,-.34,.0),.078,.052,'#ffa81a'),C((0,-.34,.0),(0,-.42,-.06),.052,.026,'#ffb52a'),C((0,-.42,-.06),(0,-.425,-.125),.024,.005,'#ff9a1a')],('gloss',dict(r=.18,sss=.2,coat=1)),k=.05,res=.01,sub=[E((s*.045,-.28,.035),(.012,.028,.012),'#5a1a04') for s in(-1,1)]); lj=blob([C((0,-.2,-.06),(0,-.345,-.072),.045,.018,'#e87a10')],('gloss',dict(r=.2)),res=.01)
+    ey=[ball((s*.112,-.108,.036),(.034,.04,.038),mat('gloss','#ffb81a',em=1.3,r=.05)) for s in(-1,1)]+[ball((s*.139,-.124,.036),(.009,.0105,.027),mat('matte','#060001',r=.6),(0,0,s*30)) for s in(-1,1)]+[ball((s*.148,-.136,.05),.0065,mat('glow','#ffffff',em=6)) for s in(-1,1)]; br=[blob([C((s*.08,-.215,.045),(s*.15,-.02,.112),.030,.016,'#ff9a14')],('gloss',dict(r=.25)),res=.01) for s in(-1,1)]
+    CR=[]
+    for i in range(9):
+        F=Federn(); a=(i-4)/4; F.add(np.eye(4),(.62-.16*abs(a)+.05*(i%2))*schopf,.05,((0,'#8a0a04'),(.4,'#e03004'),(.75,'#ff8a10'),(1,'#ffe884')),.35,.0,1,i,16,4); q=F.obj(FM(.35)); q.location=(.045*a,.03+.02*(i%3),.12); q.rotation_euler=(-.62-.16*(i%3),.42*a,0); CR.append((q,a,i))
+    return G([sk,hf,bk,lj,*ey,*br,*[c[0] for c in CR]],(0,0,0)),CR
 @item('avatar','d-phoenix',still=.1,bg=('#8a1408','#0a0106','smoke','#ff6a1a'),light=dict(rim='#ffb03a',rim2='#ff5a1a',key=.62,rimk=1.5,fill=.25),glow=.3,n=40,samples=24,post=lambda o,X,Y,t:phx2(o,X,Y,t))
 def _():
     fm=lambda e:mat('gloss','@col',r=.34,coat=.35,em=e); G4=((0,'#5a0410'),(.35,'#c81408'),(.65,'#ff5a08'),(.88,'#ffb01e'),(1,'#fff0a0'))
     # Körper und Hals als S-Schwung, Kopf im Dreiviertelprofil
     bd=blob([E((.03,.05,-.78),(.31,.26,.4),'#b01208'),Pt([(.03,.02,-.55),(.1,.02,-.2),(.1,.02,.08),(.0,0,.3)],(.235,.165,.125,.125),'#b01208')],k=.16,res=.03); col=lambda p:((0,'#3a0208'),(.45,mixc('#a80c04','#ff6a08',float(np.clip(p[2]*1.1+.75,0,1)))),(.8,mixc('#ff5a08','#ffc21e',float(np.clip(p[2]*1.1+.65,0,1)))),(1,'#ffdc70'))
     bf=gefieder(bd,fm(.2),.2,.062,(.0,.1,-1),.062,col,.22,lenf=lambda p:np.clip(.62-.62*p[:,2],.55,1.15),keep=lambda p:(p[:,1]<.18)&(p[:,2]<.33)); bd.hide_render=True; b2=blob([E((.03,.05,-.78),(.3,.25,.39),'#7a0a08'),Pt([(.03,.02,-.55),(.1,.02,-.2),(.1,.02,.08),(.0,0,.3)],(.225,.155,.115,.115),'#7a0a08')],k=.16,res=.03)
-    sk=blob([E((0,.02,0),(.155,.2,.15),'#e03008'),E((0,-.13,-.015),(.11,.13,.105),'#ff8a14')],k=.08,res=.016); go=mat('gold','#ffb42a',r=.2)
-    hf=gefieder(sk,fm(.2),.115,.034,(0,1,.12),.034,lambda p:((0,'#a01408'),(.5,'#ff5a0c'),(1,'#ffd84a')) if p[2]>-.03 else ((0,'#c82a08'),(.5,'#ff9a1a'),(1,'#fff0a8')),.16,keep=lambda p:(p[:,1]>-.2)&(np.linalg.norm(np.c_[np.abs(p[:,0])-.115,p[:,1]+.105,p[:,2]-.035],axis=1)>.062),bend=.0)
-    bk=blob([C((0,-.2,-.005),(0,-.34,.0),.078,.052,'#ffa81a'),C((0,-.34,.0),(0,-.42,-.06),.052,.026,'#ffb52a'),C((0,-.42,-.06),(0,-.425,-.125),.024,.005,'#ff9a1a')],('gloss',dict(r=.18,sss=.2,coat=1)),k=.05,res=.01,sub=[E((s*.045,-.28,.035),(.012,.028,.012),'#5a1a04') for s in(-1,1)]); lj=blob([C((0,-.2,-.06),(0,-.345,-.072),.045,.018,'#e87a10')],('gloss',dict(r=.2)),res=.01)
-    ey=[ball((s*.112,-.108,.036),(.034,.04,.038),mat('gloss','#ffb81a',em=1.3,r=.05)) for s in(-1,1)]+[ball((s*.139,-.124,.036),(.009,.0105,.027),mat('matte','#060001',r=.6),(0,0,s*30)) for s in(-1,1)]+[ball((s*.148,-.136,.05),.0065,mat('glow','#ffffff',em=6)) for s in(-1,1)]; br=[blob([C((s*.08,-.215,.045),(s*.15,-.02,.112),.030,.016,'#ff9a14')],('gloss',dict(r=.25)),res=.01) for s in(-1,1)]
-    CR=[]
-    for i in range(9):
-        F=Federn(); a=(i-4)/4; F.add(np.eye(4),.62-.16*abs(a)+.05*(i%2),.05,((0,'#8a0a04'),(.4,'#e03004'),(.75,'#ff8a10'),(1,'#ffe884')),.35,.0,1,i,16,4); q=F.obj(fm(.35)); q.location=(.045*a,.03+.02*(i%3),.12); q.rotation_euler=(-.62-.16*(i%3),.42*a,0); CR.append((q,a,i))
-    hd=G([sk,hf,bk,lj,*ey,*br,*[c[0] for c in CR]],(0,0,0)); hd.location=(-.02,-.05,.36); hd.scale=(1.5,)*3
+    hd,CR=phkopf(); hd.location=(-.02,-.05,.36); hd.scale=(1.5,)*3
     # Schwingen: drei Lagen, jede Feder einzeln gelenkt
     W=[]
     for s in(-1,1):
@@ -87,8 +90,7 @@ def phx2(o,X,Y,t):
     R=np.hypot(X,Y+.15); e=np.clip(fx.gf(a,4*s)*1.0*smooth(.5,.95,R)*smooth(-.75,-.1,Y)+f*.9-.42,0,.8); o['add']+=fx.ramp(e,fx.FIRE)*.8; o['add']+=fx.parts(X,Y,t,54,6,(.12,1),(.005,.015),('#ffd04a','#ff6a2a','#fff0a0'),.2,((-1,1),(-1.1,1.1)),2)
 
 # ---------- Drachen: Feuer kommt aus dem Rachen ----------
-def drache(c, d, bauch, sk, horn, stops, auge, zahn='#fff4dc', dreh=-1.0, L=1.6, on=None, feuer=fx.FIRE, zusatz=None, sfx=dict(r=.3), kamm='#ff8a2a', gross=.92, ort=(.20, .1, -.04), licht=40):
-    """Drachenkopf Richtung -Y; Unterkiefer klappt am Gelenk, der Strahl startet zwischen den Kiefern im Schlund."""
+def dkopf(c, d, bauch, sk, horn, auge, zahn='#fff4dc', zusatz=None, kamm='#ff8a2a'):   # Kopf Richtung -Y mit klappbarem Unterkiefer J
     sc = lambda P: -.010 * np.abs(np.sin(P[..., 0] * 24 + np.floor(P[..., 2] * 8.3) * 1.57) * np.sin(P[..., 2] * 26)) * smooth(-.62, -.3, P[..., 1]); iv = mat('gloss', zahn, r=.18); rot = '#7a0a12'
     hd = blob([E((0, .1, .2), (.33, .36, .29), c), C((0, -.08, .15), (0, -.78, .06), .235, .135, c), E((0, -.84, .07), (.165, .13, .095), c), *[E((s * .085, -.86, .145), (.07, .085, .055), c) for s in (-1, 1)], *[C((s * .1, -.56, .24), (s * .3, -.08, .37), .055, .085, c) for s in (-1, 1)], *[E((s * .27, .02, .0), (.14, .2, .2), c) for s in (-1, 1)]],
         sk, k=.085, disp=sc, res=.018, sm=1, sub=[Bx((0, -.62, -.13), (.5, .62, .105), .03, rot), *[E((s * .1, -.955, .15), (.03, .05, .026), '#2a0404') for s in (-1, 1)], *[E((s * .235, -.30, .235), (.085, .13, .062), '#1c0204', rot=(-12, s * -8, 0)) for s in (-1, 1)]])
@@ -99,10 +101,14 @@ def drache(c, d, bauch, sk, horn, stops, auge, zahn='#fff4dc', dreh=-1.0, L=1.6,
     kn = [cone((s * .15, -.02 - .15 * i, -.24 + .015 * i), .035, .13, iv, (155, s * -25, 0), bev=0) for s in (-1, 1) for i in range(3)] if zusatz != 'bart' else []
     J = G([jw, zg, *zu, *kn], (0, .06, -.08)); ey = [ball((s * .225, -.315, .235), (.068, .085, .062), mat('gloss', auge, em=1.7, r=.05)) for s in (-1, 1)]; sl = [ball((s * .283, -.355, .235), (.012, .02, .05), mat('matte', '#050001'), (0, 0, s * 28)) for s in (-1, 1)]; gl = [ball((s * .292, -.375, .262), .01, mat('glow', '#ffffff', em=6)) for s in (-1, 1)]; li = [blob([C((s * .11, -.55, .245), (s * .34, -.13, .355), .042, .05, d)], sk, res=.014) for s in (-1, 1)]
     Hn = [tube(spl(p, 14), [r0 - (r0 - .004) * (i / 13) ** 1.1 for i in range(14)], horn) for s in (-1, 1) for p, r0 in (([(s * .17, .16, .4), (s * .28, .42, .6), (s * .36, .72, .68), (s * .34, .98, .86)], .095), ([(s * .3, .18, .14), (s * .44, .42, .2), (s * .5, .62, .34)], .062), ([(s * .3, .18, -.06), (s * .42, .38, -.1), (s * .5, .54, -.02)], .05))]
+    ka = [cone((0, .02 + .16 * i + .05 * (i > 2), .5 - .02 * i ** 1.9), .05 + .012 * min(i, 3), .2 + .05 * min(i, 3), mat('gloss', kamm, r=.25), (-28 - 17 * i, 0, 0), bev=0) for i in range(6)]
+    return G([hd, ob, J, *zo, *ey, *sl, *gl, *li, *Hn, *ka[:3]], (0, .3, 0)), J, ka
+def drache(c, d, bauch, sk, horn, stops, auge, zahn='#fff4dc', dreh=-1.0, L=1.6, on=None, feuer=fx.FIRE, zusatz=None, sfx=dict(r=.3), kamm='#ff8a2a', gross=.92, ort=(.20, .1, -.04), licht=40):
+    """Drachenkopf Richtung -Y; Unterkiefer klappt am Gelenk, der Strahl startet zwischen den Kiefern im Schlund."""
+    K, J, ka = dkopf(c, d, bauch, sk, horn, auge, zahn, zusatz, kamm)
     nk = blob([Pt([(0, .16, .16), (0, .42, -.05), (0, .5, -.45), (0, .32, -1.0)], (.27, .28, .31, .4), c)], sk, k=.1, res=.03, paint=[S(lambda P: P[..., 1] - .26 + .2 * np.clip(-P[..., 2] - .2, 0, 1) + .9 * np.abs(P[..., 0]), bauch, (0,) * 3, (1,) * 3)], edge=.04)
     sf = gefieder(nk, mat(sk[0], '@col', **sk[1]), .17, .085, (0, .15, -1), .078, stops, .1, keep=lambda p: (p[:, 1] - .2 + .2 * np.clip(-p[:, 2] - .2, 0, 1) + .9 * np.abs(p[:, 0]) > 0), bend=.0, spitz=.9)
-    ka = [cone((0, .02 + .16 * i + .05 * (i > 2), .5 - .02 * i ** 1.9), .05 + .012 * min(i, 3), .2 + .05 * min(i, 3), mat('gloss', kamm, r=.25), (-28 - 17 * i, 0, 0), bev=0) for i in range(6)]
-    K = G([hd, ob, J, *zo, *ey, *sl, *gl, *li, *Hn, *ka[:3]], (0, .3, 0)); al = G([K, nk, sf, *ka[3:]], (0, 0, 0)); al.scale = (gross,) * 3; al.location = ort
+    al = G([K, nk, sf, *ka[3:]], (0, 0, 0)); al.scale = (gross,) * 3; al.location = ort
     def an(t):
         a = on(t); h = smooth(.08, .3, t) * (1 - smooth(.3, .42, t)); J.rotation_euler[0] = .10 + .03 * sin(2 * t) + .50 * a + .10 * h; K.rotation_euler[0] = -.13 * a + .12 * h + .02 * sin(t); K.location[1] = .3 + .06 * h - .05 * a + .008 * sin(9 * t) * a; al.rotation_euler[2] = dreh + .06 * sin(t)
     A(an); Jet(K, (0, -.28, -.13), (0, -1, -.27), L, on, lip=.5, W=.72, stops=feuer, licht=licht, w0=.05); return al, K, J

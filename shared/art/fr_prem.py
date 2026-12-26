@@ -76,26 +76,6 @@ def serpent(R,rad,c1,c2,belly,span,kind,sc=.55,N=230,M_=13):
             b=tau*(j+.5*(i%2))/M_; n=np.array((math.cos(b)*math.cos(a),math.sin(b),math.cos(b)*math.sin(a))); tg=np.array((-math.sin(a),0,math.cos(a)))*(1 if a1>a0 else -1); s_=np.cross(tg,n); p=np.array((R*math.cos(a),0,R*math.sin(a)))+n*q; L=abs(a1-a0)*R/N*1.45; W=pi*q/M_*1.12; k=len(V); lift=n*q*.17
             V+=[p-tg*L+n*q*.02,p+s_*W,p+tg*L*1.1+lift,p-s_*W,p+n*q*.13]; F+=[(k,k+1,k+4),(k+1,k+2,k+4),(k+2,k+3,k+4),(k+3,k,k+4)]; bl=smooth(.3,.8,-math.cos(b)); base=lin(c1)+(lin(c2)-lin(c1))*(.5+.5*math.sin(u*46+j*.9))**2; C_+=[base*(1-bl)+lin(belly)*bl]*5
     ob=addo('sp',pymesh(V,F),None,smooth_=False); at=ob.data.color_attributes.new('col','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.c_[np.array(C_),np.ones(len(C_))].astype(np.float32).ravel()); ob.data.materials.append(mat(kind[0],'@col',**kind[1])); core=tube([P2(a,R) for a in np.linspace(a0,a1,80)],[max(.003,rad(u)*.98) for u in np.linspace(0,1,80)],mat('matte',c1)); return [ob,core]
-def dhead(c,c2,iv,eye,mt=('gold',dict(r=.24)),mane=None):   # Drachenkopf, schaut nach +X, in der XZ-Ebene
-    iv=mat('gloss',iv,r=.2); h=blob([E((-.05,0,.02),(.2,.15,.15),c),C((.05,0,.02),(.4,0,-.02),.13,.075,c),E((.42,-.05,.03),(.06,.045,.045),c),E((.42,.05,.03),(.06,.045,.045),c),*[C((-.12,s*.1,.12),(.14,s*.08,.13),.04,.045,c) for s in(-1,1)],E((-.08,-.09,-.06),(.12,.1,.1),c)],mt,k=.05,res=.012,sub=[E((.47,-.07,.04),(.02,.03,.018),'#2a0804')]); j=G([blob([C((-.02,0,-.1),(.36,0,-.13),.085,.05,c)],mt,k=.05,res=.013,paint=[E((.2,0,-.06),(.24,.05,.035),'#c81a1a')])],(-.05,0,-.08)); th=[cone((x,-.06,-.065),.014,l,iv,(180,0,0),bev=0) for x,l in((.4,.08),(.32,.05),(.25,.045),(.18,.04))]; e=[ball((.06,-.125,.07),(.05,.035,.042),mat('glow',eye,em=2.2)),ball((.075,-.155,.07),(.011,.012,.034),'#0a0204'),blob([C((-.02,-.13,.11),(.13,-.12,.1),.02,.018,c2)],mt,res=.01)]
-    hn=[tube(spl([(-.1,-.07,.12),(-.24,-.1,.24),(-.42,-.09,.27),(-.52,-.08,.36)],12),[.045-.0036*i for i in range(12)],iv),tube(spl([(-.14,-.1,.0),(-.28,-.14,.04),(-.4,-.12,.0)],8),[.03-.0036*i for i in range(8)],iv)]; wk=G([tube(spl([(.42,-.07,0),(.55,-.1,-.08),(.62,-.1,.06),(.76,-.1,-.02)],12),[.013-.001*i for i in range(12)],mat('gold','#ffe08a'))],(.42,0,0)); sway(wk,14,2); ob=[h,j,*th,*e,*hn,wk]
-    if mane: m=blob([C((-.2,.03,.1),(-.24,.03,-.12),.07,.08,mane)],res=.02); fur(m,5000,.15,combf=lambda p:np.c_[np.zeros(len(p))-2.6,np.zeros(len(p))+.1,p[:,2]*3+.2],w=.006,jit=.25,colf=lambda p,q:q*np.random.default_rng(1).uniform(.4,1.3,(len(p),1))); ob.append(m)
-    return G(ob),j
-@item('frame','w-ouroboros',light=dict(rim='#ffd08a',rim2='#7affc8',key=1.25,rimk=1.5),glow=.4,n=48,post=lambda o,X,Y,t:(ringshine(o,X,Y,t,'#fff0b0',R=1.12,w=.12,k=.9),o['add'].__iadd__(fx.parts(X,Y,t,26,6,(.08,1),(.008,.018),('#ffd04a','#5affb8'),.12,((-1.4,1.4),(-1.4,1.5)),1.6))) and None)
-def _():
-    hx=.62; b=serpent(1.13,lambda u:.03+.1*min(1,u*3.2)**.7,'#0f9a5a','#2ae88a','#ffd86a',(hx-tau+.16,hx-.12),('metal',dict(r=.25,met=.75,em=.05))); sp=[]
-    for i in range(44): u=(i+1)/45; a=hx-tau+.16+(tau-.28)*u; c=cone((0,0,0),.03,.12*min(1,u*3)+.02,mat('gold','#ffb52e'),bev=0); out(c,a,1.13+.03+.1*min(1,u*3.2)**.7+.02,0); c.rotation_euler[1]+=.45; sp.append(c)
-    h,j=dhead('#14a862','#ffb52e','#fff0c8','#ffb01a',('metal',dict(r=.25,met=.7)),'#ff8a1a'); h.scale=(1.25,1.25,-1.25); h.location=P2(hx-.02,1.15,-.12); h.rotation_euler=(0,-(hx+pi/2)-.2,0); j.rotation_euler[1]=.42; g=G([*b,*sp,h]); A(lambda t:(g.rotation_euler.__setitem__(1,-tau*t),j.rotation_euler.__setitem__(1,.36+.14*sin(2*t))))
-@item('frame','w-phoenix',light=dict(rim='#ffd04a',rim2='#ff3a6a',key=1.0,rimk=1.4),glow=.45,n=48,mask=0,post=lambda o,X,Y,t:phf(o,X,Y,t))
-def _():
-    C3=['#ffe27a','#ffb01e','#ff6a10','#e02a14','#b8142a']
-    def fea(L,w,col): p=[(w*math.sin(pi*u)**.6*(1-u*.35)*s,L*u) for s,U in((1,np.linspace(0,1,12)),(-1,np.linspace(1,0,12)[1:-1])) for u in U]; return G([plate(p,.012,mat('gloss',col,r=.3,em=.55),(0,0,0),(90,0,0),.007,bres=1),tube([(0,-.016,.02),(0,-.016,L*.9)],[.01,.003],mat('glow','#ffe08a',em=1.6))])
-    for s in(-1,1):
-        for ly,(n,L0,L1,y) in enumerate(((16,.34,.62,.1),(14,.24,.4,.02),(12,.15,.25,-.06))):
-            for i in range(n): u=i/(n-1); a=pi/2+s*(2.75-2.35*u); f=fea((L0+(L1-L0)*math.sin(pi*min(1,u*.75+.12)))*.8,.075-.01*ly,C3[max(0,3-ly-(i%2))]); out(f,a,1.0+.01*ly,y); b=f.rotation_euler[1]+s*(.95-.45*u)*-1; A(lambda t,f=f,b=b,u=u,s=s:f.rotation_euler.__setitem__(1,b-s*.13*sin(2*t-u*.35)))
-    hd=blob([E((0,-.1,1.22),(.13,.12,.125),'#ffb01e'),C((0,-.05,1.12),(0,.0,1.0),.11,.14,'#ff8a1a')],('gloss',dict(em=.3)),k=.06,res=.014); fur(hd,8000,.035,(0,.2,-.8),w=.006); bk=tube([(0,-.2,1.21),(0,-.29,1.2),(0,-.33,1.13)],[.045,.03,.005],mat('gloss','#ff7a1a')); e=[ball((s*.06,-.205,1.255),(.026,.02,.026),mat('gloss','#fff4c0',em=1.2)) for s in(-1,1)]+[ball((s*.06,-.222,1.252),(.012,.012,.014),'#1a0604') for s in(-1,1)]; ct=[fea(.27-.04*abs(i),.03,C3[2]) for i in(-2,-1,0,1,2)]; [(setattr(c,'location',(.022*i,-.08,1.31)),setattr(c,'rotation_euler',(-.1,.32*i,0))) for c,i in zip(ct,(-2,-1,0,1,2))]; g=G([hd,bk,*e,*ct],(0,0,1.1)); sway(g,7)
-def phf(o,X,Y,t):
-    c=dict(c=0*o['c'],a=0*o['a'],add=np.zeros_like(o['add'])); ringfire(c,X,Y,t,fx.FIRE,.75,.34); o['add']+=c['add']*(1-.75*np.clip(o['a'],0,1)); o['add']*=smooth(.96,1.01,np.hypot(X,Y))[...,None]*1.0+.0; o['add']+=fx.parts(X,Y,t,34,6,(.1,1),(.007,.016),('#ffd04a','#ff6a2a'),.14,((-1.4,1.4),(-1.3,1.5)),1.8)*smooth(1.0,1.05,np.hypot(X,Y))[...,None]
 # ---------- Level-Belohnungen ----------
 @item('frame','lv-boost',light=dict(rim='#5affc8',rim2='#5a9aff',key=1.1,rimk=1.6),glow=.5,n=40,post=lambda o,X,Y,t:bst(o,X,Y,t))
 def _():
@@ -107,19 +87,6 @@ def _():
 def bst(o,X,Y,t):
     r=np.hypot(X,Y); q=np.random.default_rng(2)
     for i in range(40): x=q.uniform(-1.4,1.4); u=(q.random()+t*(1+i%2))%1; y=-1.5+3*u; o['add']+=(np.exp(-((X-x)/.008)**2)*smooth(-.24,0,Y-y)*(Y<y)*min(1,6*u,6*(1-u))*.9*smooth(1.02,1.12,r))[...,None]*fx.H('#5affc0' if i%3 else '#fff0a0')
-@item('frame','lv-dragon',light=dict(rim='#ff8a3a',rim2='#ffd04a',key=1.2,rimk=1.6),glow=.45,n=48,mask=0,post=lambda o,X,Y,t:ldr(o,X,Y,t))
-def _():
-    a0,a1=2.3+pi*2*.0-tau+.35,2.3; hx=pi*.36; b=serpent(1.12,lambda u:.02+.115*min(1,u*2.6)**.7,'#c81420','#ff4a1a','#ffc84a',(hx-tau+.32,hx),('metal',dict(r=.24,met=.6,em=.06))); sp=[]
-    for i in range(46): u=(i+1)/47; a=hx-tau+.32+(tau-.32)*u; q=.02+.115*min(1,u*2.6)**.7; f=plate([(0,-.02),(.05,.0),(.01,.2),(-.05,.0)],.012,mat('gold','#ffb52e'),(0,0,0),(90,0,0),.006,bres=1); g_=G([f]); s=min(1,u*2.2); g_.scale=(s,1,s); out(g_,a,1.12+q,0); bb=g_.rotation_euler[1]+.5; A(lambda t,g_=g_,bb=bb,u=u:g_.rotation_euler.__setitem__(1,bb+.16*sin(2*t-u*4)))
-    tf=[plate(spl([(0,0),(.09,.13),(.02,.34),(-.05,.13)],16,True),.012,mat('gloss','#ff8a1a',em=.4),(0,0,0),(90,0,0),.006) for _ in range(4)]; tg=G(tf); [f.rotation_euler.__setitem__(1,-.9+.6*i) for i,f in enumerate(tf)]; tg.location=P2(hx-tau+.32,1.12); tg.rotation_euler=(0,-(hx+.32)-0+pi,0); sway(tg,14,2)
-    h,j=dhead('#d81a20','#ffb52e','#fff0c8','#ffe04a',('metal',dict(r=.25,met=.55)),'#ff7a10'); h.scale=(1.42,1.42,-1.42); h.location=P2(hx+.0,1.2,-.16); bb=-(hx+pi/2)-.1; on=lambda t:smooth(.3,.4,t)*(1-smooth(.76,.88,t)); A(lambda t:(setattr(h,'rotation_euler',(0,bb+.09*sin(t),0)),j.rotation_euler.__setitem__(1,.12+.4*on(t))))
-    for a,s in((-.5,1),(3.9,-1)): 
-        cl=G([blob([E((0,0,0),(.09,.08,.07),'#d81a20')],('metal',dict(r=.25,met=.6)),res=.02)]+[tube(spl([(x,-.03,-.02),(x*1.8,-.12,-.1),(x*1.5,-.14,-.2)],6),[.03,.028,.024,.018,.01,.003],mat('gold','#ffd86a')) for x in(-.06,0,.06)]); out(cl,a,1.04,-.14); cl.rotation_euler[1]+=0
-def ldr(o,X,Y,t):
-    on=smooth(.3,.4,t)*(1-smooth(.76,.88,t)); r=np.hypot(X,Y); hx=pi*.36; p=np.array(P2(hx,1.16)[::2]); d0=np.array((-math.sin(hx+.02),math.cos(hx+.02))); x0,y0=p+d0*.6+np.array((.0,-.12))
-    if on>0:
-        a=np.arctan2(Y,X); a0=math.atan2(y0,x0); u=((a-a0)%tau)*1.2; v=r-1.2-.06*u; w=.05+.2*np.clip(u,0,1.3); f=fx.fbm(u*3-t*9+30,v*5+30,t*3,(9,64,3),4,2); d=np.exp(-(v/w)**2*1.7)*smooth(-.0,.08,u)*(1.2-.75*u+f*1.0)*on*(u<2.2); o['add']+=fx.ramp(np.clip(d,0,1.3),fx.FIRE)*smooth(.97,1.03,r)[...,None]
-    o['add']+=fx.parts(X,Y,t,40,6,(.1,1),(.007,.017),('#ffd04a','#ff6a2a'),.14,((-1.4,1.4),(-1.3,1.5)),1.8)*smooth(1.0,1.05,r)[...,None]
 @item('frame','lv-hole',light=None,flat=1,glow=0,n=48,mask=0,post=lambda o,X,Y,t:(bho(o,X,Y,t,[(0,'#000000',0),(.22,'#1a0a5a',.8),(.48,'#7a2aff',1.4),(.75,'#ff6ae8',1.9),(1.15,'#fff4ff',3.0)],-.5,.26,1.0),jet(o,X,Y,t)) and None)
 def _(): pass
 def jet(o,X,Y,t):
