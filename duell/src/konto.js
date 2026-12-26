@@ -1,4 +1,4 @@
-// Verbindung der Spiel-Server zur Konto-Datenbank (Who-Liked-Accounts). Wird von build.mjs in beide Spiele kopiert.
+// Verbindung der Spiel-Server zur Konto-Datenbank (Who-Liked-Accounts). Wird von build.mjs in die Spiele kopiert.
 // GAME_SECRET liegt nur als Geheimnis am Worker – ohne ihn kann niemand XP oder Münzen gutschreiben.
 const SUPA = 'https://jesxspepthitsldnfrsd.supabase.co', KEY = 'sb_publishable_8YNxKYL-EutITPLPOlOdvg_U1t_5rFB';
 async function rpc(env, fn, args) {

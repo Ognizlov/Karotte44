@@ -1,4 +1,4 @@
--- Gemeinsames Level-System für Who Liked, Falsche Frage und Duell (nur Ergänzungen, mehrfach ausführbar)
+-- Gemeinsames Level-System für Who Liked, Falsche Frage, Duell und Mäxchen (nur Ergänzungen, mehrfach ausführbar)
 -- XP bis Level L (n = L-1): 25,5·n + 4,5·n²  → Level 10: 594 · Level 50: 12.054 · Level 100: 46.629
 begin;
 alter table wl_accounts add column if not exists xp integer not null default 0;
@@ -59,7 +59,7 @@ begin
 end $$;
 revoke execute on function wl_check_secret(text) from public, anon, authenticated;
 
--- Nur für die Spiel-Server (Falsche Frage, Duell): Sitzung prüfen
+-- Nur für die Spiel-Server (Falsche Frage, Duell, Mäxchen): Sitzung prüfen
 create or replace function wl_game_login(p_secret text, p_token uuid) returns json
 language plpgsql security definer set search_path to 'public' as $$
 declare a wl_accounts;
@@ -75,7 +75,7 @@ language plpgsql security definer set search_path to 'public' as $$
 declare r record; res json; o jsonb := '{}';
 begin
   perform wl_check_secret(p_secret);
-  if p_game not in ('ff', 'duell') or length(p_key) > 80 then raise exception 'Ungültige Spieldaten.'; end if;
+  if p_game not in ('ff', 'duell', 'maexchen') or length(p_key) > 80 then raise exception 'Ungültige Spieldaten.'; end if;
   for r in select * from json_to_recordset(p_rows) as x(acc uuid, xp integer, coins integer, rounds integer, hits integer, games integer, wins integer) order by acc loop
     if r.xp is null or r.xp < 0 or r.xp > 300 or coalesce(r.coins, 0) < 0 or coalesce(r.coins, 0) > 100 then continue; end if;
     if not exists (select 1 from wl_accounts where id = r.acc) then continue; end if;

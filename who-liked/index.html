@@ -1151,7 +1151,7 @@
       <button type="submit" id="accSave" class="wide">Passwort speichern</button>
     </form>
     <p class="msg" id="accMsg" role="status" aria-live="polite"></p>
-    <p class="hint">Ein Account für alle drei Spiele: Who Liked, Falsche Frage und Duell. Dein Passwort ist verschlüsselt gespeichert und lässt sich nicht anzeigen. Vergessen? Leg einfach ein neues fest.</p>
+    <p class="hint">Ein Account für alle Spiele: Who Liked, Falsche Frage, Duell und Mäxchen. Dein Passwort ist verschlüsselt gespeichert und lässt sich nicht anzeigen. Vergessen? Leg einfach ein neues fest.</p>
   </section>
   <div class="lib">
     <h3>📦 Meine Likes</h3>
@@ -1653,7 +1653,7 @@ function avJoin(base, fr, bg) {
 }
 
 /* =====================================================================
-   LEVEL-SYSTEM (gemeinsam für Who Liked, Falsche Frage und Duell)
+   LEVEL-SYSTEM (gemeinsam für Who Liked, Falsche Frage, Duell und Mäxchen)
    XP bis Level L (n = L-1): 25,5·n + 4,5·n² – muss zu wl_level() in der Datenbank passen
    ===================================================================== */
 const xpFor = (L) => (51 * (L - 1) + 9 * (L - 1) * (L - 1)) / 2;
@@ -1688,7 +1688,7 @@ function renderLevelBox(box) {
     c.append(lvEl("b", "", "Level " + lv), row, lvEl("span", "lvName", its.length > 1 ? its.length + "er-Set: " + its[0].name : its[0].name), lvEl("small", "", lv <= L ? "Freigeschaltet" : its.length > 1 ? its.map((i) => LV_KIND[i.tab]).join(" + ") : LV_KIND[its[0].tab]));
     track.append(c);
   });
-  els.push(track, lvEl("p", "lvHint", "XP gibt es in Who Liked, Falsche Frage und Duell. Jedes neue Level bringt außerdem Münzen."));
+  els.push(track, lvEl("p", "lvHint", "XP gibt es in Who Liked, Falsche Frage, Duell und Mäxchen. Jedes neue Level bringt außerdem Münzen."));
   box.className = "lvBox"; const sl = box.querySelector(".lvTrack"), old = sl ? sl.scrollLeft : null; box.replaceChildren(...els);
   const n = track.querySelector(".next"); track.scrollLeft = old ? old : n ? Math.max(0, n.offsetLeft - track.offsetLeft - 60) : 0;
 }
@@ -3885,7 +3885,7 @@ function setAuthMode(m) {
   $("authSubmit").textContent = m === "login" ? "Anmelden" : "Account erstellen";
   $("signupAvatar").hidden = m === "login";
   $("authHint").textContent = m === "login"
-    ? "Mit Account werden deine Statistiken über alle Spiele gespeichert. Passwort vergessen? Bist du in einem der drei Spiele noch angemeldet, kannst du dort im Profil ein neues festlegen."
+    ? "Mit Account werden deine Statistiken über alle Spiele gespeichert. Passwort vergessen? Bist du in einem der Spiele noch angemeldet, kannst du dort im Profil ein neues festlegen."
     : "Benutzername: 3–20 Zeichen (Buchstaben, Zahlen, _ . -). Passwort: mindestens 6 Zeichen.";
   setText($("authMsg"), "");
 }
@@ -3925,7 +3925,7 @@ $("accForm").addEventListener("submit", async (ev) => {
   $("accSave").disabled = false;
   if (error) { if (sessionGone(error)) { $("statsDlg").close(); dropAccount(); return; } return setText($("accMsg"), error.message, "err"); }
   accReset(); $("accPw").textContent = p;   // bis zum Schließen lesbar, zum Aufschreiben
-  setText($("accMsg"), "Gespeichert! Schreib es dir auf. Ab jetzt meldest du dich in allen drei Spielen damit an.", "ok");
+  setText($("accMsg"), "Gespeichert! Schreib es dir auf. Ab jetzt meldest du dich in allen Spielen damit an.", "ok");
   if (window.PasswordCredential && navigator.credentials) { try { navigator.credentials.store(new PasswordCredential({ id: name, password: p, name })).catch(() => {}); } catch (e) {} }
 });
 $("statsDlg").addEventListener("close", () => { accReset(); $("accPw").textContent = "••••••••"; setText($("accMsg"), ""); });

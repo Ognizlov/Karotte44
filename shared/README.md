@@ -1,13 +1,13 @@
 # Gemeinsames Konto, Level und Shop
 
-Ein Who-Liked-Account gilt für Who Liked, Falsche Frage und Duell.
+Ein Who-Liked-Account gilt für Who Liked, Falsche Frage, Duell und Mäxchen.
 
 - `../who-liked/index.html` – Who-Liked-Seite; daraus kommen Katalog, Shop und Aussehen
 - `art/` – alle Profilbilder, Rahmen und Hintergründe als 3D-Szenen (siehe unten)
 - `profil.js`, `profil.html` – Profil-Modul für die beiden anderen Spiele, `konto.js` – deren Server-Teil
 - `levels.sql` – Datenbank-Ergänzung (XP, Belohnungen, Gutschriften)
 
-`node shared/build.mjs` erzeugt `profil.txt`, `profil-version.js` und `konto.js` in `src/` und `duell/src/`.
+`node shared/build.mjs` erzeugt `profil.txt`, `profil-version.js` und `konto.js` in `src/`, `duell/src/` und `maexchen/src/`. Danach noch `node maexchen/build.mjs`.
 Beide Worker brauchen das Geheimnis `GAME_SECRET` (sein SHA-256 steht in der Tabelle `wl_secrets`).
 Who Liked: `seite.js` liefert `index.html` aus und reicht den Rest an den bestehenden Server-Teil `index.js` weiter (liegt nur bei Cloudflare).
 
@@ -36,7 +36,7 @@ Neue Teile brauchen zusätzlich eine Zeile mit Preis in der Tabelle `wl_shop_ite
 
 ## Easter Egg
 
-Wer auf der Startseite eines der drei Spiele `1111` als Lobbycode eintippt, bekommt das geheime Profilbild `g-neon` („DJ Enabel“). Freigeschaltet wird es in der Datenbank (`wl_egg` in `levels.sql`), die Enthüllung steht als `showEgg` in `who-liked/index.html`. Zu kaufen ist es nicht, und Lobbys mit dem Code 1111 werden nie vergeben.
+Wer auf der Startseite eines der Spiele `1111` als Lobbycode eintippt (bei Mäxchen als Spielername), bekommt das geheime Profilbild `g-neon` („DJ Enabel“). Freigeschaltet wird es in der Datenbank (`wl_egg` in `levels.sql`), die Enthüllung steht als `showEgg` in `who-liked/index.html`. Zu kaufen ist es nicht, und Lobbys mit dem Code 1111 werden nie vergeben.
 `art/geheim.py` macht die Schleife aus einem Foto. Das Foto selbst liegt absichtlich nicht im Repo.
 
 `passwort.sql` legt die Datenbankfunktion `wl_set_password` an: Wer angemeldet ist, kann im Profil unter „Meine Zugangsdaten“ ein neues Passwort festlegen (Passwörter liegen nur als Hash vor und lassen sich nicht anzeigen).

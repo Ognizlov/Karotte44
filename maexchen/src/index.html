@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060f0b">
+<title>Mäxchen</title>
+<meta name="description" content="Mäxchen auf einem Handy: würfeln, heimlich gucken, lügen, weitergeben.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%23f6e8c8'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23c5281a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Kneipentisch bei Nacht: dunkler Filz, Leder, Messing. Leben sind Streichhölzer. Immer dunkel. */
+:root{color-scheme:dark;--nacht:#060f0b;--karte:#10201a;--karte2:#182c24;--rand:#2b463a;--text:#f6ead2;--leise:#a3b8ab;--messing:#e9b44c;--rot:#d93a24;--elfenbein:#f6e8c8;--tinte:#1b120a;--wl-knopf:#e9b44c;--wl-knopf-text:#1b120a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--nacht)}
+body{color:var(--text);font:500 17px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.gr{font-family:"Alfa Slab One",Rockwell,Georgia,serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.005em}
+p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--messing);outline-offset:3px}
+[hidden]{display:none!important}
+#buehne{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ohne3d{position:fixed;inset:0;display:none;place-items:center;background:radial-gradient(circle at 50% 38%,#1c5139,var(--nacht) 70%)}
+.kein3d #buehne{display:none}.kein3d #ohne3d{display:grid}
+#ohne3d .w2{gap:18px;margin-bottom:28vh}#ohne3d .w{width:92px;height:92px}#ohne3d.zu .w2{visibility:hidden}
+#ohne3d.zu::after{content:"";position:absolute;top:24vh;width:170px;height:190px;border-radius:26px 26px 14px 14px;background:linear-gradient(90deg,#3d1409,#7c3018 45%,#3d1409);border:4px solid var(--messing)}
+#app{position:relative;min-height:100dvh}
+/* Knöpfe */
+.k{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:10px 20px;border:0;border-radius:14px;background:var(--messing);color:var(--tinte);font:400 20px/1.1 "Alfa Slab One",Rockwell,serif;box-shadow:0 4px 0 #8d6420;text-align:center;width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .08s,box-shadow .08s}
+.k:active,.k.halt{transform:translateY(3px);box-shadow:0 1px 0 #8d6420}
+.k.rot{background:var(--rot);color:#fff;box-shadow:0 4px 0 #7e1a0d}.k.rot:active{box-shadow:0 1px 0 #7e1a0d}
+.k.leer{background:var(--karte2);color:var(--text);box-shadow:0 4px 0 #091510}.k.leer:active,.k.leer.halt{box-shadow:0 1px 0 #091510}
+.k.kl{min-height:46px;font-size:16px;padding:8px 14px;width:auto}
+.k:disabled{opacity:.42;cursor:not-allowed}
+.k svg{flex:none;width:26px;height:26px}
+.txt{background:none;border:0;padding:10px;min-height:44px;color:var(--leise);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.reihe{display:flex;gap:10px}.reihe>*{flex:1}
+.leise{color:var(--leise)}.klein{font-size:15px}.mitte{text-align:center}
+/* Start */
+.start{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 40px}
+.kopf{min-height:47dvh;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.kopf wl-bar{pointer-events:auto;min-height:46px}
+.kopf h1{font-size:clamp(50px,16.5vw,92px);text-shadow:0 4px 0 #0008,0 0 40px #000a}
+.kopf p{font-weight:700;font-size:19px;text-shadow:0 1px 8px #000}
+.blatt{background:var(--karte);border:1px solid var(--rand);border-radius:22px;padding:18px;margin-top:16px;box-shadow:0 18px 50px #0007}
+.blatt h2{font-size:24px;margin-bottom:4px}
+.leute{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.leute li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 6px 7px 10px;border-radius:14px;background:var(--karte2);min-height:60px;overflow:hidden}
+.leute li>*:not(wl-bg){position:relative}
+.leute wl-av{width:38px;height:38px;margin:3px}
+.leute b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leute small{display:block;color:var(--leise);font-size:13px;font-weight:700}.leute small.xp{color:var(--messing)}
+.leute .wlHasBg,.wlHasBg{text-shadow:0 1px 3px #000,0 0 8px #000}
+.ic{width:44px;height:44px;border:0;border-radius:12px;background:#0004;color:var(--text);display:grid;place-items:center;font-size:20px;font-weight:800;padding:0}.ic:disabled{opacity:.2}
+.dazu{display:flex;gap:8px;margin-top:10px}
+input[type=text],input[type=password]{width:100%;min-height:52px;padding:10px 14px;border-radius:14px;border:2px solid var(--rand);background:#0a1612;font-weight:700;font-size:17px}input::placeholder{color:#7f968a}
+input:focus{outline:0;border-color:var(--messing)}
+.dazu .k{width:auto;flex:none;padding:8px 18px;min-height:52px}
+.lbl{display:block;font-weight:800;margin:18px 0 8px}
+.wahl{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.wahl button{min-height:58px;border-radius:14px;border:2px solid var(--rand);background:#0a1612;font-weight:800;display:grid;place-items:center;gap:2px;padding:6px}
+.wahl button[aria-pressed=true]{border-color:var(--messing);background:#2a2412}
+.schalter{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:700;min-height:44px}.schalter input{width:24px;height:24px;accent-color:var(--messing);flex:none}
+.fehler{color:#ff8a72;font-weight:700;min-height:1.4em;margin-top:6px}
+details{margin:0}dialog details{margin:4px 0}summary{font:400 20px "Alfa Slab One",Rockwell,serif;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";margin-left:auto;color:var(--messing);font-size:26px}details[open]>summary::after{content:"–"}
+.regeln{margin:6px 0 0;padding:0 0 0 22px;display:grid;gap:9px}.regeln li::marker{color:var(--messing);font-weight:800}
+.folge{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.folge span{padding:4px 9px;border-radius:9px;background:var(--karte2);font-weight:800;font-size:15px}.folge .p{color:var(--messing)}.folge .m{background:var(--messing);color:var(--tinte)}
+/* Würfelbilder */
+.w2{display:inline-flex;gap:.18em}.w{display:block;width:1em;height:1em;flex:none}
+/* Streichhölzer */
+.hz{display:inline-flex;gap:1px;align-items:flex-end}.hz svg{width:8px;height:22px;overflow:visible}.hz.gross{gap:9px}.hz.gross svg{width:12px;height:72px}
+/* Spiel */
+.spiel{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;overflow:hidden}
+.spiel>*{pointer-events:auto}
+.oben{padding:max(8px,env(safe-area-inset-top)) 0 14px;background:linear-gradient(#060f0be8 55%,#060f0b00)}
+.oben .z{display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:800}
+.tafel{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 12px 8px}.tafel::-webkit-scrollbar{display:none}
+.sp{position:relative;flex:1 0 74px;max-width:120px;display:grid;justify-items:center;gap:3px;padding:7px 4px 6px;border-radius:14px;background:#10201acc;border:2px solid transparent;font-size:13px;font-weight:800;transition:border-color .3s,background .3s,opacity .3s}
+.sp wl-av{width:34px;height:34px;margin:5px}.sp b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp.dran{border-color:var(--messing);background:#2a2412f0}.sp.raus{opacity:.38}
+.pult{width:100%;max-width:600px;margin:0 auto;padding:18px 14px max(16px,env(safe-area-inset-bottom));background:linear-gradient(#0b1813f2,#081310);border:1px solid var(--rand);border-bottom:0;border-radius:24px 24px 0 0;display:grid;gap:12px;box-shadow:0 -14px 40px #0009;transition:opacity .18s,transform .3s}
+.pult.weg{opacity:0;transform:translateY(40px);pointer-events:none}
+.pult h2{font-size:clamp(25px,7.4vw,34px);text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+.pult .an{display:flex;align-items:center;justify-content:center;gap:12px}.pult .an wl-av{width:52px;height:52px;margin:8px;flex:none}.pult .an div{text-align:left}.pult .an .leise{font-weight:700}
+.ansage{display:grid;justify-items:center;gap:8px}.ansage .w2{font-size:74px}.ansage .gr{font-size:30px;color:var(--messing)}.ansage.mx .gr{font-size:40px}
+.werte{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-height:40dvh;overflow-y:auto;scrollbar-width:thin;touch-action:pan-y;padding:2px}
+.werte button{min-height:50px;padding:4px 2px;border-radius:12px;border:2px solid var(--rand);background:var(--karte2);display:grid;place-items:center;font:400 22px/1 "Alfa Slab One",Rockwell,serif}
+.werte button.p{border-color:#8a6a2c;color:var(--messing)}.werte button.m{grid-column:1/-1;background:#3a2a0c;border-color:var(--messing);display:flex;justify-content:center;gap:12px;font-family:"Alfa Slab One",serif;font-size:21px}
+.werte button[aria-pressed=true]{background:var(--messing);border-color:#fff2cf;color:var(--tinte)}
+.pult>*{transition:opacity .15s}.guckt .pult{background:none;border-color:transparent;box-shadow:none}.guckt .pult>*:not(.gk){opacity:0}.guckt .gk>*:not(.guck){visibility:hidden}
+.guck{touch-action:none}
+.urteil{font-size:clamp(38px,12vw,58px)!important}.urteil.ul{color:#ff6a4f}.urteil.uw{color:#8fe0a8}
+.brand{display:flex;justify-content:center;padding:14px 0 4px}
+.flamme{transform-box:fill-box;transform-origin:50% 100%}
+@media (prefers-reduced-motion:no-preference){
+.flamme{animation:fl .16s infinite alternate}@keyframes fl{to{transform:scale(.86,1.16) skewX(5deg)}}
+.brennt .flamme{animation:fl .16s infinite alternate,aus 1.9s 0s forwards}@keyframes aus{0%,70%{opacity:1}100%{opacity:0}}
+.brennt .holz{animation:kohle 1.7s .2s forwards}.brennt .kopfh{animation:kohle .5s forwards}@keyframes kohle{to{fill:#2a211b}}
+.pult>.rein{animation:rein .4s cubic-bezier(.2,1.3,.4,1) both}@keyframes rein{from{opacity:0;transform:translateY(16px)}}}
+/* Ende */
+.ende{max-width:560px;margin:0 auto;padding:0 16px 40px;position:relative}
+.ende .kopf{min-height:auto;padding-top:max(14px,env(safe-area-inset-top));gap:14px}
+.sieger{text-align:center;padding:20px 0 6px}.sieger wl-av{display:block;width:124px;height:124px;margin:34px auto 34px}.sieger h1{font-size:clamp(36px,11vw,60px);overflow-wrap:anywhere;text-shadow:0 4px 0 #0008}
+.platz{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.platz li{position:relative;overflow:hidden;display:grid;grid-template-columns:30px 40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px 8px 10px;border-radius:14px;background:var(--karte2);font-weight:800;min-height:58px}.platz li>*:not(wl-bg){position:relative}
+.platz wl-av{width:34px;height:34px;margin:3px}.platz .nr{font:400 22px "Alfa Slab One",serif;color:var(--messing);text-align:center}
+.platz b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.platz small{color:var(--leise);font-size:13px}.gut{color:var(--messing);text-align:right;font-size:15px;line-height:1.3}
+.titel{display:grid;gap:12px;margin-top:12px}.titel div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center}.titel wl-av{width:36px;height:36px;margin:4px}.titel strong{display:block}
+/* Fenster */
+dialog{border:1px solid var(--rand);border-radius:22px;background:var(--karte);color:var(--text);padding:20px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}dialog::backdrop{background:#000b}
+dialog h2{font-size:25px;margin-bottom:10px}dialog form,dialog .st{display:grid;gap:10px}dialog label{font-weight:800}
+#hinweis{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,calc(-100% - 60px));background:var(--karte);border:2px solid var(--messing);color:var(--messing);font-weight:800;padding:10px 16px;border-radius:12px;z-index:60;transition:transform .3s;max-width:92vw;text-align:center}#hinweis.on{transform:translate(-50%,0)}
+@media (min-width:760px){.kopf{min-height:52dvh}.ansage .w2{font-size:92px}}
+@media (max-height:640px){.ansage .w2{font-size:52px}.k{min-height:48px}.pult{gap:8px;padding-top:12px}.werte button{min-height:42px}.sp wl-av{width:26px;height:26px;margin:3px}}
+@media (orientation:landscape) and (max-height:520px){.oben{width:50vw}.pult{position:absolute;right:0;top:0;bottom:0;width:50vw;max-width:none;border-radius:24px 0 0 24px;align-content:center;overflow:auto;padding-right:max(14px,env(safe-area-inset-right))}.ansage .w2{font-size:58px}.werte{max-height:none;grid-template-columns:repeat(7,1fr);gap:5px}.werte button{font-size:18px}.hz.gross svg{height:48px;width:8px}.brand{padding:4px 0}}
+</style>
+</head>
+<body>
+<canvas id="buehne" aria-hidden="true"></canvas><div id="ohne3d"></div>
+<div id="app"></div>
+<div id="hinweis" role="status" aria-live="polite"></div>
+<dialog id="mitDlg" aria-labelledby="mitT"><h2 id="mitT">Mit Account mitspielen</h2>
+  <form id="mitForm" autocomplete="off"><p class="leise klein">Damit bekommst auch du XP und Münzen. Du wirst auf diesem Handy nicht dauerhaft angemeldet und dein Passwort wird nicht gespeichert.</p>
+  <label for="mitU">Benutzername</label><input type="text" id="mitU" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" required>
+  <label for="mitP">Passwort</label><input type="password" id="mitP" autocomplete="new-password" required>
+  <p class="fehler" id="mitF" role="alert"></p><button class="k" id="mitOk">Mitspielen</button><button type="button" class="k leer kl" id="mitZu">Abbrechen</button></form></dialog>
+<dialog id="menue" aria-labelledby="menT"><h2 id="menT">Pause</h2><div class="st" id="menIn"></div></dialog>
+<script src="/profil.js?v=__PV__"></script>
+<script src="/spiel.js?v=__SV__" defer></script>
+</body>
+</html>

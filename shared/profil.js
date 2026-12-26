@@ -1,4 +1,4 @@
-/* Gemeinsames Profil für Falsche Frage und Duell: Anmeldung mit dem Who-Liked-Account, Profil, Level, Shop.
+/* Gemeinsames Profil für Falsche Frage, Duell und Mäxchen: Anmeldung mit dem Who-Liked-Account, Profil, Level, Shop.
    Diese Datei ist die Vorlage – shared/build.mjs setzt Katalog, Shop und Aussehen aus who-liked/index.html ein. */
 (() => {
 "use strict";
@@ -77,12 +77,13 @@ async function openProfile() {
   if (error) { if (sessionGone(error)) { $("statsDlg").close(); dropAccount(); return openLogin(); } return setText($("statsMsg"), error.message, "err"); }
   setText($("statsMsg"), "");
   Object.assign(account, { xp: data.xp || 0, coins: data.coins, owned: data.owned || [], avatar: data.avatar || null }); saveAccount(account); renderAccount();
-  const o = data.other || {}, ff = o.ff || {}, du = o.duell || {};
+  const o = data.other || {}, ff = o.ff || {}, du = o.duell || {}, mx = o.maexchen || {};
   $("statsGrid").replaceChildren(
     statTile(de(ff.rounds), "Falsche Frage: Fragen beantwortet"), statTile(de(ff.hits), "Falsche Frage: Imposter enttarnt"),
     statTile(de(du.rounds), "Duell: Fragen abgestimmt"), statTile(de(du.hits), "Duell: Punkte-Treffer"),
+    statTile(de(mx.rounds), "Mäxchen: Runden gespielt"), statTile(de(mx.hits), "Mäxchen: Lügen entlarvt"),
     statTile(de(data.rounds), "Who Liked: Videos geraten"), statTile(de(data.correct), "Who Liked: Videos richtig"),
-    statTile(de((ff.wins || 0) + (du.wins || 0)), "Siege in Falsche Frage und Duell", true));
+    statTile(de((ff.wins || 0) + (du.wins || 0) + (mx.wins || 0)), "Siege in Falsche Frage, Duell und Mäxchen", true));
 }
 /* Belohnung vom Spiel-Server: { gain_xp, gain_coins, xp, level, from, coins, items, bonus }, quiet = ohne Einblendung */
 let toastT = 0;
@@ -132,7 +133,13 @@ window.WLP = {
   get account() { return account; }, get token() { return account ? account.token : null; },
   on: (f) => subs.add(f), openLogin, openProfile, openShop, reward, egg: findEgg, drop: () => dropAccount(),
   avatars(m) { Object.assign(AVS, m); document.querySelectorAll("wl-av[p],wl-bg[p]").forEach((e) => { if (e.getAttribute("p") in m) e.draw(); }); },
-  has: (id) => !!AVS[id]
+  has: (id) => !!AVS[id],
+  // Weitere Person auf demselben Handy (Mäxchen): kurz anmelden, f(token) ausführen, sofort wieder abmelden
+  async guest(u, p, f) {
+    const { data, error } = await db.rpc("wl_sign_in", { p_username: u, p_password: p });
+    if (error) throw new Error(error.message);
+    try { return await f(data.token); } finally { db.rpc("wl_sign_out", { p_token: data.token }); }
+  }
 };
 customElements.define("wl-av", WlAv); customElements.define("wl-bg", WlBg); customElements.define("wl-bar", WlBar);
 if (account) refreshShop();
