@@ -238,8 +238,9 @@ function bewegt(e) {
   if (stoss >= 3 && wurfBereit && E.schuettel && !document.querySelector('dialog[open]')) wirf(() => Date.now() - letzt < 380);
 }
 function sensor(frag) {
-  const D = window.DeviceMotionEvent; if (!D || hoert) return; const an = () => { if (!hoert) { hoert = true; addEventListener('devicemotion', bewegt); } };
-  if (typeof D.requestPermission === 'function') { if (frag) D.requestPermission().then(r => r === 'granted' && an()).catch(() => {}); } else an();
+  // iPhones fragen nach Erlaubnis (nur nach einem Tippen). Ohne Erlaubnis kommen einfach keine Ereignisse.
+  const D = window.DeviceMotionEvent; if (!D) return; if (!hoert) { hoert = true; addEventListener('devicemotion', bewegt); }
+  if (frag && typeof D.requestPermission === 'function') try { D.requestPermission().catch(() => {}); } catch {}
 }
 let sperre = null; async function wach() { try { if (navigator.wakeLock && (!sperre || sperre.released)) sperre = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && G && !G.fertig) wach(); });
