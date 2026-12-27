@@ -66,7 +66,7 @@ class Voice:
         assert not missing, f"sounds unknown to the model in {ipa!r}: {missing}"
         self.f0 = (c["f0"] * f0, c["width"] * width)
         y = self.model(ipa, self.packs[who][len(ipa) - 1], speed=c["speed"] * speed).numpy()
-        return trim(y)
+        return hush_tail(trim(y), ipa)
 
 
 def trim(y, floor=0.012, pad=0.03):
@@ -79,3 +79,25 @@ def trim(y, floor=0.012, pad=0.03):
     n = int(0.06 * SR)
     y[-n:] *= np.linspace(1, 0, n)
     return y / (np.abs(y).max() + 1e-9) * 0.8
+
+
+def hush_tail(y, ipa):
+    """Fade the hiss Kokoro often leaves after a final vowel ("mami" -> "mamis").
+
+    The length is kept, so timing does not change. Lines that really end in a
+    voiceless consonant are left alone.
+    """
+    last = [p for p in ipa if p.isalpha()][-1]
+    if last in "sʃfθptkʧ":
+        return y
+    n = int(0.01 * SR)
+    frames = y[: len(y) // n * n].reshape(-1, n)
+    spec = np.abs(np.fft.rfft(frames * np.hanning(n), 512)) ** 2
+    voiced = spec[:, : int(1000 / SR * 512)].sum(1)
+    end = (np.flatnonzero(voiced > voiced.max() * 0.004)[-1] + 1) * n
+    fade = int(0.03 * SR)
+    y = y.copy()
+    tail = y[end : end + fade]
+    tail *= np.linspace(1, 0, fade)[: len(tail)]
+    y[end + fade :] = 0
+    return y
