@@ -1,5 +1,5 @@
 // Mäxchen – Oberfläche: Namen eintragen, dann wandert ein Handy um den Tisch. Ohne Anmeldung, alles bleibt auf dem Handy.
-import { neu, zug, spiele, erlaubt, lebt, name, istPasch, plaetze, wert, REIHE, MAX, MIN_SPIELER, MAX_SPIELER, LEBEN } from '../src/regeln.js';
+import { neu, zug, spiele, erlaubt, hatMax, naechster, lebt, name, istPasch, plaetze, wert, REIHE, MAX, MIN_SPIELER, MAX_SPIELER, LEBEN } from '../src/regeln.js';
 import { szene } from './szene.js';
 import { klang } from './ton.js';
 
@@ -22,7 +22,7 @@ const AUGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 // Spielerbild: Anfangsbuchstabe auf einem Bierdeckel, Farbe fest aus dem Namen
 const farbe = n => { let h = 7; for (const c of n.toLowerCase()) h = (h * 31 + c.codePointAt(0)) % 3600; return h / 10; };
 const pfp = p => `<span class="av" style="--h:${farbe(p.n)}" aria-hidden="true"><i>${esc([...p.n][0].toUpperCase())}</i></span>`;
-const REGELN = `<ol class="regeln"><li>Becher schütteln und <b>heimlich</b> druntergucken. Die höhere Zahl kommt zuerst: 5 und 4 sind 54.</li><li>Sag eine Zahl an. Sie muss <b>höher</b> sein als die davor. Lügen ist erlaubt.</li><li>Die nächste Person glaubt dir und würfelt selbst, oder deckt auf.</li><li>Gelogen? Du verlierst ein Streichholz. Stimmt es, verliert der Zweifler eins.</li><li><b>Mäxchen (21)</b> schlägt alles. Wer es glaubt, verliert ein Streichholz. Wer aufdeckt, spielt um zwei.</li><li>Kein Streichholz mehr heißt raus. Wer zuletzt übrig ist, gewinnt.</li></ol>`;
+const REGELN = `<ol class="regeln"><li>Becher schütteln und <b>heimlich</b> druntergucken. Die höhere Zahl kommt zuerst: 5 und 4 sind 54.</li><li>Sag eine Zahl an. Sie muss <b>höher</b> sein als die davor. Lügen ist erlaubt.</li><li>Die nächste Person glaubt dir und würfelt selbst, oder deckt auf.</li><li>Gelogen? Du verlierst ein Streichholz. Stimmt es, verliert der Zweifler eins.</li><li><b>Mäxchen (21)</b> schlägt alles. Hast du es, tipp drauf: Die nächste Person verliert sofort ein Streichholz, ohne Aufdecken.</li><li>Über dem Sechser-Pasch liegt nur noch Mäxchen. Wer ihn glaubt und keins würfelt, verliert ein Streichholz.</li><li>Kein Streichholz mehr heißt raus. Wer zuletzt übrig ist, gewinnt.</li></ol>`;
 const FOLGE = `<div class="folge" aria-label="Rangfolge">${REIHE.map(w => `<span class="${w === MAX ? 'm' : istPasch(w) ? 'p' : ''}">${w === MAX ? '21 Mäxchen' : w}</span>`).join('')}</div>`;
 
 /* ---------- Szene (oder flacher Ersatz ohne WebGL) ---------- */
@@ -113,15 +113,15 @@ function zeig() {   // zeigt das Bedienfeld zum aktuellen Stand
       pult(`${wer(d, `Handy an ${N(d)}`, s.zuege ? `${N(d)} fängt die Runde an` : 'Ausgelost: fängt an')}<button class="k rein" id="da">Ich bin ${N(d)}</button>`);
       $('da').onclick = () => { G.halter = d; speicher(); klang.tipp(); zeig(); }; return;
     }
-    pult(`<h2>${N(d)}, du würfelst</h2><p class="mitte leise">${s.ansage ? `Du musst mehr ansagen als <b style="color:var(--messing)">${name(s.ansage.wert)}</b>.` : 'Neue Runde, du darfst alles ansagen.'}</p><button class="k rein guck" id="wf">Halten und schütteln</button>`);
+    pult(`<h2>${N(d)}, du würfelst</h2><p class="mitte leise">${s.ansage ? s.ansage.wert === 66 ? 'Jetzt hilft dir nur noch <b style="color:var(--messing)">Mäxchen</b>.' : `Du musst mehr ansagen als <b style="color:var(--messing)">${name(s.ansage.wert)}</b>.` : 'Neue Runde, du darfst alles ansagen.'}</p><button class="k rein guck" id="wf">Halten und schütteln</button>`);
     wurfBereit = true; let h = false; halten($('wf'), () => { h = true; wirf(() => h); }, () => h = false); return;
   }
   if (s.ph === 'ansage') return ansage();
   if (s.ph === 'glauben') {
-    const a = s.ansage, mx = a.wert === MAX, v = N(a.von); geguckt = false; gewaehlt = null;
-    pult(`${wer(d, `Handy an ${N(d)}`, `${v} sagt:`)}<div class="ansage rein ${mx ? 'mx' : ''}">${w2(a.wert)}<span class="gr">${name(a.wert)}</span></div>${mx ? `<p class="mitte leise klein">Glauben kostet dich ein Streichholz. Aufdecken: Wer falsch liegt, verliert zwei.</p>` : ''}<div class="reihe"><button class="k leer" id="gl">Glaub ich</button><button class="k rot" id="lu">Lüge! Aufdecken</button></div>`);
+    const a = s.ansage, v = N(a.von); geguckt = false; gewaehlt = null;
+    pult(`${wer(d, `Handy an ${N(d)}`, `${v} sagt:`)}<div class="ansage rein">${w2(a.wert)}<span class="gr">${name(a.wert)}</span></div>${a.wert === 66 ? '<p class="mitte leise klein">Höher geht nur noch Mäxchen. Wenn du das glaubst, musst du eins würfeln.</p>' : ''}<div class="reihe"><button class="k leer" id="gl">Glaub ich</button><button class="k rot" id="lu">Lüge! Aufdecken</button></div>`);
     const k = [$('gl'), $('lu')]; k.forEach(b => b.disabled = true); setTimeout(() => k.forEach(b => b.disabled = false), 700);
-    $('gl').onclick = () => { if (beschaeftigt) return; G.halter = d; klang.tipp(); if (mx) G.gezeigt = false; zieh(['g']); s.ph === 'wurf' ? zeig() : enthuellen(); };
+    $('gl').onclick = () => { if (beschaeftigt) return; G.halter = d; klang.tipp(); zieh(['g']); zeig(); };
     $('lu').onclick = () => { if (beschaeftigt) return; G.halter = d; G.gezeigt = false; zieh(['z']); enthuellen(); }; return;
   }
   G.gezeigt ? ergebnis() : enthuellen();
@@ -132,15 +132,25 @@ async function wirf(h) {
   klang.wecken(); $('pult').firstElementChild.textContent = 'Los, kräftig!'; await S.wurf(s.wuerfel, h); beschaeftigt = false; if (G === g) zeig();
 }
 function ansage() {
-  const d = s.dran, W = erlaubt(s), gk = t => `<button class="k ${geguckt ? 'leer' : ''} guck" id="gu">${AUGE}${t}</button>`;
-  if (!geguckt) pult(`<h2>Heimlich gucken</h2><p class="mitte leise">Dreh das Handy zu dir und halte den Knopf.</p><div class="gk rein">${gk('Halten und gucken')}</div><button class="txt" id="bl">Ohne Gucken ansagen</button>`);
-  else pult(`<div class="mitte"><h2 style="font-size:24px">Was sagst du an?</h2>${s.ansage ? `<p class="leise klein">Höher als ${name(s.ansage.wert)}. Lügen erlaubt.</p>` : '<p class="leise klein">Alles ist möglich. Lügen erlaubt.</p>'}</div>
-    <div class="werte" id="wt">${W.map(w => `<button class="${w === MAX ? 'm' : istPasch(w) ? 'p' : ''}" data-w="${w}" aria-pressed="${w === gewaehlt}" aria-label="${name(w)}">${w === MAX ? w2(w) + 'Mäxchen' : w}</button>`).join('')}</div>
+  const d = s.dran, W = erlaubt(s), mx = hatMax(s), gk = t => `<button class="k ${geguckt ? 'leer' : ''} guck" id="gu">${AUGE}${t}</button>`;
+  if (!geguckt) pult(`<h2>Heimlich gucken</h2><p class="mitte leise">Dreh das Handy zu dir und halte den Knopf.</p><div class="gk rein">${gk('Halten und gucken')}</div><button class="txt" id="bl">${W.length ? 'Ohne Gucken ansagen' : 'Weiter ohne Gucken'}</button>`);
+  else {
+    const zeigen = mx ? `<button class="k mxk" id="mx">${w2(MAX)}<span>Mäxchen!<small>${N(naechster(s, d))} verliert ein Streichholz</small></span></button>` : '';
+    if (!W.length) pult(`${mx ? zeigen : '<h2>Kein Mäxchen</h2><p class="mitte leise">Über dem Sechser-Pasch hätte nur Mäxchen geholfen.</p>'}<div class="reihe gk">${gk('Gucken')}${mx ? '' : '<button class="k rot" id="vl">Streichholz abgeben</button>'}</div>`);
+    else pult(`${zeigen}<div class="mitte"><h2 style="font-size:24px">${mx ? 'Oder sag was anderes' : 'Was sagst du an?'}</h2>${s.ansage ? `<p class="leise klein">Höher als ${name(s.ansage.wert)}. Lügen erlaubt.</p>` : '<p class="leise klein">Alles ist möglich. Lügen erlaubt.</p>'}</div>
+    <div class="werte" id="wt">${W.map(w => `<button class="${istPasch(w) ? 'p' : ''}" data-w="${w}" aria-pressed="${w === gewaehlt}" aria-label="${name(w)}">${w}</button>`).join('')}</div>
     <div class="reihe gk">${gk('Gucken')}<button class="k" id="ok" ${gewaehlt ? '' : 'disabled'}>${gewaehlt ? 'Sag ' + name(gewaehlt) : 'Wähle'}</button></div>`);
+  }
+  if ($('mx')) $('mx').onclick = () => direkt('m'); if ($('vl')) $('vl').onclick = () => direkt('v');
   halten($('gu'), () => { document.body.classList.add('guckt'); S.guck(true); raum(); }, () => { document.body.classList.remove('guckt'); S.guck(false); if (!geguckt) { geguckt = true; setTimeout(() => G && s.ph === 'ansage' && ansage(), 260); } else raum(); });
   if ($('bl')) $('bl').onclick = () => { geguckt = true; ansage(); };
   if ($('wt')) $('wt').querySelectorAll('button').forEach(b => b.onclick = () => { gewaehlt = +b.dataset.w; klang.tipp(); $('wt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('ok').disabled = false; $('ok').textContent = 'Sag ' + name(gewaehlt); });
   if ($('ok')) $('ok').onclick = () => { if (!gewaehlt) return; S.guck(false); klang.schieb(); zieh(['a', gewaehlt]); zeig(); };
+}
+// Mäxchen gezeigt oder nach dem Sechser-Pasch gescheitert: kein Aufdecken, das Streichholz brennt sofort
+function direkt(z) {
+  if (beschaeftigt || s.ph !== 'ansage') return; S.guck(false); document.body.classList.remove('guckt'); G.gezeigt = true; zieh([z]); const e = s.ergebnis;
+  tafel([e.verlierer, e.vorher]); S.offen(e.wuerfel); if (z === 'm') { klang.gold(); if (S.funken) S.funken(); } ergebnis(true);
 }
 async function enthuellen() {
   if (beschaeftigt) return; beschaeftigt = true; const g = G, e = s.ergebnis; tafel([e.verlierer, e.vorher]); pult(null, true);
@@ -151,10 +161,10 @@ function ergebnis(frisch) {
   const e = s.ergebnis, v = N(e.verlierer), b = N(e.von), m = w => (istPasch(w) ? 'einen ' : '') + name(w), echt = m(e.echt), aus = !lebt(s, e.verlierer), n = `${e.minus} ${einz(e.minus, 'Streichholz', 'Streichhölzer')}`;
   if (!frisch) S.offen(e.wuerfel, true);
   const t = e.art === 'gelogen' ? ['Gelogen!', 'l', `${b} hat ${name(e.wert)} gesagt. Drunter lag ${name(e.echt)}.`] : e.art === 'wahr' ? ['Stimmt!', 'w', e.echt === e.wert ? `${b} hatte wirklich ${echt}.` : `${b} hatte ${echt}, also sogar mehr als ${name(e.wert)}.`]
-    : ['Geschluckt!', 'w', e.echt === MAX ? `${N(e.verlierer)} hat richtig vermutet, es war Mäxchen.` : `Es war gar kein Mäxchen, sondern ${name(e.echt)}. ${b} grinst.`];
+    : e.art === 'maex' ? ['Mäxchen!', 'w', `${b} hat Mäxchen gewürfelt.`] : ['Daneben!', 'l', `Über dem Sechser-Pasch hilft nur Mäxchen. Es war ${echt}.`];
   pult(`<h2 class="gr urteil rein u${t[1]}">${t[0]}</h2><p class="mitte">${t[2]}</p><div class="brand"><span class="hz gross">${Array.from({ length: s.leben }, (_, i) => holz(i < s.p[e.verlierer].leben ? '' : i < e.vorher ? (frisch ? 'brennt' : 'aus') : 'aus')).join('')}</span></div>
     <p class="mitte"><b>${v}</b> ${aus ? `verliert ${n} und ist <b style="color:#ff8a72">raus</b>.` : `verliert ${n}.`}</p><button class="k" id="wt2">${s.ph === 'ende' ? 'Zur Siegerehrung' : 'Nächste Runde'}</button>`);
-  if (frisch) { (e.art === 'gelogen' ? klang.luege : klang.wahr)(); setTimeout(klang.flamme, 420); } setTimeout(() => G && s.ergebnis === e && tafel(), frisch ? 900 : 0);
+  if (frisch) { if (e.art !== 'maex') (e.art === 'wahr' ? klang.wahr : klang.luege)(); setTimeout(klang.flamme, 420); } setTimeout(() => G && s.ergebnis === e && tafel(), frisch ? 900 : 0);
   $('wt2').onclick = () => { if (s.ph === 'ende') return ende(true); const w = e.wuerfel; zieh(['n']); klang.tipp(); S.offen(w); zeig(); };
 }
 
