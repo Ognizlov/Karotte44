@@ -19,7 +19,6 @@ export const klang = {
   trommel() { for (let i = 0; i < 22; i++) geraeusch(.12 + i * .02, .05, 260 + i * 6, 1.4, 'bandpass', i * .05); },
   auf() { geraeusch(.4, .35, 400, .8, 'bandpass', 0, 3200); },
   gold() { [784, 988, 1175, 1568, 2093].forEach((f, i) => ton(f, .22, .7, 'triangle', .08 + i * .07)); },
-  dran() { [660, 990].forEach((f, i) => ton(f, .2, .3, 'triangle', i * .12)); vib([60, 60, 60]); },
   tipp() { geraeusch(.18, .025, 2400, 3); },
   luege() { [392, 370, 349, 262].forEach((f, i) => ton(f, .2, i === 3 ? .7 : .2, 'sawtooth', .1 + i * .17, i === 3 ? 196 : undefined)); },
   wahr() { [523, 659, 784].forEach((f, i) => ton(f, .22, .32, 'triangle', .1 + i * .11)); },

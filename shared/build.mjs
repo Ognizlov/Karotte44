@@ -1,5 +1,5 @@
 // Baut aus who-liked/index.html (Katalog, Shop, Aussehen) und shared/profil.js das gemeinsame Profil-Modul.
-// Aufruf: node shared/build.mjs  → profil.txt in src/, duell/src/ und maexchen/src/ (plus Versionsdatei)
+// Aufruf: node shared/build.mjs  → profil.txt in src/ und duell/src/ (plus Versionsdatei)
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import vm from 'node:vm';
 const R = path.resolve(import.meta.dirname, '..'), rd = f => fs.readFileSync(path.join(R, f), 'utf8');
 const P = rd('who-liked/index.html');
@@ -16,7 +16,7 @@ avcss = avcss.replace(/(-?)(\d+(?:\.\d+)?)px \* var\(--s\)/g, (m, s, n) => `${s}
 avcss += (css.match(/@keyframes fr\w+ \{(?:[^{}]|\{[^{}]*\})*\}/g) || []).join('\n') + `
 :host{display:inline-block;container-type:size;--display:Fredoka,Nunito,sans-serif;--glass2:rgba(255,255,255,.12)}
 .av{width:100cqw;height:100cqw;font-size:46cqmin;line-height:1}
-.bgSet{position:absolute;inset:0;background-image:var(--pbg);background-size:cover;background-position:center;border-radius:inherit}
+.bgSet{position:absolute;inset:0;transition:background-image .6s;background-image:var(--pbg);background-size:cover;background-position:center;border-radius:inherit}
 :host(wl-bg){position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden}
 :host(wl-bar){display:flex;container-type:normal;justify-content:flex-end;align-items:center;gap:8px;font:700 15px/1.2 Nunito,system-ui,sans-serif}
 :host(wl-bar) button{font:inherit;cursor:pointer;color:#f6f4ff;background:#17132a;border:2px solid #0b0816;border-radius:99px;min-height:46px;display:flex;align-items:center;gap:10px;padding:4px 14px 4px 6px;min-width:0}
@@ -31,7 +31,7 @@ const parts = {
   CATALOG: cut('const svgUrl = ', '/* Liste füllen: rows'),
   ACCOUNT: cut('/* Profilbild: Bild aus der Galerie', 'async function syncMyPlayerAvatar')
     + cut('let pendingSignupAvatar = null;', '$("loginBtn").addEventListener').replace('function dropAccount() { account = null; saveAccount(null); renderAccount(); }', 'function dropAccount() { account = null; saveAccount(null); renderAccount(); emit("logout"); }')
-        .replace('Mit Account werden deine Statistiken über alle Spiele gespeichert.', 'Nimm deinen Who-Liked-Account. Ein Account gilt für Who Liked, Falsche Frage, Duell und Mäxchen.')
+        .replace('Mit Account werden deine Statistiken über alle Spiele gespeichert.', 'Nimm deinen Who-Liked-Account. Ein Account gilt für Who Liked, Falsche Frage und Duell.')
     + cut('$("authClose").addEventListener', '$("authForm").addEventListener'),
   SHOPJS: cut('/* ---------- Shop: Münzen, Anprobieren', '/* Eigener Hintergrund als Seitenhintergrund').replace('Münzen: 4 pro Treffer + Bonus für Platz 1–3', 'Münzen gibt es in allen Spielen'),
 };
@@ -39,5 +39,5 @@ let js = rd('shared/profil.js');
 for (const k in parts) { if (!js.includes(`%${k}%`)) throw Error('Platzhalter ' + k); js = js.replace(`%${k}%`, () => parts[k]); }
 new vm.Script(js);
 const v = crypto.createHash('sha256').update(js).digest('hex').slice(0, 10);
-for (const d of ['src', 'duell/src', 'maexchen/src']) { fs.writeFileSync(path.join(R, d, 'profil.txt'), js); fs.copyFileSync(path.join(R, 'shared/konto.js'), path.join(R, d, 'konto.js')); fs.writeFileSync(path.join(R, d, 'profil-version.js'), `export default '${v}';\n`); }
+for (const d of ['src', 'duell/src']) { fs.writeFileSync(path.join(R, d, 'profil.txt'), js); fs.copyFileSync(path.join(R, 'shared/konto.js'), path.join(R, d, 'konto.js')); fs.writeFileSync(path.join(R, d, 'profil-version.js'), `export default '${v}';\n`); }
 console.log('profil', js.length, v);

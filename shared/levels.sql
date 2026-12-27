@@ -1,4 +1,4 @@
--- Gemeinsames Level-System für Who Liked, Falsche Frage, Duell und Mäxchen (nur Ergänzungen, mehrfach ausführbar)
+-- Gemeinsames Level-System für Who Liked, Falsche Frage und Duell (nur Ergänzungen, mehrfach ausführbar)
 -- XP bis Level L (n = L-1): 25,5·n + 4,5·n²  → Level 10: 594 · Level 50: 12.054 · Level 100: 46.629
 begin;
 alter table wl_accounts add column if not exists xp integer not null default 0;
@@ -59,7 +59,7 @@ begin
 end $$;
 revoke execute on function wl_check_secret(text) from public, anon, authenticated;
 
--- Nur für die Spiel-Server (Falsche Frage, Duell, Mäxchen): Sitzung prüfen
+-- Nur für die Spiel-Server (Falsche Frage, Duell): Sitzung prüfen
 create or replace function wl_game_login(p_secret text, p_token uuid) returns json
 language plpgsql security definer set search_path to 'public' as $$
 declare a wl_accounts;

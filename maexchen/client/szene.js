@@ -88,7 +88,7 @@ function tisch() {
 }
 
 export function szene(canvas, klang = {}) {
-  const r = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const r = new WebGLRenderer({ canvas, antialias: true });
   r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
   const S = new Scene(); S.background = new Color('#060f0b'); S.fog = new Fog('#060f0b', 13, 30);
   const pm = new PMREMGenerator(r); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .34;
@@ -128,7 +128,7 @@ export function szene(canvas, klang = {}) {
     if (!an) { laeuft = false; return; }
     const dt = Math.min(.12, (jetzt - zuletzt) / 1000 || .016); zuletzt = jetzt; zeit += dt;
     for (const a of [...anim]) if (a.schritt(dt)) anim.delete(a);
-    let aktiv = anim.size > 0 || held;
+    let aktiv = anim.size > 0;
     if (Math.abs(guck - guckZiel) > .002) { guck += (guckZiel - guck) * (1 - Math.exp(-dt * 11)); aktiv = true; } else guck = guckZiel;
     if (Math.abs(oben - zo) + Math.abs(unten - zu_) > .5) { const k = 1 - Math.exp(-dt * 9); oben += (zo - oben) * k; unten += (zu_ - unten) * k; rand(); aktiv = true; }
     if (guck > 0 || guckZiel) {   // Becher kippt an der hinteren Kante nach hinten
@@ -136,7 +136,7 @@ export function szene(canvas, klang = {}) {
     }
     if (F.visible) { fl -= dt; for (let i = 0; i < FN; i++) { fv[i * 3 + 1] -= 11 * dt; for (let k = 0; k < 3; k++) fp[i * 3 + k] += fv[i * 3 + k] * dt; } fg.attributes.position.needsUpdate = true; F.material.opacity = clamp(fl, 0, 1); if (fl <= 0) F.visible = false; aktiv = true; }
     const [p, l] = KAM[guckZiel ? 'guck' : kam]; v1.set(...p); v2.set(...l); v1.sub(v2).multiplyScalar(fit).add(v2);
-    if (held) { const a = Math.sin(zeit * .35) * .42; v1.set(Math.sin(a + .33) * 7.6 * fit, 3.6 * fit, Math.cos(a + .33) * 7.6 * fit); }
+    if (held) v1.set(Math.sin(.33) * 7.6 * fit, 3.6 * fit, Math.cos(.33) * 7.6 * fit);   // fährt einmal heran und bleibt stehen: gerechnet wird nur, solange sich etwas bewegt
     const k = 1 - Math.exp(-dt * (guckZiel || kam === 'auf' ? 7 : 5)); kp.lerp(v1, k); kl.lerp(v2, k); if (kp.distanceTo(v1) > .004) aktiv = true;
     wackel *= Math.exp(-dt * 9); K.position.copy(kp); if (wackel > .003) { K.position.x += rnd(wackel, -wackel); K.position.y += rnd(wackel, -wackel); aktiv = true; } K.lookAt(kl);
     r.render(S, K); if (aktiv) requestAnimationFrame(bild); else laeuft = false;
@@ -163,7 +163,7 @@ export function szene(canvas, klang = {}) {
     // Nach dem Neuladen: Becher liegt schon über den Würfeln
     verdeckt(a) { da(true); held = false; w = a; mische(); lege(); zu(); kam = 'tisch'; los(); },
     // Schütteln, solange halten() wahr ist, dann auf den Tisch knallen
-    async wurf(ergebnis, halten) {   // ergebnis: Augen oder Funktion (Lobby: der Server würfelt, das Ergebnis kommt erst während des Schüttelns)
+    async wurf(ergebnis, halten) {
       held = false; guckZiel = guck = 0; kam = 'wurf'; schuettel = true;
       const abgedeckt = Math.hypot(B.position.x, B.position.z) < .5; if (abgedeckt) D.forEach(d => d.quaternion.copy(zufall()));
       D.forEach((d, i) => { ws[i].copy(d.position); wq[i].copy(d.quaternion); });
@@ -177,7 +177,7 @@ export function szene(canvas, klang = {}) {
         if (s > naechst) { klang.klapper?.(); naechst = s + rnd(.075, .035); }
         if (s > .85 && !(halten && halten() && s < 9)) { ok(); return true; }
       } }); los(); });
-      w = (typeof ergebnis === 'function' ? ergebnis() : ergebnis) || w; mische(); const p1 = B.position.clone(), q1 = B.quaternion.clone(); D.forEach((d, i) => { ws[i].copy(d.position); wq[i].copy(d.quaternion); });
+      w = ergebnis || w; mische(); const p1 = B.position.clone(), q1 = B.quaternion.clone(); D.forEach((d, i) => { ws[i].copy(d.position); wq[i].copy(d.quaternion); });
       await tween(.16, e => { B.position.y = p1.y + e * .75; });
       p1.copy(B.position);
       await tween(.23, (e, t) => { B.position.lerpVectors(p1, v2.set(0, HM, 0), e); B.quaternion.slerpQuaternions(q1, new Quaternion(), Math.min(1, t * 1.25)); B.updateMatrixWorld(); D.forEach((d, i) => { v1.set(platz[i][0], W / 2, platz[i][1]); d.position.lerpVectors(ws[i], v1, e); d.quaternion.slerpQuaternions(wq[i], lage(w[i], platz[i][2]), e); }); }, E.in);

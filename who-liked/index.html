@@ -29,12 +29,12 @@
   /* ---------- Hintergrund: Neon-Blobs + Körnung ---------- */
   .bg { position:fixed; inset:0; z-index:-1; overflow:hidden; background:radial-gradient(1200px 800px at 50% -10%, #1a1030 0%, var(--bg) 60%); }
   /* Weiche Verläufe statt filter:blur → sieht gleich aus, kostet aber kaum Leistung.
-     Animiert wird nur transform (läuft auf der Grafikkarte, kein Neuzeichnen). */
-  .blob { position:absolute; width:90vmax; height:90vmax; border-radius:50%; will-change:transform; animation:drift 40s ease-in-out infinite alternate; }
+     Sie stehen still: eine Dauerbewegung über den ganzen Bildschirm kostet auf dem Handy ständig Akku.
+     Aus demselben Grund laufen alle Schmuck-Animationen auf dieser Seite nur ein paar Mal statt endlos. */
+  .blob { position:absolute; width:90vmax; height:90vmax; border-radius:50%; }
   .b1 { background:radial-gradient(closest-side, rgba(254,44,85,.32), rgba(254,44,85,0)); top:-40vmax; left:-35vmax; }
-  .b2 { background:radial-gradient(closest-side, rgba(37,244,238,.2), rgba(37,244,238,0)); bottom:-45vmax; right:-40vmax; animation-duration:48s; animation-delay:-12s; }
-  .b3 { background:radial-gradient(closest-side, rgba(139,92,246,.18), rgba(139,92,246,0)); top:20%; left:25%; width:60vmax; height:60vmax; animation-duration:56s; animation-delay:-20s; }
-  @keyframes drift { from { transform:translate3d(0,0,0); } to { transform:translate3d(6vmax,8vmax,0); } }
+  .b2 { background:radial-gradient(closest-side, rgba(37,244,238,.2), rgba(37,244,238,0)); bottom:-45vmax; right:-40vmax; }
+  .b3 { background:radial-gradient(closest-side, rgba(139,92,246,.18), rgba(139,92,246,0)); top:20%; left:25%; width:60vmax; height:60vmax; }
   .grain { position:absolute; inset:0; opacity:.05; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
   main { max-width:680px; margin:0 auto; padding:max(28px, env(safe-area-inset-top)) 16px 72px; }
@@ -47,8 +47,8 @@
   .logo svg { width:34px; height:34px; }
   h1 { font-family:var(--display); font-weight:900; font-size:clamp(2.4rem, 11vw, 4.4rem); line-height:.95; letter-spacing:-.03em; margin:0; position:relative; display:inline-block; }
   .glitch::before, .glitch::after { content:attr(data-text); position:absolute; inset:0; pointer-events:none; }
-  .glitch::before { color:var(--cyan); transform:translate(-3px,-2px); mix-blend-mode:screen; opacity:.85; z-index:-1; animation:gl1 4.5s infinite steps(1); }
-  .glitch::after  { color:var(--pink); transform:translate(3px,2px);  mix-blend-mode:screen; opacity:.85; z-index:-1; animation:gl2 4.5s infinite steps(1); }
+  .glitch::before { color:var(--cyan); transform:translate(-3px,-2px); mix-blend-mode:screen; opacity:.85; z-index:-1; animation:gl1 4.5s 3 steps(1); }
+  .glitch::after  { color:var(--pink); transform:translate(3px,2px);  mix-blend-mode:screen; opacity:.85; z-index:-1; animation:gl2 4.5s 3 steps(1); }
   @keyframes gl1 { 0%,92%,100% { transform:translate(-3px,-2px); clip-path:none; } 93% { transform:translate(-7px,1px); clip-path:inset(10% 0 55% 0); } 95% { transform:translate(4px,-3px); clip-path:inset(60% 0 8% 0); } }
   @keyframes gl2 { 0%,92%,100% { transform:translate(3px,2px); clip-path:none; } 93% { transform:translate(6px,-1px); clip-path:inset(50% 0 20% 0); } 95% { transform:translate(-5px,3px); clip-path:inset(5% 0 70% 0); } }
   .sub { color:var(--muted); margin:12px 0 0; font-size:1.05rem; }
@@ -99,14 +99,14 @@
   button.picked, button.picked:disabled { background:linear-gradient(135deg, var(--cyan), #3fa9ff); color:#06121a; box-shadow:var(--glow-cyan); border:0; }
   :focus-visible { outline:3px solid var(--cyan); outline-offset:3px; }
   .big { font-family:var(--display); font-weight:800; font-size:1.1rem; min-height:58px; letter-spacing:.01em; }
-  .pulse { animation:pulse 1.8s ease-in-out infinite; }
+  .pulse { animation:pulse 1.8s ease-in-out 4; }
   @keyframes pulse { 0%,100% { box-shadow:var(--glow-pink); } 50% { box-shadow:0 0 0 1px rgba(254,44,85,.7), 0 10px 60px -4px rgba(254,44,85,.9); } }
 
   /* ---------- Meldungen ---------- */
   .msg { margin:12px 0 0; font-weight:700; } .msg.ok { color:var(--ok); } .msg.err { color:var(--err); }
   #globalMsg { position:fixed; top:max(14px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:60; margin:0;
                width:max-content; max-width:min(560px, calc(100% - 32px)); padding:12px 18px; border-radius:16px; text-align:center;
-               background:rgba(20,17,32,.92); border:1px solid var(--line2); color:var(--text); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+               background:rgba(20,17,32,.92); border:1px solid var(--line2); color:var(--text);
                box-shadow:0 20px 40px -12px rgba(0,0,0,.8); animation:toast .3s ease-out; }
   #globalMsg:empty { display:none; }
   #globalMsg.err { border-color:rgba(255,92,122,.6); color:#ffd3dc; } #globalMsg.ok { border-color:rgba(62,229,154,.55); color:#c9ffe5; }
@@ -166,17 +166,17 @@
 
   /* Serien-Flamme:je länger die Serie, desto wilder (Stufe 2–5) */
   .streak { --glow:rgba(255,140,40,.55); display:inline-flex; align-items:center; gap:2px; font-size:.8rem; font-weight:800; color:#ffb347; margin-left:6px; vertical-align:middle; }
-  .streak .flame { display:inline-block; transform-origin:50% 90%; filter:drop-shadow(0 0 3px var(--glow)); animation:flick 1.6s ease-in-out infinite; }
+  .streak .flame { display:inline-block; transform-origin:50% 90%; filter:drop-shadow(0 0 3px var(--glow)); animation:flick 1.6s ease-in-out 4; }
   .streak[data-lvl="3"] { --glow:rgba(255,120,30,.75); }
-  .streak[data-lvl="3"] .flame { font-size:1.12em; animation-duration:1s; }
+  .streak[data-lvl="3"] .flame { font-size:1.12em; animation-duration:1s; animation-iteration-count:7; }
   .streak[data-lvl="4"] { --glow:rgba(255,80,30,.9); color:#ff8a3d; }
-  .streak[data-lvl="4"] .flame { font-size:1.25em; animation:flick .6s ease-in-out infinite, flare 1.2s ease-in-out infinite; }
+  .streak[data-lvl="4"] .flame { font-size:1.25em; animation:flick .6s ease-in-out 12, flare 1.2s ease-in-out 6; }
   .streak[data-lvl="5"] { --glow:rgba(255,60,90,1); position:relative; padding:1px 7px 1px 4px; border-radius:99px; color:#fff;
                           background:linear-gradient(90deg, rgba(255,120,30,.35), rgba(254,44,85,.4), rgba(139,92,246,.35)); background-size:200% 100%;
-                          box-shadow:0 0 12px rgba(255,90,40,.55); animation:heat 1.8s linear infinite; }
-  .streak[data-lvl="5"] .flame { font-size:1.4em; animation:flick .4s ease-in-out infinite, flare .8s ease-in-out infinite, hue 3s linear infinite; }
+                          box-shadow:0 0 12px rgba(255,90,40,.55); animation:heat 1.8s linear 4; }
+  .streak[data-lvl="5"] .flame { font-size:1.4em; animation:flick .4s ease-in-out 18, flare .8s ease-in-out 9, hue 3s linear 3; }
   .streak[data-lvl="5"]::before, .streak[data-lvl="5"]::after { content:""; position:absolute; left:9px; bottom:60%; width:3px; height:3px; border-radius:50%;
-                          background:#ffd166; box-shadow:0 0 6px #ff8a3d; animation:spark 1.1s ease-out infinite; pointer-events:none; }
+                          background:#ffd166; box-shadow:0 0 6px #ff8a3d; animation:spark 1.1s ease-out 7 forwards; pointer-events:none; }
   .streak[data-lvl="5"]::after { left:15px; animation-delay:.55s; background:#ff5a7a; }
   @keyframes flick { 0%,100% { transform:rotate(-4deg) scale(1,1); } 25% { transform:rotate(3deg) scale(1.06,.94); } 50% { transform:rotate(-2deg) scale(.96,1.08); } 75% { transform:rotate(4deg) scale(1.04,.97); } }
   @keyframes flare { 0%,100% { filter:drop-shadow(0 0 3px var(--glow)); } 50% { filter:drop-shadow(0 0 9px var(--glow)) drop-shadow(0 -2px 4px #ffd166); } }
@@ -229,7 +229,7 @@
   .list .detail { display:flex; flex-wrap:wrap; gap:1px 10px; font-size:.78rem; font-weight:600; color:var(--muted); line-height:1.35; margin-top:2px; }
   .list .detail span { white-space:nowrap; }
   .btn.like { background:linear-gradient(135deg, #ff2d55, #ff6a3d); box-shadow:0 0 0 1px rgba(255,45,85,.6), 0 12px 36px -8px rgba(255,45,85,.8); }
-  .btn.like .heart { display:inline-block; animation:beat 1.4s ease-in-out infinite; }
+  .btn.like .heart { display:inline-block; animation:beat 1.4s ease-in-out 6; }
   @keyframes beat { 0%,100% { transform:scale(1); } 15% { transform:scale(1.25); } 30% { transform:scale(1); } 45% { transform:scale(1.18); } }
   .btn.like.opened { background:var(--glass); border:1px solid rgba(255,45,85,.5); box-shadow:none; }
 
@@ -246,7 +246,7 @@
   .podium .p1 .block { height:120px; background:linear-gradient(180deg, var(--gold), #e2a92a); box-shadow:0 0 40px rgba(255,209,102,.45); }
   .podium .p2 .block { height:86px; background:linear-gradient(180deg, var(--silver), #9aa1b5); }
   .podium .p3 .block { height:62px; background:linear-gradient(180deg, var(--bronze), #a86c3c); }
-  .podium .p1 .crown { font-size:1.8rem; line-height:1; animation:beat 2s ease-in-out infinite; }
+  .podium .p1 .crown { font-size:1.8rem; line-height:1; animation:beat 2s ease-in-out 5; }
   /* ---------- Epische Siegerehrung: erst Platz 3, dann 2, dann Trommelwirbel und Platz 1 ---------- */
   #finalCard { overflow:hidden; }
   .podiumTag { text-align:center; font-family:var(--display); font-weight:800; font-size:1.35rem; min-height:1.7em; margin:0 0 6px; }
@@ -259,10 +259,10 @@
   .podium.epic .slot.show .block { transform-origin:50% 100%; animation:podGrow .65s cubic-bezier(.2,1.25,.4,1) both; }
   .podium.epic .slot.show .av { animation:podDrop .75s .35s cubic-bezier(.2,1.6,.4,1) both; }
   .podium.epic .slot.show .pname, .podium.epic .slot.show .ppts { animation:podUp .45s .75s both; }
-  .podium.epic .slot.show .crown { animation:podCrown .6s 1.1s cubic-bezier(.2,1.6,.4,1) both, beat 2s 1.8s ease-in-out infinite; }
+  .podium.epic .slot.show .crown { animation:podCrown .6s 1.1s cubic-bezier(.2,1.6,.4,1) both, beat 2s 1.8s ease-in-out 5; }
   .podium.epic .p1.show::before { content:""; position:absolute; z-index:-1; left:50%; top:38%; width:300px; height:300px; margin:-150px 0 0 -150px; border-radius:50%; pointer-events:none;
     background:repeating-conic-gradient(rgba(255,209,102,.32) 0 9deg, transparent 9deg 24deg); -webkit-mask:radial-gradient(closest-side, #000 25%, transparent); mask:radial-gradient(closest-side, #000 25%, transparent);
-    animation:podRays 9s linear infinite, podUp .8s both; }
+    animation:podRays 18s linear 1, podUp .8s both; }
   .podium.epic .p1.show .av { box-shadow:0 0 0 3px #ffd166, 0 0 40px rgba(255,209,102,.8); }
   @keyframes podGrow { from { transform:scaleY(0); } to { transform:scaleY(1); } }
   @keyframes podDrop { 0% { opacity:0; transform:translateY(-160px) scale(.6); } 100% { opacity:1; transform:none; } }
@@ -278,7 +278,7 @@
   /* ---------- Tipp-Leiste unten ---------- */
   #guessBar { position:fixed; left:0; right:0; bottom:0; z-index:40; padding:14px 16px calc(14px + env(safe-area-inset-bottom));
               background:linear-gradient(180deg, rgba(14,12,23,.75), rgba(10,9,16,.96)); border-top:1px solid var(--line2);
-              backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 -20px 50px -20px rgba(0,0,0,.9); animation:sheet .35s cubic-bezier(.2,.8,.2,1); }
+              box-shadow:0 -20px 50px -20px rgba(0,0,0,.9); animation:sheet .35s cubic-bezier(.2,.8,.2,1); }
   @keyframes sheet { from { transform:translateY(100%); } to { transform:none; } }
   #guessBar .inner { max-width:680px; margin:0 auto; }
   #barTitle { margin:0 0 10px; font-family:var(--display); font-weight:800; font-size:.85rem; text-transform:uppercase; letter-spacing:.06em; text-align:center; color:var(--muted); }
@@ -301,7 +301,7 @@
   /* ---------- Dialoge ---------- */
   dialog { width:min(440px, calc(100% - 32px)); max-height:calc(100svh - 32px); overflow:auto; padding:22px 20px; border-radius:var(--r); border:1px solid var(--line2); color:var(--text);
            background:linear-gradient(180deg, rgba(30,25,48,.98), rgba(16,13,27,.98)); box-shadow:0 30px 80px -20px rgba(0,0,0,.9); }
-  dialog::backdrop { background:rgba(4,3,8,.7); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+  dialog::backdrop { background:rgba(4,3,8,.7); }
   dialog h2 { font-family:var(--display); font-weight:800; font-size:1rem; text-transform:uppercase; letter-spacing:.02em; margin:0 0 16px; display:flex; align-items:center; gap:10px; }
   dialog h2 .x { margin-left:auto; min-height:36px; padding:4px 12px; }
   .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; margin:0 0 16px; border-radius:var(--r-sm); background:rgba(0,0,0,.3); border:1px solid var(--line); }
@@ -358,7 +358,7 @@
   @media (min-width:712px) { .videoCard { margin-left:0; margin-right:0; } .videoCard .phone, .videoCard #embedFrame { border-radius:18px; } }
   .videoCard #gameInfo, .videoCard .vbtns { padding:0 16px; }
   .phone .speed { position:absolute; top:10px; left:50%; transform:translateX(-50%); width:min(260px, 72%); margin:0; padding:7px 12px; border-radius:99px;
-                  background:rgba(0,0,0,.6); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); z-index:2; pointer-events:none; }
+                  background:rgba(0,0,0,.74); z-index:2; pointer-events:none; }
   .phone #soundBtn { position:absolute; top:56px; left:50%; transform:translateX(-50%); z-index:2; }
   /* Netlify-Schild unten rechts: Tipp-Leiste rutscht darüber, damit alle Namen klickbar bleiben */
   #guessBar { padding-bottom:calc(14px + max(env(safe-area-inset-bottom), var(--badgeH, 0px))); }
@@ -371,8 +371,8 @@
   body.fullVideo .videoCard .vbtns, body.fullVideo #gameInfo { display:none !important; }
   .vtop { position:absolute; z-index:3; top:max(10px, env(safe-area-inset-top)); left:10px; right:10px; display:flex; align-items:center; gap:6px; pointer-events:none; }
   .vtop > * { pointer-events:auto; }
-  .vround { margin-right:auto; font-family:var(--display); font-weight:800; font-size:.8rem; padding:7px 12px; border-radius:99px; background:rgba(0,0,0,.6); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
-  .vtop .icon { min-height:36px; width:36px; padding:0; border-radius:50%; background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.2); font-size:1rem; }
+  .vround { margin-right:auto; font-family:var(--display); font-weight:800; font-size:.8rem; padding:7px 12px; border-radius:99px; background:rgba(0,0,0,.74); }
+  .vtop .icon { min-height:36px; width:36px; padding:0; border-radius:50%; background:rgba(0,0,0,.74); border:1px solid rgba(255,255,255,.2); font-size:1rem; }
   body.fullVideo .phone .speed { top:calc(max(10px, env(safe-area-inset-top)) + 46px); }
   body.fullVideo .phone #soundBtn { top:calc(max(10px, env(safe-area-inset-top)) + 92px); }
   body.fullVideo #guessBar { background:linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.8) 45%); border-top:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding-top:34px; }
@@ -391,7 +391,7 @@
   /* Start-Abdeckung: komplett schwarz, eigener ▶-Knopf in der Mitte */
   .startCover { position:absolute; inset:0; z-index:2; background:#000; display:grid; place-items:center; align-content:center; gap:14px; }
   .startCover.passthru, .startCover.passthru * { pointer-events:none; }   /* Instagram: Tippen geht an den Player darunter */
-  .playBig { width:92px; height:92px; min-height:0; padding:0; border-radius:50%; font-size:2.2rem; background:linear-gradient(135deg, var(--pink), var(--violet)); box-shadow:0 0 0 6px rgba(254,44,85,.18), var(--glow-pink); animation:pulse 1.8s ease-in-out infinite; }
+  .playBig { width:92px; height:92px; min-height:0; padding:0; border-radius:50%; font-size:2.2rem; background:linear-gradient(135deg, var(--pink), var(--violet)); box-shadow:0 0 0 6px rgba(254,44,85,.18), var(--glow-pink); animation:pulse 1.8s ease-in-out 4; }
   .playBig span { transform:translateX(3px); }
   .playHint { font-weight:700; color:var(--muted); font-size:.9rem; }
   .startCover.loading .playBig { animation:none; opacity:.35; }
@@ -506,7 +506,7 @@
   button.cyan, button.picked, button.picked:disabled { background:var(--cyan); color:#05302f; border:0; box-shadow:0 5px 0 var(--cyan-d); }
   button:disabled, button:disabled:hover, button:disabled:active { background:var(--glass); color:var(--dim); border:2px solid var(--line); box-shadow:none; transform:none; filter:none; }
   .big { font-weight:700; font-size:1.2rem; min-height:60px; border-radius:18px; letter-spacing:.01em; }
-  .pulse { animation:bob 1.8s ease-in-out infinite; }
+  .pulse { animation:bob 1.8s ease-in-out 5; }
   @keyframes bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-3px); } }
   .pulse:active { animation:none; }
   :focus-visible { outline:3px solid var(--cyan); outline-offset:3px; }
@@ -520,7 +520,7 @@
   .voteGrid button:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 var(--edge); }
   .voteGrid button:disabled { border:2px solid var(--line); }
   .funvote .voteGrid button.chosen { outline:0; border-color:var(--cyan); background:rgba(37,244,238,.12); color:#fff; }
-  .vtop .icon, .vtop .icon:hover, .vtop .icon:active { background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.22); border-radius:50%; box-shadow:none; transform:none; font-family:var(--body); }
+  .vtop .icon, .vtop .icon:hover, .vtop .icon:active { background:rgba(0,0,0,.74); border:1px solid rgba(255,255,255,.22); border-radius:50%; box-shadow:none; transform:none; font-family:var(--body); }
   .vround { font-family:var(--display); font-weight:600; }
   #barBtns button.next:disabled { background:var(--glass); color:var(--text); border:2px solid var(--line2); }
   .plats button, .plats button:hover, .plats button:active { background:var(--glass); border:2px solid var(--line2); border-radius:99px; color:var(--muted); box-shadow:none; transform:none; }
@@ -642,9 +642,9 @@
   #coinsWon { font-weight:800; color:#ffd34d; }
   #nativeVid { position:absolute; inset:0; z-index:1; width:100%; height:100%; object-fit:contain; background:#000; border-radius:inherit; }
   .lobbyBack, .lobbyBack:hover, .lobbyBack:active { flex:none; min-height:34px; padding:6px 12px; font-size:.85rem; white-space:nowrap; }
-  .vtop .lobbyBack { background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.2); border-radius:99px; box-shadow:none; color:#fff; }
+  .vtop .lobbyBack { background:rgba(0,0,0,.74); border:1px solid rgba(255,255,255,.2); border-radius:99px; box-shadow:none; color:#fff; }
   /* Host-Knopf „Abstimmung beenden“ oben rechts; auf schmalen Handys nur 🏁 + „Beenden“ */
-  .vtop .endVote, .vtop .endVote:hover, .vtop .endVote:active { flex:none; min-height:34px; padding:6px 12px; font-size:.85rem; white-space:nowrap; background:rgba(0,0,0,.6); border:1px solid rgba(255,209,102,.55); border-radius:99px; box-shadow:none; color:#ffd166; }
+  .vtop .endVote, .vtop .endVote:hover, .vtop .endVote:active { flex:none; min-height:34px; padding:6px 12px; font-size:.85rem; white-space:nowrap; background:rgba(0,0,0,.74); border:1px solid rgba(255,209,102,.55); border-radius:99px; box-shadow:none; color:#ffd166; }
   .vtop { flex-wrap:wrap; justify-content:flex-end; row-gap:6px; }
   .vtop .vround, .vtop #skipBtn { white-space:nowrap; }
   @media (max-width:520px) {
@@ -670,7 +670,7 @@
   .shopPill .cnt img.coin { width:17px; height:17px; vertical-align:0; }
 
   /* Hintergrund-Ebenen */
-  .hasBg, .profileBg { --shade:linear-gradient(90deg, rgba(16,14,25,.86) 25%, rgba(16,14,25,.35)); background-image:var(--shade), var(--pbg) !important; background-size:cover !important; background-position:center !important; }
+  .hasBg, .profileBg { --shade:linear-gradient(90deg, rgba(16,14,25,.86) 25%, rgba(16,14,25,.35)); background-image:var(--shade), var(--pbg) !important; background-size:cover !important; background-position:center !important; transition:background-image .6s; }
   .profileBg, .shopHead.hasBg { --shade:linear-gradient(90deg, rgba(16,14,25,.62), rgba(16,14,25,.5) 55%, rgba(16,14,25,.08)); text-shadow:0 1px 3px #000, 0 0 10px rgba(0,0,0,.8); }
   .profile.profileBg { border-radius:18px; padding:16px; border:1px solid var(--line2); }
   #skinBg { position:absolute; inset:0; opacity:0; transition:opacity .8s; background-image:var(--pbg); background-size:cover; background-position:center; }
@@ -692,7 +692,7 @@
   .shopItem .av.md { width:78px; height:78px; margin:20px 0 22px; font-size:1.8rem; }
   .shopItem .pr .amt { justify-content:center; }
   .shopItem.bgItem { padding:0 0 10px; overflow:hidden; }
-  .shopItem.bgItem .bgPrev { width:100%; aspect-ratio:16/9; margin:0 0 6px; border-bottom:1px solid var(--line2); background-image:var(--pbg); background-size:cover; background-position:center; }
+  .shopItem.bgItem .bgPrev { transition:background-image .6s; width:100%; aspect-ratio:16/9; margin:0 0 6px; border-bottom:1px solid var(--line2); background-image:var(--pbg); background-size:cover; background-position:center; }
   .shopAct button .amt img.coin { width:18px; height:18px; }
 
   /* ---------- Shop-Fenster (Layout 2) ---------- */
@@ -746,7 +746,7 @@
   .shopItem:hover:not(:disabled) { transform:translateY(-2px); }
   .shopItem[data-rar="r"] { border-color:rgba(37,244,238,.32); background:linear-gradient(170deg, rgba(37,244,238,.12), var(--glass) 55%); }
   .shopItem[data-rar="e"] { border-color:rgba(183,139,255,.4); background:linear-gradient(170deg, rgba(183,139,255,.17), var(--glass) 55%); }
-  .shopItem[data-rar="l"] { border-color:rgba(255,211,77,.55); background-image:linear-gradient(110deg, transparent 42%, rgba(255,255,255,.16) 50%, transparent 58%), linear-gradient(170deg, rgba(255,211,77,.22), var(--glass) 55%); background-size:260% 100%, 100% 100%; animation:shopShine 4s ease-in-out infinite; }
+  .shopItem[data-rar="l"] { border-color:rgba(255,211,77,.55); background-image:linear-gradient(110deg, transparent 42%, rgba(255,255,255,.16) 50%, transparent 58%), linear-gradient(170deg, rgba(255,211,77,.22), var(--glass) 55%); background-size:260% 100%, 100% 100%; animation:shopShine 4s ease-in-out 1; }
   @keyframes shopShine { 0% { background-position:130% 0, 0 0; } 60%, 100% { background-position:-30% 0, 0 0; } }
   .shopItem.sel { border-color:#ffd34d !important; box-shadow:0 4px 0 var(--edge), 0 0 0 3px rgba(255,211,77,.25); }
   .shopItem.on { border-color:var(--cyan) !important; }
@@ -826,7 +826,7 @@
   .shopItem .pr.lock { background:rgba(109,60,240,.45); color:#fff; font-size:.78rem; }
   dialog.luDlg { width:min(440px, calc(100vw - 20px)); padding:0; overflow:hidden auto; }
   .luBox { position:relative; padding:26px 20px 20px; text-align:center; overflow:hidden; isolation:isolate; }
-  .luRays { position:absolute; z-index:-1; left:50%; top:110px; width:900px; height:900px; margin:-450px 0 0 -450px; background:repeating-conic-gradient(rgba(139,92,246,.28) 0 12deg, transparent 12deg 24deg); -webkit-mask-image:radial-gradient(closest-side, #000, transparent); mask-image:radial-gradient(closest-side, #000, transparent); animation:luSpin 24s linear infinite; }
+  .luRays { position:absolute; z-index:-1; left:50%; top:110px; width:900px; height:900px; margin:-450px 0 0 -450px; background:repeating-conic-gradient(rgba(139,92,246,.28) 0 12deg, transparent 12deg 24deg); -webkit-mask-image:radial-gradient(closest-side, #000, transparent); mask-image:radial-gradient(closest-side, #000, transparent); animation:luSpin 24s linear 1; }
   .luBox.epic .luRays { background:repeating-conic-gradient(rgba(255,107,240,.4) 0 10deg, rgba(255,211,77,.3) 10deg 20deg, transparent 20deg 30deg); animation-duration:14s; }
   @keyframes luSpin { to { transform:rotate(360deg); } }
   .luKick { margin:0; font-family:var(--display); font-size:1.15rem; font-weight:700; }
@@ -852,7 +852,7 @@
   .eggPic::before, .eggPic::after { content:""; position:absolute; inset:-5px; border-radius:50%; background:conic-gradient(#2f7fff, #7af3ff, #fff, #7af3ff, #2f7fff, #0b1b4d, #a04bff, #e3a6ff, #a04bff, #0b1b4d, #2f7fff); }
   .eggPic::after { z-index:-1; inset:-14px; filter:blur(20px); opacity:.85; }
   .eggOn .eggPic { animation:eggPop .8s cubic-bezier(.15,1.5,.35,1) both; }
-  .eggOn .eggPic::before, .eggOn .eggPic::after { animation:eggSpin 5s linear infinite; }
+  .eggOn .eggPic::before, .eggOn .eggPic::after { animation:eggSpin 5s linear 4; }
   @keyframes eggPop { from { transform:scale(.35); filter:brightness(5) blur(6px); } 55% { filter:brightness(1.5) blur(0); } }
   @keyframes eggSpin { to { transform:rotate(360deg); } }
   .eggMid > :not(.eggPic) { animation:eggUp .6s cubic-bezier(.2,.9,.3,1) both; }
@@ -1151,7 +1151,7 @@
       <button type="submit" id="accSave" class="wide">Passwort speichern</button>
     </form>
     <p class="msg" id="accMsg" role="status" aria-live="polite"></p>
-    <p class="hint">Ein Account für alle Spiele: Who Liked, Falsche Frage, Duell und Mäxchen. Dein Passwort ist verschlüsselt gespeichert und lässt sich nicht anzeigen. Vergessen? Leg einfach ein neues fest.</p>
+    <p class="hint">Ein Account für alle Spiele: Who Liked, Falsche Frage und Duell. Dein Passwort ist verschlüsselt gespeichert und lässt sich nicht anzeigen. Vergessen? Leg einfach ein neues fest.</p>
   </section>
   <div class="lib">
     <h3>📦 Meine Likes</h3>
@@ -1353,43 +1353,90 @@ function coinAmount(n) {
 /* ---------- Grafiken ----------
    Profilbilder, Rahmen und Hintergründe sind fertig gerenderte 3D-Schleifen. Quellen und Anleitung: shared/art, Ablage: Cloudflare KV.
      avatar|frame/<id>.webp  bewegt (256 px)      <id>-s.webp  Standbild
-     bg/<id>.avif            bewegt (960×540)     <id>-m.avif  klein (320×180)     <id>-s.webp  Standbild
-   Zuerst erscheint immer das leichte Standbild. Bewegt wird erst, was wirklich zu sehen und groß genug ist. */
+     bg/<id>.avif            bewegt (960×540)     <id>-s.webp  Standbild
+   Bewegte Bilder kosten Akku, weil das Handy jedes Einzelbild ausrechnet. Deshalb zeigt alles ein Standbild, und eine Regie lässt immer nur
+   wenige Bilder gleichzeitig je einmal durchlaufen: das große Bild im Blick, reihum eines der kleinen, Hintergründe nur in Fenstern (Shop, Profil).
+   40 Sekunden nach der letzten Berührung, bei laufendem Video und im Hintergrund steht alles still. */
 const ART_BASE = "https://falsche-frage.est-pt-2.workers.dev/art/";
 /* Stand je Bild: Dateien liegen dauerhaft im Browser-Speicher, ausgetauschte Bilder brauchen deshalb eine neue Zahl (ohne Eintrag: 1) */
 const ART_NEW = { 2: "avatar/k-shark avatar/k-pharao avatar/d-wolf avatar/d-phoenix avatar/m-heart avatar/m-cloud avatar/m-cactus avatar/m-boba avatar/m-dragon avatar/s-fox avatar/s-sushi avatar/lv-thunder avatar/lv-dragon frame/w-phoenix frame/w-ouroboros frame/lv-dragon" };
 const ART_VER = {}; for (const n in ART_NEW) for (const k of ART_NEW[n].split(" ")) ART_VER[k] = n;
+/* Welches Einzelbild der Schleife das Standbild ist (ohne Eintrag: 12 % der Länge). Dort beginnt und endet jeder Durchlauf, damit nichts springt. */
+const ART_HALT = { "avatar/k-shark": 20, "avatar/n-heart": 4, "avatar/n-bolt": 0, "avatar/n-skull": 0, "avatar/s-fox": 2, "avatar/m-cloud": 12, "avatar/m-chick": 20, "avatar/m-dragon": 24, "avatar/d-wolf": 2, "avatar/lv-dragon": 24, "avatar/g-neon": 14, "frame/w-ouroboros": 4, "frame/w-phoenix": 4, "frame/lv-dragon": 28 };
 const artFile = (kind, id, end) => ART_BASE + (ART_VER[kind + "/" + id] || 1) + "/" + kind + "/" + id + end;
-const artStill = matchMedia("(prefers-reduced-motion: reduce)").matches || !!(navigator.connection && navigator.connection.saveData);
-const artLoaded = new Map(), artJobs = new WeakMap();   // geladene Schleifen · wartende Elemente
-const artLive = { small: new Set(), big: new Set() };   // gerade bewegte kleine Bilder und große Hintergründe (begrenzt, damit Handys flüssig bleiben)
-function artRoom(kind, el, max) {
-  const s = artLive[kind]; s.forEach((e) => { if (!e.isConnected) s.delete(e); });
-  if (s.has(el)) return true;
-  if (s.size >= max) return false;
-  s.add(el); return true;
+const artStill = matchMedia("(prefers-reduced-motion: reduce)").matches || !!(navigator.connection && navigator.connection.saveData) || !window.IntersectionObserver;
+const ART_WACH = 40000, ART_PAUSE = { gross: 1600, klein: 9000, bg: 5000 };
+const artVis = new Set(), artZuletzt = new Map(), artDaten = new Map(), artLauf = {};   // sichtbare Bilder · letzter Durchlauf je Bild · geladene Schleifen · was gerade läuft
+let artBis = performance.now() + 25000, artT = 0;
+const artSeen = artStill ? null : new IntersectionObserver((l) => {
+  for (const e of l) { if (e.isIntersecting && e.boundingClientRect.width >= 34) { e.target._artB = e.boundingClientRect.width; artVis.add(e.target); } else artVis.delete(e.target); }
+  artBis = Math.max(artBis, performance.now() + 9000); artPlan();
+});
+/* Schleife so umbauen, dass sie genau einmal läuft und auf dem Standbild endet: 0…h im Zeitraffer, h…Ende, 0…h */
+function artEinmal(b, halt) {
+  const v = new DataView(b), u = new Uint8Array(b), kopf = [], bilder = [], zeit = (o) => u[o + 20] | u[o + 21] << 8 | u[o + 22] << 16;
+  for (let p = 12; p + 8 <= u.length;) { const n = v.getUint32(p + 4, true), e = p + 8 + n + (n & 1); (String.fromCharCode(u[p], u[p + 1], u[p + 2], u[p + 3]) === "ANMF" ? bilder : kopf).push([p, Math.min(e, u.length)]); p = e; }
+  if (bilder.length < 2) return null;
+  const h = Math.min(bilder.length - 1, halt == null ? Math.floor(bilder.length * .12) : halt), teile = []; let ms = 0, len = 4;
+  const leer = (t) => { t[23] |= 1; return t; };   // letztes Bild räumt hinter sich auf, weil danach wieder das erste kommt
+  for (const [a, e] of kopf) { const t = u.slice(a, e); if (t[0] === 65 && t[1] === 78 && t[2] === 73 && t[3] === 77) { t[12] = 1; t[13] = 0; } teile.push(t); len += t.length; }
+  const dazu = (i, kurz) => { const t = u.slice(...bilder[i]); if (kurz) { t[20] = 11; t[21] = t[22] = 0; } if (i === bilder.length - 1) leer(t); ms += kurz ? 11 : zeit(bilder[i][0]); teile.push(t); len += t.length; };
+  for (let i = 0; i < bilder.length; i++) dazu(i, i < h);
+  for (let i = 0; i <= h; i++) dazu(i);
+  const r = new Uint8Array(12); r.set([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]); new DataView(r.buffer).setUint32(4, len, true);
+  return { blob: new Blob([r, ...teile], { type: "image/webp" }), ms };
 }
-const artSeen = artStill ? null : new IntersectionObserver((list) => list.forEach((e) => {
-  if (!e.isIntersecting || !e.boundingClientRect.width) return;
-  const job = artJobs.get(e.target); artSeen.unobserve(e.target); artJobs.delete(e.target);
-  if (job) job(e.boundingClientRect);
-}), { rootMargin: "80px" });
-/* Sobald el zu sehen ist: pick(Maße) nennt die Schleife (oder null), show(url) zeigt sie, wenn sie fertig geladen ist */
-function artMove(el, pick, show) {
-  if (!artSeen) return;
-  artJobs.set(el, (r) => {
-    const url = pick(r); if (!url) return;
-    if (artLoaded.has(url)) return show(url);
-    const i = new Image(); i.onload = () => { artLoaded.set(url, i); show(url); }; i.src = url;   // Ladefehler: Standbild bleibt
-  });
-  artSeen.observe(el);
+/* Dauer eines AVIF-Durchlaufs steht im Kasten „mdhd“ */
+function artAvif(b) {
+  const u = new Uint8Array(b), v = new DataView(b);
+  for (let i = 0; i < Math.min(u.length - 32, 4000); i++) if (u[i] === 109 && u[i + 1] === 100 && u[i + 2] === 104 && u[i + 3] === 100) { const lang = u[i + 4] === 1, s = v.getUint32(i + (lang ? 24 : 16)), d = v.getUint32(i + (lang ? 32 : 20)), ms = d / s * 1000; if (ms > 500 && ms < 20000) return { blob: new Blob([b], { type: "image/avif" }), ms }; }
+  return null;
+}
+function artHol(el) {
+  const { kind, id } = el._art, url = artFile(kind, id, kind === "bg" ? ".avif" : ".webp"); let p = artDaten.get(url);
+  if (!p) {
+    if (artDaten.size > 24) artDaten.delete(artDaten.keys().next().value);
+    p = fetch(url).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then((b) => kind === "bg" ? artAvif(b) : artEinmal(b, ART_HALT[kind + "/" + id])).catch(() => { artDaten.delete(url); return null; });
+    artDaten.set(url, p);
+  }
+  return p;
+}
+const artName = (el) => el._art.kind + "/" + el._art.id;
+const artArt = (el) => el._art.kind === "bg" ? "bg" : el._artB >= 90 ? "gross" : "klein";
+function artPlan() { if (!artT && artSeen) artT = setTimeout(artTakt, 350); }
+function artTakt() {
+  artT = 0; const jetzt = performance.now();
+  if (document.hidden || jetzt > artBis || document.body.classList.contains("withBar")) return;
+  const d = $("shopDlg"), offen = d ? [...d.getRootNode().querySelectorAll("dialog[open]")].pop() : null, wahl = {};
+  for (const el of artVis) {
+    if (!el.isConnected || !el._art) { artVis.delete(el); continue; }
+    if (offen ? !offen.contains(el) : el._art.kind === "bg") continue;
+    const s = artArt(el), t = artZuletzt.get(artName(el)) || 0; if (artLauf[s] || (t && jetzt - t < ART_PAUSE[s])) continue;
+    if (!wahl[s] || t < wahl[s][1]) wahl[s] = [el, t];
+  }
+  for (const s in wahl) artSpiel(s, wahl[s][0]);
+  artT = setTimeout(artTakt, 900);
+}
+async function artSpiel(s, el) {
+  const alle = el._art.kind === "bg" ? [el] : [...el.parentNode.children].filter((x) => x._art), urls = []; artLauf[s] = el;   // Profilbild und Rahmen laufen zusammen
+  const fertig = () => { const n = performance.now(); alle.forEach((x) => artZuletzt.set(artName(x), n)); urls.forEach((u) => setTimeout(() => URL.revokeObjectURL(u), 1500)); delete artLauf[s]; };
+  const daten = await Promise.all(alle.map(artHol)); let ms = 0;
+  await Promise.all(alle.map(async (x, i) => {
+    const a = x._art; if (!daten[i] || !x.isConnected) return; const u = URL.createObjectURL(daten[i].blob); urls.push(u);
+    if (a.kind === "bg") { const t = new Image(); t.src = u; try { await t.decode(); } catch (e) { return; } if (x._art === a) x.style.setProperty("--pbg", `url("${u}")`); } else x.src = u;
+    ms = Math.max(ms, daten[i].ms);
+  }));
+  setTimeout(() => { alle.forEach((x) => { const a = x._art; if (!a) return; const still = artFile(a.kind, a.id, "-s.webp"); if (a.kind === "bg") x.style.setProperty("--pbg", `url("${still}")`); else x.src = still; }); fertig(); }, ms ? ms + (el._art && el._art.kind === "bg" ? -650 : 150) : 0);
+}
+if (artSeen) {
+  const wach = () => { artBis = performance.now() + ART_WACH; artPlan(); };
+  for (const e of ["pointerdown", "keydown", "scroll", "touchmove"]) addEventListener(e, wach, { passive: true, capture: true });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) wach(); });
 }
 /* Bild-Element für Profilbild oder Rahmen */
 function artImg(kind, id) {
-  const i = document.createElement("img"), url = artFile(kind, id, ".webp"); i.alt = ""; i.decoding = "async"; i.draggable = false;
-  if (artLoaded.has(url)) { i.src = url; return i; }   // schon geladen: sofort bewegt
-  i.src = artFile(kind, id, "-s.webp");
-  artMove(i, (r) => (r.width >= (kind === "frame" ? 100 : 62) || (r.width >= (kind === "frame" ? 56 : 35) && artRoom("small", i, 24)) ? url : null), (u) => { i.src = u; });
+  const i = document.createElement("img"); i.alt = ""; i.decoding = "sync"; i.draggable = false;   // sofort zeichnen: kein Aufblitzen, wenn eine Liste neu aufgebaut wird
+  i.src = artFile(kind, id, "-s.webp"); i._art = { kind, id }; if (artSeen) artSeen.observe(i);
   return i;
 }
 /* Hintergrund auf ein Element legen (CSS-Variable --pbg; die Klasse sorgt für Abdunklung/Lesbarkeit) */
@@ -1397,11 +1444,10 @@ function applyBg(el, id, cls) {
   const on = !!BG_BY_ID[id];
   el.classList.toggle(cls || "hasBg", on);
   if (el._bg === (on ? id : "")) return;   // unverändert: nicht neu starten
-  el._bg = on ? id : "";
-  if (!on) return el.style.removeProperty("--pbg");
-  const put = (u) => { if (el._bg === id) el.style.setProperty("--pbg", `url("${u}")`); };
-  put(artFile("bg", id, [".avif", "-m.avif"].find((e) => artLoaded.has(artFile("bg", id, e))) || "-s.webp"));
-  artMove(el, (r) => artFile("bg", id, r.width * devicePixelRatio > 480 && artRoom("big", el, 4) ? ".avif" : "-m.avif"), put);
+  el._bg = on ? id : ""; el._art = on ? { kind: "bg", id } : null;
+  if (!on) { if (artSeen) { artSeen.unobserve(el); artVis.delete(el); } return el.style.removeProperty("--pbg"); }
+  el.style.setProperty("--pbg", `url("${artFile("bg", id, "-s.webp")}")`);
+  if (artSeen) artSeen.observe(el);
 }
 
 /* ---------- Kataloge ---------- */
@@ -1653,7 +1699,7 @@ function avJoin(base, fr, bg) {
 }
 
 /* =====================================================================
-   LEVEL-SYSTEM (gemeinsam für Who Liked, Falsche Frage, Duell und Mäxchen)
+   LEVEL-SYSTEM (gemeinsam für Who Liked, Falsche Frage und Duell)
    XP bis Level L (n = L-1): 25,5·n + 4,5·n² – muss zu wl_level() in der Datenbank passen
    ===================================================================== */
 const xpFor = (L) => (51 * (L - 1) + 9 * (L - 1) * (L - 1)) / 2;
@@ -1688,7 +1734,7 @@ function renderLevelBox(box) {
     c.append(lvEl("b", "", "Level " + lv), row, lvEl("span", "lvName", its.length > 1 ? its.length + "er-Set: " + its[0].name : its[0].name), lvEl("small", "", lv <= L ? "Freigeschaltet" : its.length > 1 ? its.map((i) => LV_KIND[i.tab]).join(" + ") : LV_KIND[its[0].tab]));
     track.append(c);
   });
-  els.push(track, lvEl("p", "lvHint", "XP gibt es in Who Liked, Falsche Frage, Duell und Mäxchen. Jedes neue Level bringt außerdem Münzen."));
+  els.push(track, lvEl("p", "lvHint", "XP gibt es in Who Liked, Falsche Frage und Duell. Jedes neue Level bringt außerdem Münzen."));
   box.className = "lvBox"; const sl = box.querySelector(".lvTrack"), old = sl ? sl.scrollLeft : null; box.replaceChildren(...els);
   const n = track.querySelector(".next"); track.scrollLeft = old ? old : n ? Math.max(0, n.offsetLeft - track.offsetLeft - 60) : 0;
 }
@@ -1780,7 +1826,7 @@ function showEgg(dlg, it, fresh) {
       if (b < .5) { g.fillStyle = `rgba(214,244,255,${.95 * Math.exp(-b / .11)})`; g.fillRect(0, 0, w, h); }
     }
     g.globalAlpha = 1;
-    if (!calm) raf = requestAnimationFrame(frame);
+    if (!calm && t < 18) raf = requestAnimationFrame(frame);   // danach bleibt das Bild stehen (Akku)
   }
   cv.onclick = () => { if (!on) t0 = performance.now() - EGG_BANG * 1000; };   // Antippen überspringt den Anfang
   dlg.onclose = () => { cancelAnimationFrame(raf); dlg.replaceChildren(); };
@@ -2252,17 +2298,27 @@ function enterLobby(player) {
   $("screenHome").hidden = true;
   setText($("uploadStatus"), "");
   channel = db.channel("lobby-" + me.code)
-    .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `lobby_code=eq.${me.code}` }, refreshLobby)
-    .on("postgres_changes", { event: "*", schema: "public", table: "lobbies", filter: `code=eq.${me.code}` }, refreshLobby)
-    .on("postgres_changes", { event: "*", schema: "public", table: "guesses", filter: `lobby_code=eq.${me.code}` }, refreshLobby)
-    .subscribe();
-  pollTimer = setInterval(refreshLobby, POLL_MS);
+    .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `lobby_code=eq.${me.code}` }, liveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "lobbies", filter: `code=eq.${me.code}` }, liveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "guesses", filter: `lobby_code=eq.${me.code}` }, liveRefresh)
+    .subscribe((st) => { live = st === "SUBSCRIBED"; if (live) refreshLobby(); });
+  pollTimer = setInterval(pollLobby, POLL_MS);
   refreshLobby();
   autoImportLibrary();   // gespeicherte Likes aus dem Profil automatisch übernehmen
 }
 
+/* Änderungen kommen live. Solange das klappt, wird nur noch alle 16 s zur Sicherheit nachgefragt – das Funkmodul des Handys kann dazwischen schlafen.
+   Joker melden sich nicht live, dort bleibt es im Spiel beim kurzen Abstand. */
+let live = false, liveT = 0, letzteAbfrage = 0;
+function liveRefresh() { clearTimeout(liveT); liveT = setTimeout(refreshLobby, 90); }   // mehrere Meldungen auf einmal → eine Abfrage
+function pollLobby() {
+  const l = lobbyState && lobbyState.lobby, joker = l && l.status !== "waiting" && l.game_mode === "joker";
+  if (live && !joker && Date.now() - letzteAbfrage < 16000) return;
+  refreshLobby();
+}
 async function refreshLobby() {
   if (!me) return;
+  letzteAbfrage = Date.now();
   const seq = ++refreshSeq;
   try {
     const [l, p] = await Promise.all([
@@ -3551,7 +3607,7 @@ $("startBtn").addEventListener("click", async () => {
    ===================================================================== */
 function leaveLocal(msg) {
   if (channel) { db.removeChannel(channel); channel = null; }
-  clearInterval(pollTimer);
+  clearInterval(pollTimer); clearTimeout(liveT); live = false;
   me = null; lobbyState = null; gameState = { rounds: [], guesses: [], jokers: [] };
   revealKey = ""; embedKey = ""; embedSrc = ""; lastBarKey = ""; embedReady = false; autoSkipKey = ""; clearSession();
   clearTimeout(soundTimer); $("soundBtn").hidden = true; $("scoreCard").hidden = true; stopPodiumShow();

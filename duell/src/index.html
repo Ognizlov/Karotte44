@@ -376,6 +376,7 @@ function render(){
     if(view=="game")onPhase();
     const q=document.getElementById("qr");if(q&&window.qrcode){try{const g=qrcode(0,"M");g.addData(location.origin+"/#"+S.code);g.make();q.innerHTML=g.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}}
   }else if(view=="game"){const nv=document.getElementById("nv");if(nv&&S.phase=="vote")nv.textContent=S.nvoted+" / "+S.order.filter(id=>S.players[id].on&&!S.players[id].spec).length+" gestimmt"}
+  balken();
 }
 function keep(fn){
   const a=document.activeElement,id=a&&a.id,v=a&&a.value,s=a&&a.selectionStart;
@@ -391,17 +392,17 @@ function onPhase(){
   if(S.phase=="end")sfx.win();
   party();
 }
-let lastTick=0;
-function loop(){
-  const tb=document.getElementById("tb");
-  if(tb&&S&&view=="game"){
-    if(S.paused){tb.style.transform="scaleX("+Math.max(0,S.rem/(S.dur||1))+")"}
-    else{const rem=Math.max(0,S.deadline-now()),f=S.dur?rem/S.dur:0;tb.style.transform="scaleX("+f+")";
-      if(S.phase=="vote"&&rem<3200&&rem>0){const s=Math.ceil(rem/1000);if(s!=lastTick){lastTick=s;sfx.tick()}}}
-  }
-  requestAnimationFrame(loop);
+/* Zeitbalken: der Browser schiebt ihn selbst (CSS), geweckt wird nur für die letzten drei Ticks */
+let bt=0;
+function balken(){
+  clearTimeout(bt);const tb=document.getElementById("tb");if(!tb||!S||view!="game")return;
+  const rem=Math.max(0,S.paused?S.rem:S.deadline-now()),f=S.dur?Math.min(1,rem/S.dur):0;
+  tb.style.transition="none";tb.style.transform="scaleX("+f+")";
+  if(S.paused||!rem)return;
+  tb.offsetWidth;tb.style.transition="transform "+rem+"ms linear";tb.style.transform="scaleX(0)";
+  if(S.phase=="vote"){const s=Math.min(3,Math.floor(rem/1000));if(s>0)bt=setTimeout(()=>{sfx.tick();balken()},Math.max(0,rem-s*1000)+15)}
 }
-requestAnimationFrame(loop);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)balken()});
 
 /* ---------- Aktionen ---------- */
 async function create(){
