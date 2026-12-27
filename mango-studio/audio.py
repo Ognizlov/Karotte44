@@ -9,14 +9,11 @@ from scipy.signal import resample_poly
 
 import sfx
 from voice import SR as VSR
-from voice import Voice, spoken
+from voice import MEOW, Voice, spoken
 
 SR = sfx.SR
 FPS = 30
 QUIET = {"fall", "black", "again", "burp"}  # beats where the music stops
-
-
-MEOW = ("Miaaaaaooow!", "mjaaaaaau")
 
 
 def script(b):

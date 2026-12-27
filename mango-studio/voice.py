@@ -23,6 +23,7 @@ CACHE = ROOT / "work" / "takes"
 TTS = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
 ASR = "facebook/wav2vec2-lv-60-espeak-cv-ft"
 TAKES = 4
+MEOW = ("Miiiaaaaaaaaooooooow! Miaaaaaaooooow!", "mjaaaaaau")
 REF = "Mommy put har glass pon di table. Mi look pon di glass. Mi nah do nothing, yuh know. A nuh me. A gravity do dat."
 
 # How Patois is written when it should be read aloud, not looked at.
@@ -106,6 +107,10 @@ class Voice:
                 got = self.heard(y)
                 want = sounds(ipa)
                 slow = max(0, len(y) / SR - 0.16 * len(want) - 0.6)
+                if who == "mango" and text == MEOW[0]:  # a shout: the longest, highest take wins
+                    f0 = np.nanmedian(librosa.yin(y, fmin=120, fmax=900, sr=SR))
+                    scored.append((1000 / (f0 * min(len(y) / SR, 2.6)), got, y))
+                    continue
                 scored.append((distance(sounds(got), want) / len(want) + 0.3 * slow, got, y))
             score, got, y = min(scored, key=lambda s: s[0])
             sf.write(self.path(who, text, ipa), y, SR)
