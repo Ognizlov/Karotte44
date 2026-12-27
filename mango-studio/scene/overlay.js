@@ -218,7 +218,7 @@ export function drawOverlay(c, T, tl, beats) {
   for (const b of beats) {
     for (const f of b.fx || []) {
       const t0 = (f.from === 'end' ? b.end : b.voice) + f.dt;
-      const until = f.until ? beats.find((x) => x.id === f.until).start : f.dur > 90 ? b.next : t0 + f.dur;
+      const until = f.until ? beats.find((x) => x.id === f.until).start : Math.min(b.next, t0 + f.dur);
       if (t < t0 || t >= until) continue;
       c.save();
       FX[f.kind](c, f, t - t0, clamp((t - t0) / (until - t0)));

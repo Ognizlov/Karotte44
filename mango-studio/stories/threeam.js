@@ -7,7 +7,7 @@ export default {
   base: { z: -0.1 },
   beats: [
     { id: 'three', say: "Three o'clock inna di mawnin.", ipa: 'tɹˈiː aklˈak ˈɪna di mˈaːnɪn.', cam: { d: 8.4, y: 2.5 }, pose: { lid: 0.3, wag: 0.6 }, post: 0.3, sfx: [{ name: 'tick', dt: 0 }, { name: 'tick', dt: 0.5 }, { name: 'tick', dt: 1.0 }, { name: 'tick', dt: 1.5 }] },
-    { id: 'bowl', say: 'Mi look inna mi bowl.', ipa: 'mi lˈʊk ˈɪna mi bˈuol.', cam: { d: 5.6, y: 1.45 }, pose: { headX: 0.5, lookY: -1, lid: 0.1, z: 0.1 }, post: 0.3 },
+    { id: 'bowl', say: 'Mi look inna mi food bowl.', ipa: 'mi lˈʊk ˈɪna mi fˈuːd bˌuol.', cam: { d: 5.6, y: 1.45 }, pose: { headX: 0.5, lookY: -1, lid: 0.1, z: 0.1 }, post: 0.3 },
     { id: 'bottom', say: 'Mi can see di BOTTOM!', ipa: 'mi kjˈan sˌiː di bˈatʌm!', cam: { d: 2.5, y: 0.35, tz: 1.75, h: 2.9 }, pose: { headX: 0.5, lookY: -1, lid: 0, z: 0.1 }, post: 0.55, sfx: [{ name: 'dun', dt: 0.9 }], fx: [{ kind: 'arrow', text: 'EMPTY', x: 0.5, y: 0.5, dt: 0.6, dur: 2.2 }] },
     { id: 'dead', say: 'Mi a go DEAD.', ipa: 'mi a ɡˌuo dˈɛd.', cam: { d: 7.0, y: 1.25 }, pose: { lie: 1, lid: 0.75, brow: -0.9, ears: 0.5, wag: 0.1, x: 0.2, z: -0.1 }, post: 0.4, sfx: [{ name: 'thud', dt: 0.05 }, { name: 'violin', dt: 0.2 }], fx: [{ kind: 'tear', x: 0.66, y: 0.43, dt: 0.5, dur: 1.6 }] },
     { id: 'call', say: 'So mi call Mommy. Nice and soft.', ipa: 'sˈuo mi kˈaːl mˈami. nˈais an sˈaf.', cam: { d: 4.4, y: 1.75 }, pose: { lid: 0.45, headZ: 0.12, brow: -0.4, browY: 0.5 }, post: 0.35, fx: [{ kind: 'sparkle', x: 0.5, y: 0.3, dt: 0.2, dur: 2 }] },
