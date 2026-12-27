@@ -8,7 +8,7 @@ Modelle von Figuren oder geklonten Stimmen drin.
 | Story | Datei | Worum es geht |
 | --- | --- | --- |
 | Di Glass | `stories/glass.js` | Das Glas fällt. Schuld ist die Schwerkraft. |
-| 3 A.M. | `stories/threeam.js` | Der Napf ist zu 98 % voll, also muss Mango sterben. |
+| 3 A.M. | `stories/threeam.js` | Der Napf ist zu 98 % voll, also muss Mango verhungern. |
 | Di Diet | `stories/diet.js` | Mango ist auf Diät und frisst bei drei Nachbarn. |
 
 ## Bauen

@@ -12,6 +12,7 @@ import types
 import numpy as np
 import torch
 from huggingface_hub import hf_hub_download
+from scipy.signal import resample_poly
 
 # kokoro's text front end (misaki) is never used here and drags in spaCy.
 try:
@@ -30,9 +31,9 @@ except ImportError:
 SR = 24000
 REPO = "hexgrad/Kokoro-82M"
 
-# voice blend, median pitch in Hz, melody width, speed
+# voice blend, median pitch in Hz, melody width, speed, how small the speaker sounds
 CAST = {
-    "mango": dict(blend={"pm_alex": 0.4, "bm_fable": 0.3, "am_puck": 0.3}, f0=180, width=1.6, speed=1.0),
+    "mango": dict(blend={"pm_alex": 0.4, "bm_fable": 0.3, "am_puck": 0.3}, f0=236, width=1.7, speed=0.95, small=1.15),
     "mommy": dict(blend={"bf_emma": 0.35, "af_bella": 0.35, "if_sara": 0.3}, f0=300, width=1.4, speed=0.98),
 }
 
@@ -64,8 +65,13 @@ class Voice:
         c = CAST[who]
         missing = {p for p in ipa if p not in self.model.vocab}
         assert not missing, f"sounds unknown to the model in {ipa!r}: {missing}"
-        self.f0 = (c["f0"] * f0, c["width"] * width)
-        y = self.model(ipa, self.packs[who][len(ipa) - 1], speed=c["speed"] * speed).numpy()
+        # "small" > 1 shrinks the speaker: spoken low and slow, then played back
+        # faster, so the throat resonances rise with the pitch (cartoon voice).
+        small = c.get("small", 1.0)
+        self.f0 = (c["f0"] * f0 / small, c["width"] * width)
+        y = self.model(ipa, self.packs[who][len(ipa) - 1], speed=c["speed"] * speed / small).numpy()
+        if small != 1.0:
+            y = resample_poly(y, 100, round(100 * small))
         return hush_tail(trim(y), ipa)
 
 
@@ -93,8 +99,9 @@ def hush_tail(y, ipa):
     n = int(0.01 * SR)
     frames = y[: len(y) // n * n].reshape(-1, n)
     spec = np.abs(np.fft.rfft(frames * np.hanning(n), 512)) ** 2
-    voiced = spec[:, : int(1000 / SR * 512)].sum(1)
-    end = (np.flatnonzero(voiced > voiced.max() * 0.004)[-1] + 1) * n
+    low = spec[:, : int(1000 / SR * 512)].sum(1)
+    high = spec[:, int(2500 / SR * 512) :].sum(1)
+    end = (np.flatnonzero((low > low.max() * 0.012) & (low > 2 * high))[-1] + 1) * n
     fade = int(0.03 * SR)
     y = y.copy()
     tail = y[end : end + fade]

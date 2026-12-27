@@ -5,10 +5,10 @@ export default {
   sets: ['scaleRoom', 'porchA', 'porchB', 'porchC'],
   base: { fat: 1.1, y: 0.22, z: 0.2 },
   beats: [
-    { id: 'vet', say: 'Di vet say mi FAT.', ipa: 'di vˈɛt sˌie mi fˈat.', cam: { d: 6.6, y: 1.9 }, pose: { lid: 0.35, brow: 0.8, ears: 0.4, wag: 1.6 }, post: 0.3 },
-    { id: 'fluffy', say: 'Mi nuh fat. Mi FLUFFY.', ipa: 'mi nʌ fˈat. mi flˈʌfi.', cam: { d: 4.1, y: 1.9 }, pose: { lid: 0.62, headX: -0.14, headZ: 0.08, browY: 0.7 }, post: 0.3, fx: [{ kind: 'sparkle', x: 0.5, y: 0.28, dt: 0.9, dur: 1.6 }], sfx: [{ name: 'ding', dt: 1.0 }] },
+    { id: 'vet', say: 'Di vet say mi too ROUND.', ipa: 'di vˈɛt sˌie mi tˌuː ɹˈoun.', cam: { d: 6.6, y: 1.9 }, pose: { lid: 0.35, brow: 0.8, ears: 0.4, wag: 1.6 }, post: 0.3 },
+    { id: 'fluffy', say: 'Eh-eh! Mi nuh round. Mi FLUFFY!', ipa: 'ˈɛ ˈɛː! mi nʌ ɹˈoun. mi flˈʌːfi!', cam: { d: 4.1, y: 1.9 }, pose: { lid: 0.62, headX: -0.14, headZ: 0.08, browY: 0.7 }, post: 0.3, fx: [{ kind: 'sparkle', x: 0.5, y: 0.28, dt: 0.9, dur: 1.6 }], sfx: [{ name: 'ding', dt: 1.0 }] },
     { id: 'step', who: 'mommy', say: 'Mango, look pon di scale.', ipa: 'mˈaŋɡo, lˈʊk pan di skˈiel.', cam: { d: 6.6, y: 2.0 }, pose: { headX: 0.4, lookY: -1, lid: 0.1 }, post: 0.5, sfx: [{ name: 'beeps', dt: 0.5 }], fx: [{ kind: 'scale', dt: 0.3, dur: 99, until: 'liar' }] },
-    { id: 'liar', say: 'Di scale a LIAR.', ipa: 'di skˈiel a lˈaja.', cam: { d: 3.6, y: 1.95 }, pose: { lid: 0.4, brow: 1, headX: 0.05, ears: 0.6 }, post: 0.35 },
+    { id: 'liar', say: 'Cho! Di scale a LIAR!', ipa: 'ʧˈuo! di skˈiel a lˈaːja!', cam: { d: 3.6, y: 1.95 }, pose: { lid: 0.4, brow: 1, headX: 0.05, ears: 0.6 }, post: 0.35 },
     { id: 'snack', who: 'mommy', say: 'No more snacks fi you!', ipa: 'nˈuo mˈuoɹ snˈaks fi jˈuː!', cam: { d: 5.0, y: 1.8 }, pose: { lid: 0, pupil: 1.45, brow: -1, browY: 0.8, ears: 0.7, wag: 0 }, post: 0.35, sfx: [{ name: 'dun', dt: 0.1 }] },
     { id: 'okay', say: 'Okay, Mommy. Mi a go be strong.', ipa: 'ˈuokˈie, mˈami. mi a ɡˌuo bˌi stɹˈaŋ.', cam: { d: 4.2, y: 1.9 }, pose: { lid: 0.3, brow: -0.7, headZ: 0.1 }, post: 0.3 },
     { id: 'break', say: 'Breakfast, mi eat a Mommy yard.', ipa: 'bɹˈɛkfas, mi ˈiːt a mˈami jˈaɹd.', cam: { d: 7.4, y: 2.05, snap: true }, pose: { lid: 0.3, wag: 1.6, lookY: -0.4, headX: 0.12 }, set: 'porchA', post: 0.15, sfx: [{ name: 'whoosh', dt: 0 }], fx: [{ kind: 'sign', text: 'MOMMY', sub: '7:00', color: '#e8505b', dt: 0.05, dur: 99 }] },
