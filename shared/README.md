@@ -18,9 +18,9 @@ Jedes Shop-Teil und jede Level-Belohnung ist eine kleine 3D-Szene in Python (Ble
 | Art | Dateien |
 | --- | --- |
 | Profilbild, Rahmen | `<id>.webp` (bewegt, 256 px), `<id>-s.webp` (Standbild) |
-| Hintergrund | `<id>.avif` (960×540), `<id>-m.avif` (320×180, wird nicht mehr benutzt), `<id>-s.webp` (Standbild) |
+| Hintergrund | `<id>.avif` (960×540), `<id>-m.avif` (Kachel im Shop, 320×180), `<id>-z.avif` (Streifen für Spielerzeilen, 480×160, macht `streifen.sh`), `<id>-s.webp` (Standbild) |
 
-**Akku:** Jedes bewegte Bild muss das Handy laufend ausrechnen. Die Seiten zeigen deshalb Standbilder, und die Regie in `who-liked/index.html` („Grafiken“) lässt höchstens ein großes, ein kleines und (in Shop und Profil) einen Hintergrund gleichzeitig je einmal durchlaufen. Ohne Berührung ruht nach 40 Sekunden alles. Schmuck-Animationen im CSS laufen nie endlos. Bitte so lassen, wenn etwas Neues dazukommt.
+**Akku:** Jedes bewegte Bild muss das Handy laufend ausrechnen, je mehr Bildpunkte, desto teurer. Hintergründe laufen deshalb immer in der kleinsten passenden Größe (acht Spielerzeilen groß: 123 % eines Prozessorkerns, als Streifen: rund 10 %). Profilbilder und Rahmen zeigen Standbilder, und die Regie in `who-liked/index.html` („Grafiken“) lässt höchstens ein großes und ein kleines gleichzeitig je einmal durchlaufen. Ohne Berührung ruhen Profilbilder nach 40 Sekunden, Hintergründe nach 3 Minuten. Schmuck-Animationen im CSS laufen nie endlos. Bitte so lassen, wenn etwas Neues dazukommt.
 Passt das Standbild eines neuen Teils nicht zu 12 % der Schleife, kommt die Nummer des passenden Einzelbilds in `ART_HALT`, sonst springt das Bild beim Start.
 
 - `run.py` rendert, `kit.py` ist der Baukasten (Formen, Materialien, Fell, Licht), `fx.py`/`bgk.py` sind Effekte, `bg3.py` Landschaften
@@ -31,6 +31,7 @@ Passt das Standbild eines neuen Teils nicht zu 12 % der Schleife, kommt die Numm
 pip install bpy numba scipy scikit-image pillow        # Python 3.13, dazu ffmpeg mit libsvtav1 und die Schrift IPA Gothic
 python run.py av_tiere avatar:s-fox --still --out aus  # Vorschau (Standbild)
 python run.py bg_himmel all --samples 12 --out aus     # fertige Schleifen
+bash streifen.sh aus                                   # Streifen für die Spielerzeilen
 python upload.py aus --stand 3                         # nach Cloudflare KV, nur Geändertes
 ```
 

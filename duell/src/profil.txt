@@ -43,9 +43,11 @@ function coinAmount(n) {
    Profilbilder, Rahmen und Hintergründe sind fertig gerenderte 3D-Schleifen. Quellen und Anleitung: shared/art, Ablage: Cloudflare KV.
      avatar|frame/<id>.webp  bewegt (256 px)      <id>-s.webp  Standbild
      bg/<id>.avif            bewegt (960×540)     <id>-s.webp  Standbild
-   Bewegte Bilder kosten Akku, weil das Handy jedes Einzelbild ausrechnet. Deshalb zeigt alles ein Standbild, und eine Regie lässt immer nur
-   wenige Bilder gleichzeitig je einmal durchlaufen: das große Bild im Blick, reihum eines der kleinen, Hintergründe nur in Fenstern (Shop, Profil).
-   40 Sekunden nach der letzten Berührung, bei laufendem Video und im Hintergrund steht alles still. */
+     bg/<id>-z.avif          Streifen für Spielerzeilen (480×160)     <id>-m.avif  kleine Kachel (320×180)
+   Bewegte Bilder kosten Akku, weil das Handy jedes Einzelbild ausrechnet, und zwar nach Bildpunkten. Deshalb:
+     Hintergründe laufen durch, aber immer in der kleinsten Größe, die für ihren Platz reicht. Acht Zeilen kosten so ein Zehntel der großen Bilder.
+     Profilbilder und Rahmen zeigen ein Standbild. Eine Regie lässt das große Bild im Blick und reihum eines der kleinen je einmal durchlaufen.
+   40 Sekunden nach der letzten Berührung ruhen die Profilbilder, nach 3 Minuten auch die Hintergründe. Bei laufendem Video und im Hintergrund steht alles still. */
 const ART_BASE = "https://falsche-frage.est-pt-2.workers.dev/art/";
 /* Stand je Bild: Dateien liegen dauerhaft im Browser-Speicher, ausgetauschte Bilder brauchen deshalb eine neue Zahl (ohne Eintrag: 1) */
 const ART_NEW = { 2: "avatar/k-shark avatar/k-pharao avatar/d-wolf avatar/d-phoenix avatar/m-heart avatar/m-cloud avatar/m-cactus avatar/m-boba avatar/m-dragon avatar/s-fox avatar/s-sushi avatar/lv-thunder avatar/lv-dragon frame/w-phoenix frame/w-ouroboros frame/lv-dragon" };
@@ -54,11 +56,11 @@ const ART_VER = {}; for (const n in ART_NEW) for (const k of ART_NEW[n].split(" 
 const ART_HALT = { "avatar/k-shark": 20, "avatar/n-heart": 4, "avatar/n-bolt": 0, "avatar/n-skull": 0, "avatar/s-fox": 2, "avatar/m-cloud": 12, "avatar/m-chick": 20, "avatar/m-dragon": 24, "avatar/d-wolf": 2, "avatar/lv-dragon": 24, "avatar/g-neon": 14, "frame/w-ouroboros": 4, "frame/w-phoenix": 4, "frame/lv-dragon": 28 };
 const artFile = (kind, id, end) => ART_BASE + (ART_VER[kind + "/" + id] || 1) + "/" + kind + "/" + id + end;
 const artStill = matchMedia("(prefers-reduced-motion: reduce)").matches || !!(navigator.connection && navigator.connection.saveData) || !window.IntersectionObserver;
-const ART_WACH = 40000, ART_PAUSE = { gross: 1600, klein: 9000, bg: 5000 };
+const ART_WACH = 40000, ART_BG_WACH = 180000, ART_PAUSE = { gross: 1600, klein: 9000 };
 const artVis = new Set(), artZuletzt = new Map(), artDaten = new Map(), artLauf = {};   // sichtbare Bilder · letzter Durchlauf je Bild · geladene Schleifen · was gerade läuft
-let artBis = performance.now() + 25000, artT = 0;
+let artBis = performance.now() + 25000, artBgBis = performance.now() + ART_BG_WACH, artT = 0;
 const artSeen = artStill ? null : new IntersectionObserver((l) => {
-  for (const e of l) { if (e.isIntersecting && e.boundingClientRect.width >= 34) { e.target._artB = e.boundingClientRect.width; artVis.add(e.target); } else artVis.delete(e.target); }
+  for (const e of l) { if (e.isIntersecting && e.boundingClientRect.width >= 34) { e.target._artB = e.boundingClientRect.width; e.target._artH = e.boundingClientRect.height; artVis.add(e.target); } else artVis.delete(e.target); }
   artBis = Math.max(artBis, performance.now() + 9000); artPlan();
 });
 /* Schleife so umbauen, dass sie genau einmal läuft und auf dem Standbild endet: 0…h im Zeitraffer, h…Ende, 0…h */
@@ -75,50 +77,57 @@ function artEinmal(b, halt) {
   const r = new Uint8Array(12); r.set([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]); new DataView(r.buffer).setUint32(4, len, true);
   return { blob: new Blob([r, ...teile], { type: "image/webp" }), ms };
 }
-/* Dauer eines AVIF-Durchlaufs steht im Kasten „mdhd“ */
-function artAvif(b) {
-  const u = new Uint8Array(b), v = new DataView(b);
-  for (let i = 0; i < Math.min(u.length - 32, 4000); i++) if (u[i] === 109 && u[i + 1] === 100 && u[i + 2] === 104 && u[i + 3] === 100) { const lang = u[i + 4] === 1, s = v.getUint32(i + (lang ? 24 : 16)), d = v.getUint32(i + (lang ? 32 : 20)), ms = d / s * 1000; if (ms > 500 && ms < 20000) return { blob: new Blob([b], { type: "image/avif" }), ms }; }
-  return null;
-}
 function artHol(el) {
-  const { kind, id } = el._art, url = artFile(kind, id, kind === "bg" ? ".avif" : ".webp"); let p = artDaten.get(url);
+  const { kind, id } = el._art, url = artFile(kind, id, ".webp"); let p = artDaten.get(url);
   if (!p) {
     if (artDaten.size > 24) artDaten.delete(artDaten.keys().next().value);
-    p = fetch(url).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then((b) => kind === "bg" ? artAvif(b) : artEinmal(b, ART_HALT[kind + "/" + id])).catch(() => { artDaten.delete(url); return null; });
+    p = fetch(url).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then((b) => artEinmal(b, ART_HALT[kind + "/" + id])).catch(() => { artDaten.delete(url); return null; });
     artDaten.set(url, p);
   }
   return p;
 }
 const artName = (el) => el._art.kind + "/" + el._art.id;
-const artArt = (el) => el._art.kind === "bg" ? "bg" : el._artB >= 90 ? "gross" : "klein";
+const artArt = (el) => el._artB >= 90 ? "gross" : "klein";
 function artPlan() { if (!artT && artSeen) artT = setTimeout(artTakt, 350); }
 function artTakt() {
-  artT = 0; const jetzt = performance.now();
-  if (document.hidden || jetzt > artBis || document.body.classList.contains("withBar")) return;
+  artT = 0; const jetzt = performance.now(); if (document.hidden) return;
+  const video = document.body.classList.contains("withBar"), bgAn = !video && jetzt < artBgBis, an = !video && jetzt < artBis;
   const d = $("shopDlg"), offen = d ? [...d.getRootNode().querySelectorAll("dialog[open]")].pop() : null, wahl = {};
   for (const el of artVis) {
     if (!el.isConnected || !el._art) { artVis.delete(el); continue; }
-    if (offen ? !offen.contains(el) : el._art.kind === "bg") continue;
+    const vorn = !offen || offen.contains(el);
+    if (el._art.kind === "bg") { artHinter(el, bgAn && vorn); continue; }
+    if (!an || !vorn) continue;
     const s = artArt(el), t = artZuletzt.get(artName(el)) || 0; if (artLauf[s] || (t && jetzt - t < ART_PAUSE[s])) continue;
     if (!wahl[s] || t < wahl[s][1]) wahl[s] = [el, t];
   }
   for (const s in wahl) artSpiel(s, wahl[s][0]);
-  artT = setTimeout(artTakt, 900);
+  if (an || bgAn) artT = setTimeout(artTakt, 900);
+}
+/* Hintergrund laufen lassen oder anhalten. Gewechselt wird erst, wenn die Schleife geladen ist. */
+const artBgDa = new Map(), artBgZuletzt = new Map();   // Adresse → geladen? · Platz + Bild → zuletzt gezeigte Schleife
+const artBgSetz = (el, url) => { el._bgUrl = url; el.style.setProperty("--pbg", `url("${url}")`); };
+function artHinter(el, an) {
+  const id = el._art.id, still = artFile("bg", id, "-s.webp");
+  if (!an) { if (el._bgUrl !== still) artBgSetz(el, still); return; }
+  const url = artFile("bg", id, el._artB >= 3 * el._artH ? "-z.avif" : el._artB <= 240 ? "-m.avif" : ".avif");
+  if (el._bgUrl === url) return;
+  if (artBgDa.get(url) === true) { artBgZuletzt.set(el._bgPlatz, url); return artBgSetz(el, url); }
+  if (!artBgDa.has(url)) { artBgDa.set(url, false); const t = new Image(); t.src = url; t.decode().then(() => { artBgDa.set(url, true); artPlan(); }, () => setTimeout(() => artBgDa.delete(url), 15000)); }
 }
 async function artSpiel(s, el) {
-  const alle = el._art.kind === "bg" ? [el] : [...el.parentNode.children].filter((x) => x._art), urls = []; artLauf[s] = el;   // Profilbild und Rahmen laufen zusammen
+  const alle = [...el.parentNode.children].filter((x) => x._art), urls = []; artLauf[s] = el;   // Profilbild und Rahmen laufen zusammen
   const fertig = () => { const n = performance.now(); alle.forEach((x) => artZuletzt.set(artName(x), n)); urls.forEach((u) => setTimeout(() => URL.revokeObjectURL(u), 1500)); delete artLauf[s]; };
   const daten = await Promise.all(alle.map(artHol)); let ms = 0;
-  await Promise.all(alle.map(async (x, i) => {
-    const a = x._art; if (!daten[i] || !x.isConnected) return; const u = URL.createObjectURL(daten[i].blob); urls.push(u);
-    if (a.kind === "bg") { const t = new Image(); t.src = u; try { await t.decode(); } catch (e) { return; } if (x._art === a) x.style.setProperty("--pbg", `url("${u}")`); } else x.src = u;
+  alle.forEach((x, i) => {
+    if (!daten[i] || !x.isConnected) return; const u = URL.createObjectURL(daten[i].blob); urls.push(u);
+    x.src = u;
     ms = Math.max(ms, daten[i].ms);
-  }));
-  setTimeout(() => { alle.forEach((x) => { const a = x._art; if (!a) return; const still = artFile(a.kind, a.id, "-s.webp"); if (a.kind === "bg") x.style.setProperty("--pbg", `url("${still}")`); else x.src = still; }); fertig(); }, ms ? ms + (el._art && el._art.kind === "bg" ? -650 : 150) : 0);
+  });
+  setTimeout(() => { alle.forEach((x) => { x.src = artFile(x._art.kind, x._art.id, "-s.webp"); }); fertig(); }, ms ? ms + 150 : 0);
 }
 if (artSeen) {
-  const wach = () => { artBis = performance.now() + ART_WACH; artPlan(); };
+  const wach = () => { artBis = performance.now() + ART_WACH; artBgBis = performance.now() + ART_BG_WACH; artPlan(); };
   for (const e of ["pointerdown", "keydown", "scroll", "touchmove"]) addEventListener(e, wach, { passive: true, capture: true });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wach(); });
 }
@@ -130,12 +139,13 @@ function artImg(kind, id) {
 }
 /* Hintergrund auf ein Element legen (CSS-Variable --pbg; die Klasse sorgt für Abdunklung/Lesbarkeit) */
 function applyBg(el, id, cls) {
-  const on = !!BG_BY_ID[id];
+  const on = !!BG_BY_ID[id], platz = [el.className, cls, id].join("|");
   el.classList.toggle(cls || "hasBg", on);
   if (el._bg === (on ? id : "")) return;   // unverändert: nicht neu starten
   el._bg = on ? id : ""; el._art = on ? { kind: "bg", id } : null;
   if (!on) { if (artSeen) { artSeen.unobserve(el); artVis.delete(el); } return el.style.removeProperty("--pbg"); }
-  el.style.setProperty("--pbg", `url("${artFile("bg", id, "-s.webp")}")`);
+  const lief = artBgZuletzt.get(platz); el._bgPlatz = platz;
+  artBgSetz(el, lief && performance.now() < artBgBis && !document.body.classList.contains("withBar") ? lief : artFile("bg", id, "-s.webp"));   // Liste neu aufgebaut: gleich weiterlaufen lassen
   if (artSeen) artSeen.observe(el);
 }
 
