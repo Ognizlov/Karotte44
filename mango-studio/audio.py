@@ -9,28 +9,29 @@ from scipy.signal import resample_poly
 
 import sfx
 from voice import SR as VSR
-from voice import Voice
+from voice import Voice, spoken
 
 SR = sfx.SR
 FPS = 30
 QUIET = {"fall", "black", "again", "burp"}  # beats where the music stops
 
 
+MEOW = ("Miaaaaaooow!", "mjaaaaaau")
+
+
+def script(b):
+    """What a beat needs recorded: (who, text, ipa) or None."""
+    who = b.get("who", "mango")
+    if b.get("voice") == "meow":
+        return (who, *MEOW)
+    return (who, spoken(b["say"]), b["ipa"]) if b.get("ipa") else None
+
+
 def line(v, b, who):
-    kind = b.get("voice")
-    if kind == "burp":
+    if b.get("voice") == "burp":
         return sfx.burp()
-    if kind == "meow":
-        y = v.say("mango", "mjˈaːːˈaːːˈaːːˈaːːˈʊː!", f0=2.2, width=0.7, speed=0.5)
-        y = np.tanh(y * 4) * 0.95
-    elif b.get("ipa"):
-        loud = b["say"].endswith("!") or "!!" in b["say"]
-        y = v.say(who, b["ipa"], f0=(1.14 if loud else 1.0) * b.get("f0", 1), width=1.1 if loud else 1.0, speed=b.get("speed", 1))
-        if loud:
-            y = np.tanh(y * 1.9) * 0.9
-    else:
-        return None
-    return resample_poly(y, SR // VSR, 1)
+    job = script(b)
+    return resample_poly(v.say(*job), SR // VSR, 1) if job else None
 
 
 def rms_match(y, target=0.15):
@@ -100,5 +101,6 @@ def build(path, v):
 
 if __name__ == "__main__":
     v = Voice()
+    v.record([script(b) for p in sys.argv[1:] for b in json.loads(Path(p).read_text())["beats"] if script(b)])
     for p in sys.argv[1:]:
         build(Path(p), v)

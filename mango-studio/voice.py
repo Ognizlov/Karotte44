@@ -1,110 +1,118 @@
-"""Patois voices: Kokoro TTS driven by hand-written IPA instead of spelling.
+"""Patois voices with several takes per line.
 
-English TTS voices read Patois spelling with an American accent. Kokoro takes
-phonemes directly, so the accent is written down sound by sound in each story
-("table" -> t'iebl, "glass" -> gl'a:s, "morning" -> m'a:nin). On top of that the
-pitch curve is moved to the character's register and widened, which gives the
-sing-song melody.
+Both voices were invented by Qwen3-TTS VoiceDesign from a text description
+(voices/*.wav), no real person was copied. Qwen3-TTS then speaks every line a
+few times, half of them from a phonetic respelling. A phoneme recogniser
+listens to all takes and the one closest to the hand-written Patois
+pronunciation (`ipa` in the stories) is used. The sound itself is not
+processed, which keeps it natural.
 """
-import sys
-import types
+import hashlib
+import json
+import re
+from pathlib import Path
 
+import librosa
 import numpy as np
+import soundfile as sf
 import torch
-from huggingface_hub import hf_hub_download
-from scipy.signal import resample_poly
-
-# kokoro's text front end (misaki) is never used here and drags in spaCy.
-try:
-    from kokoro.model import KModel
-except ImportError:
-    import importlib.util
-
-    for name in [n for n in sys.modules if n.startswith("kokoro")]:
-        del sys.modules[name]
-    spec = importlib.util.find_spec("kokoro")
-    pkg = types.ModuleType("kokoro")
-    pkg.__path__ = list(spec.submodule_search_locations)
-    sys.modules["kokoro"] = pkg
-    from kokoro.model import KModel
 
 SR = 24000
-REPO = "hexgrad/Kokoro-82M"
+ROOT = Path(__file__).parent
+CACHE = ROOT / "work" / "takes"
+TTS = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+ASR = "facebook/wav2vec2-lv-60-espeak-cv-ft"
+TAKES = 4
+REF = "Mommy put har glass pon di table. Mi look pon di glass. Mi nah do nothing, yuh know. A nuh me. A gravity do dat."
 
-# voice blend, median pitch in Hz, melody width, speed, how small the speaker sounds
-CAST = {
-    "mango": dict(blend={"pm_alex": 0.4, "bm_fable": 0.3, "am_puck": 0.3}, f0=236, width=1.7, speed=0.95, small=1.15),
-    "mommy": dict(blend={"bf_emma": 0.35, "af_bella": 0.35, "if_sara": 0.3}, f0=300, width=1.4, speed=0.98),
+# How Patois is written when it should be read aloud, not looked at.
+RESPELL = {
+    "mommy": "Mami", "table": "tyebl", "glass": "glaas", "say": "seh", "round": "roun", "brown": "Broun", "mawnin": "maanin",
+    "strong": "strang", "bottom": "battam", "call": "kaal", "soft": "saaf", "scale": "skyel", "three": "tree", "o'clock": "aklak",
+    "can": "kyan", "shake": "shyek", "hungry": "ungry", "breakfast": "Brekfas", "dinner": "Dinna", "touch": "tuch", "don't": "dohn",
+    "again": "agen", "how": "hou", "now": "nou", "like": "laik", "liar": "laya", "so": "suh", "go": "guh", "him": "im", "must": "mus",
 }
+
+
+def spoken(say):
+    text = re.sub(r"[A-Z]{2,}", lambda m: m[0].lower(), say).replace("...", ", ").strip(" ,")
+    return text[0].upper() + text[1:]
+
+
+def respelled(text):
+    return re.sub(r"[A-Za-z']+", lambda m: RESPELL.get(m[0].lower(), m[0]), text)
+
+
+def sounds(s):
+    s = re.sub(r"[ˈˌː\s.,!?…'ʰ̃]", "", s)
+    for a, b in {"æ": "a", "ɑ": "a", "ɐ": "a", "ə": "a", "ᵻ": "i", "ɪ": "i", "ɚ": "a", "ɜ": "a", "ʊ": "u", "ɔ": "o", "ɾ": "t", "ʧ": "tʃ", "ɛ": "e"}.items():
+        s = s.replace(a, b)
+    return s
+
+
+def distance(a, b):
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (x != y))
+    return row[-1]
+
+
+def trim(y, floor=0.015, pad=0.03):
+    y = y / (np.abs(y).max() + 1e-9) * 0.8
+    loud = np.flatnonzero(np.abs(y) > floor)
+    y = y[max(0, loud[0] - int(pad * SR)) : loud[-1] + int(2 * pad * SR)].copy()
+    n = int(0.01 * SR)
+    y[:n] *= np.linspace(0, 1, n)
+    y[-3 * n :] *= np.linspace(1, 0, 3 * n)
+    return y
 
 
 class Voice:
     def __init__(self):
-        get = lambda f: hf_hub_download(REPO, f)
-        self.model = KModel(config=get("config.json"), model=get("kokoro-v1_0.pth")).eval()
-        self.packs = {
-            who: sum(w * torch.load(get(f"voices/{v}.pt"), weights_only=True) for v, w in c["blend"].items())
-            for who, c in CAST.items()
-        }
-        self.f0 = None
-        predict = self.model.predictor.F0Ntrain
+        self.tts = self.asr = None
 
-        def shaped(en, s):
-            f, n = predict(en, s)
-            if self.f0:
-                target, width = self.f0
-                voiced = f > 40
-                med = f[voiced].median()
-                f = torch.where(voiced, target * (f.clamp(min=1) / med) ** width, f)
-                f = f.clamp(max=target * 2.6)
-            return f, n
+    def heard(self, y):
+        if self.asr is None:
+            from huggingface_hub import hf_hub_download
+            from transformers import Wav2Vec2ForCTC
 
-        self.model.predictor.F0Ntrain = shaped
+            vocab = json.loads(Path(hf_hub_download(ASR, "vocab.json")).read_text())
+            self.asr = Wav2Vec2ForCTC.from_pretrained(ASR).eval(), {i: p for p, i in vocab.items()}
+        model, names = self.asr
+        x = torch.tensor(librosa.resample(y, orig_sr=SR, target_sr=16000), dtype=torch.float32)
+        with torch.no_grad():
+            ids = model(((x - x.mean()) / (x.std() + 1e-7))[None]).logits[0].argmax(-1)
+        return "".join(names[i] for i in torch.unique_consecutive(ids).tolist() if not names[i].startswith("<"))
 
-    def say(self, who, ipa, f0=1.0, width=1.0, speed=1.0):
-        c = CAST[who]
-        missing = {p for p in ipa if p not in self.model.vocab}
-        assert not missing, f"sounds unknown to the model in {ipa!r}: {missing}"
-        # "small" > 1 shrinks the speaker: spoken low and slow, then played back
-        # faster, so the throat resonances rise with the pitch (cartoon voice).
-        small = c.get("small", 1.0)
-        self.f0 = (c["f0"] * f0 / small, c["width"] * width)
-        y = self.model(ipa, self.packs[who][len(ipa) - 1], speed=c["speed"] * speed / small).numpy()
-        if small != 1.0:
-            y = resample_poly(y, 100, round(100 * small))
-        return hush_tail(trim(y), ipa)
+    def record(self, jobs):
+        """jobs: (who, text, ipa). Makes all takes, keeps the best one of each line."""
+        CACHE.mkdir(parents=True, exist_ok=True)
+        jobs = [j for j in dict.fromkeys(jobs) if not self.path(*j).exists()]
+        if not jobs:
+            return
+        from qwen_tts import Qwen3TTSModel
 
+        torch.manual_seed(5)
+        tts = Qwen3TTSModel.from_pretrained(TTS, device_map="cpu", dtype=torch.float32)
+        prompts = {w: tts.create_voice_clone_prompt(ref_audio=str(ROOT / f"voices/{w}.wav"), ref_text=REF) for w in {j[0] for j in jobs}}
+        for n, (who, text, ipa) in enumerate(jobs, 1):
+            texts = [text if i % 2 == 0 else respelled(text) for i in range(TAKES)]
+            wavs, _ = tts.generate_voice_clone(text=texts, language=["English"] * TAKES, voice_clone_prompt=prompts[who] * TAKES, max_new_tokens=70)
+            scored = []
+            for y in wavs:
+                y = trim(np.asarray(y, dtype=np.float32))
+                got = self.heard(y)
+                want = sounds(ipa)
+                slow = max(0, len(y) / SR - 0.16 * len(want) - 0.6)
+                scored.append((distance(sounds(got), want) / len(want) + 0.3 * slow, got, y))
+            score, got, y = min(scored, key=lambda s: s[0])
+            sf.write(self.path(who, text, ipa), y, SR)
+            print(f"{n}/{len(jobs)} {who} {score:.2f} {text} -> {got}  (all {[round(s[0], 2) for s in scored]})", flush=True)
 
-def trim(y, floor=0.012, pad=0.03):
-    loud = np.flatnonzero(np.abs(y) > floor)
-    a = max(0, loud[0] - int(pad * SR))
-    b = min(len(y), loud[-1] + int(pad * 2 * SR))
-    y = y[a:b].copy()
-    n = int(0.01 * SR)
-    y[:n] *= np.linspace(0, 1, n)
-    n = int(0.06 * SR)
-    y[-n:] *= np.linspace(1, 0, n)
-    return y / (np.abs(y).max() + 1e-9) * 0.8
+    def path(self, who, text, ipa):
+        return CACHE / (hashlib.sha1(f"{who}|{text}|{ipa}|{TAKES}".encode()).hexdigest()[:16] + ".wav")
 
-
-def hush_tail(y, ipa):
-    """Fade the hiss Kokoro often leaves after a final vowel ("mami" -> "mamis").
-
-    The length is kept, so timing does not change. Lines that really end in a
-    voiceless consonant are left alone.
-    """
-    last = [p for p in ipa if p.isalpha()][-1]
-    if last in "sʃfθptkʧ":
-        return y
-    n = int(0.01 * SR)
-    frames = y[: len(y) // n * n].reshape(-1, n)
-    spec = np.abs(np.fft.rfft(frames * np.hanning(n), 512)) ** 2
-    low = spec[:, : int(1000 / SR * 512)].sum(1)
-    high = spec[:, int(2500 / SR * 512) :].sum(1)
-    end = (np.flatnonzero((low > low.max() * 0.012) & (low > 2 * high))[-1] + 1) * n
-    fade = int(0.03 * SR)
-    y = y.copy()
-    tail = y[end : end + fade]
-    tail *= np.linspace(1, 0, fade)[: len(tail)]
-    y[end + fade :] = 0
-    return y
+    def say(self, who, text, ipa):
+        return sf.read(self.path(who, text, ipa), dtype="float32")[0]

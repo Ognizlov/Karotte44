@@ -15,22 +15,23 @@ Modelle von Figuren oder geklonten Stimmen drin.
 
 ```bash
 npm install
-pip install torch scipy soundfile huggingface_hub transformers loguru
-pip install --no-deps kokoro
+pip install qwen-tts librosa scipy soundfile
 node build.mjs              # alle Stories -> out/mango-<story>.mp4
 node build.mjs glass        # nur eine
 node build.mjs --audio      # nur Stimmen und Ton, geht schnell
 ```
 
-Dazu braucht es `ffmpeg` und Playwright mit Chromium. Das Stimmmodell (Kokoro,
-Apache-2.0) lädt sich beim ersten Mal von Hugging Face. Hängt der Download,
-hilft `HF_HUB_DISABLE_XET=1`.
+Dazu braucht es `ffmpeg` und Playwright mit Chromium. Die Modelle (Qwen3-TTS und
+ein Lauterkenner, zusammen etwa 6 GB) laden sich beim ersten Mal von Hugging
+Face. Hängt der Download, hilft `HF_HUB_DISABLE_XET=1`. Ohne Grafikkarte dauert
+eine neue Zeile rund 40 Sekunden, fertige Zeilen werden wiederverwendet.
 
 ## So funktioniert der Akzent
 
-Normale Sprach-KIs lesen Patois mit amerikanischem Akzent vor. Deshalb steht in
-jeder Zeile neben dem Untertitel (`say`) die Lautschrift (`ipa`), und nur die
-wird gesprochen:
+Die Stimmen (`voices/`) hat eine KI nach einer Beschreibung erfunden, es ist
+niemand geklont. Jede Zeile wird viermal gesprochen, zweimal davon aus einer
+lautnahen Schreibweise (`RESPELL` in `voice.py`). Ein Lauterkenner hört alle
+Versuche ab und behält den, der am nächsten an der Lautschrift (`ipa`) liegt:
 
 ```js
 { id: 'put', say: 'Mommy put har glass pon di table.', ipa: 'mˈami pˌʊt aɹ ɡlˈaːs pˌan di tˈiebl.' }
@@ -48,8 +49,7 @@ Die wichtigsten Regeln für neue Zeilen:
 | can | `kj` | `kjˈan` |
 | h am Wortanfang | fällt oft weg | `ˈʌŋɡɹi` (hungry) |
 
-`ˈ` steht vor der betonten Silbe. Stimmhöhe, Mischung und Melodie der beiden
-Figuren stehen in `voice.py` unter `CAST`.
+`ˈ` steht vor der betonten Silbe.
 
 ## Neue Story
 
