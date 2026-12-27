@@ -21,7 +21,7 @@ def line(v, b, who):
     if kind == "burp":
         return sfx.burp()
     if kind == "meow":
-        y = v.say("mango", "mjˈaːːˈaːːˈaːːˈaːːˈʊː!", f0=3.7, width=0.7, speed=0.5)
+        y = v.say("mango", "mjˈaːːˈaːːˈaːːˈaːːˈʊː!", f0=2.2, width=0.7, speed=0.5)
         y = np.tanh(y * 4) * 0.95
     elif b.get("ipa"):
         loud = b["say"].endswith("!") or "!!" in b["say"]

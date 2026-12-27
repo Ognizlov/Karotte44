@@ -32,8 +32,8 @@ REPO = "hexgrad/Kokoro-82M"
 
 # voice blend, median pitch in Hz, melody width, speed
 CAST = {
-    "mango": dict(blend={"bm_george": 0.3, "bm_lewis": 0.25, "pm_santa": 0.45}, f0=104, width=1.45, speed=0.92),
-    "mommy": dict(blend={"bf_emma": 0.35, "af_bella": 0.35, "if_sara": 0.3}, f0=262, width=1.5, speed=0.98),
+    "mango": dict(blend={"pm_alex": 0.4, "bm_fable": 0.3, "am_puck": 0.3}, f0=180, width=1.6, speed=1.0),
+    "mommy": dict(blend={"bf_emma": 0.35, "af_bella": 0.35, "if_sara": 0.3}, f0=300, width=1.4, speed=0.98),
 }
 
 
