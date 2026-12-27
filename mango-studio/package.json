@@ -1,0 +1,7 @@
+{
+  "name": "mango-studio",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "@fontsource/poppins": "^6.0.0", "three": "^0.188.0" }
+}
