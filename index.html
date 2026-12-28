@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turnierbaum Karotte44</title>
+<meta name="claude:search" content="Turnierplaner mit K.-o.-Baum und Gruppenphase, in der jedes Team gegen jedes spielt. Man trägt Teams und Ergebnisse ein, die Tabelle rechnet sich selbst und setzt den Turnierbaum; Paarungen lassen sich auch frei wählen. Oranger Turnierbaum mit weißen Spielkarten und goldener Karotte als Pokal. Auch: Tournament bracket, round robin, Spielplan, Liga-Tabelle.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#1b0f09);--ink:light-dark(#2b1206,#ffeadb);--mute:light-dark(#75563f,#c9a58d);--line:light-dark(#ecd9ca,#4a3022);
+--field:light-dark(#ff8427,#8a3300);--fink:light-dark(#2b1206,#fff3e9);--card:light-dark(#fff,#24140c);
+--win:light-dark(#14612f,#1f7a3e);--gold:#ffd23f;--soft:light-dark(#fff1e4,#2c1a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(16px,calc((100vw - 1240px)/2),4vw)}
+.field{background:var(--field);color:var(--fink)}
+h1,h2,h3{font-family:"Lilita One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:clamp(28px,4vw,38px)}h3{font-size:18px}
+p{margin:6px 0 0;max-width:68ch}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.between{justify-content:space-between}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border-radius:10px;cursor:pointer}
+.b,select{border:2px solid currentColor;background:transparent;padding:0 14px;font-weight:600}
+select option{background:var(--card);color:var(--ink)}
+.b:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+.b:disabled{opacity:.45;cursor:default}
+.b[aria-pressed=true],.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.field .b[aria-pressed=true]{background:var(--fink);color:var(--field);border-color:var(--fink)}
+.main:hover{background:color-mix(in srgb,var(--ink) 85%,var(--bg))}
+:focus-visible{outline:3px solid var(--win);outline-offset:2px}
+.field :focus-visible{outline-color:var(--fink)}
+label.opt{display:inline-flex;gap:8px;align-items:center;font-weight:600;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--win)}
+#name{font:400 clamp(32px,5vw,50px)/1.1 "Lilita One","Arial Black",sans-serif;background:transparent;border:0;border-bottom:3px dashed transparent;width:100%;padding:0}
+#name:hover,#name:focus{border-bottom-color:currentColor}
+#status{font-size:14px}#status:empty{display:none}
+.tools{margin-top:16px}
+#sample{margin-top:14px;font-size:15px}
+#sample button{border:0;background:none;padding:0 4px;font-weight:800;text-decoration:underline}
+
+/* Baum */
+.scroll{overflow-x:auto}
+#tree{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(172px,1fr);margin-top:14px;padding-bottom:8px}
+.col{display:flex;flex-direction:column;position:relative}
+.col h3{height:34px;padding-right:20px}
+.m{flex:1;display:flex;align-items:center;position:relative;padding:7px 20px 7px 0}
+.m:not(.lone)::after{content:"";position:absolute;right:0;width:20px;border:0 solid var(--fink);top:50%;bottom:0;border-top-width:3px;border-right-width:3px;margin-top:-1.5px}
+.m:nth-of-type(even)::after{top:0;bottom:50%;border-top-width:0!important;border-bottom-width:3px;margin:0 0 -1.5px}
+.m.last::after{border-right-width:0}
+.col+.col .m:not(.lone){padding-left:18px}
+.col+.col .m:not(.lone)::before{content:"";position:absolute;left:-3px;width:21px;top:50%;margin-top:-1.5px;border-top:3px solid var(--fink)}
+.card{flex:1;background:var(--card);color:var(--ink);border-radius:12px;overflow:hidden;box-shadow:0 3px 0 #0003}
+.side{display:flex;height:44px}
+.side+.side{border-top:1px solid var(--line)}
+.side button{flex:1;border:0;border-radius:0;background:none;text-align:left;padding:0 8px 0 12px;font-weight:600;font-size:14.5px;line-height:1.1;overflow:hidden;overflow-wrap:anywhere}
+.side button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.side button:disabled{color:var(--mute);font-weight:400;cursor:default}
+.side button:enabled:hover{background:var(--soft)}
+.side select{flex:1;border:0;border-radius:0;padding:0 6px;font-size:16px;background:var(--soft)}
+.side.won button{background:var(--win);color:#fff}
+.side.lost button{color:var(--mute)}
+.side :focus-visible{outline-color:var(--win);outline-offset:-3px}
+.sc{width:44px;height:44px;border:0;border-left:1px solid var(--line);background:transparent;text-align:center;font-weight:800;font-size:17px;padding:0;border-radius:0}
+.sc:disabled{opacity:.4}
+.third{position:absolute;bottom:0;left:18px;right:20px}
+.third h3{height:auto;padding:0 0 6px;font-size:16px}
+#cup{display:flex;flex:1;flex-direction:column;justify-content:center;position:relative;text-align:center}
+#cup svg{height:210px;max-width:100%;margin:0 auto}
+#cup b{position:absolute;top:calc(50% + 112px);left:0;right:0;font:400 22px/1.1 "Lilita One","Arial Black",sans-serif;overflow-wrap:anywhere}
+
+/* Gruppe */
+.group{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px 36px;margin-top:20px;align-items:start}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mute);font-weight:600}
+th:nth-child(2),td:nth-child(2){text-align:left;overflow-wrap:anywhere}
+td:nth-child(2){font-weight:600}td:last-child{font-weight:800;font-size:18px}
+td:first-child,th:first-child{text-align:center;width:36px}
+td i{display:inline-grid;place-items:center;font-style:normal;font-weight:800;width:28px;height:28px;border-radius:50%}
+.q i{background:var(--win);color:#fff}
+.hint{color:var(--mute);font-size:14px}
+#days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px 28px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) 44px 10px 44px minmax(0,1fr);align-items:center;gap:4px;padding:4px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.g span:first-child{text-align:right;padding-right:4px}.g span:last-child{text-align:left;padding-left:4px}
+.g .sc{border:0;background:var(--soft);border-radius:8px}
+.g .up{font-weight:800}
+#days h3{margin-bottom:6px}
+
+/* Teams */
+.teams{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px 36px;margin-top:18px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px;margin:0;padding:0;list-style:none;align-content:start}
+#list li{display:flex;background:var(--card);color:var(--ink);border-radius:10px;overflow:hidden}
+#list input{flex:1;border:0;background:none;padding:0 12px;height:46px;font-weight:600}
+#list button{border:0;background:none;width:46px;font-size:22px;border-radius:0}
+#list button:hover{background:var(--soft)}
+#list :focus-visible,#add:focus-visible{outline-color:var(--win);outline-offset:-3px}
+#add{width:100%;height:138px;border:0;border-radius:10px;padding:12px;background:var(--card);color:var(--ink);resize:vertical;display:block;margin:6px 0 10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;width:max-content;max-width:calc(100vw - 32px);z-index:5}
+@media(max-width:900px){.group,.teams{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}th{font-size:13px}th,td{padding-inline:2px}#tree{grid-auto-columns:minmax(200px,1fr)}}
+</style>
+</head>
+<body>
+<main id="app">
+<section class="band field" aria-label="Turnierbaum">
+  <div class="row between">
+    <h1 style="flex:1 1 300px"><input id="name" aria-label="Name des Turniers" maxlength="60" autocomplete="off"></h1>
+    <div class="row"><span id="status" role="status"></span><button class="b" id="undo">Rückgängig</button></div>
+  </div>
+  <p id="next"></p>
+  <div class="row tools">
+    <select id="q" aria-label="Teams im Turnierbaum"></select>
+    <button class="b" id="seed">Nach Tabelle setzen</button>
+    <button class="b" id="draw">Auslosen</button>
+    <button class="b" id="edit" aria-pressed="false">Paarungen wählen</button>
+    <label class="opt"><input type="checkbox" id="third">Spiel um Platz 3</label>
+  </div>
+  <p id="edithint" hidden>Wähle in der ersten Runde, wer gegen wen spielt. Ist das Team schon im Baum, tauschen die beiden ihren Platz.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Turnierbaum, seitlich scrollbar"><div id="tree"></div></div>
+  <p id="sample">Beispielturnier mit erfundenen Teams und Ergebnissen. <button id="fresh">Eigenes Turnier starten</button></p>
+</section>
+
+<section class="band" id="gruppe">
+  <div class="row between">
+    <div><h2>Jeder gegen jeden</h2><p id="ginfo"></p></div>
+    <div class="row">
+      <select id="filter" aria-label="Spiele nach Team filtern"></select>
+      <select id="pts" aria-label="Punkte pro Sieg"><option value="3">Sieg: 3 Punkte</option><option value="2">Sieg: 2 Punkte</option></select>
+      <label class="opt"><input type="checkbox" id="legs">Hin- und Rückspiel</label>
+    </div>
+  </div>
+  <div class="group">
+    <div>
+      <table><thead><tr><th>Pl.</th><th>Team</th><th title="Spiele">Sp</th><th title="Siege">S</th><th title="Unentschieden">U</th><th title="Niederlagen">N</th><th>Tore</th><th title="Tordifferenz">Diff.</th><th>Pkt.</th></tr></thead><tbody id="rank"></tbody></table>
+      <p class="hint" id="qhint"></p>
+      <p class="hint">Bei gleichen Punkten zählt die Tordifferenz, dann die Zahl der Tore.</p>
+      <div class="row" style="margin-top:14px"><button class="b" id="copy">Ergebnisse kopieren</button><button class="b" id="clear">Alle Ergebnisse löschen</button></div>
+    </div>
+    <div id="days"></div>
+  </div>
+</section>
+
+<section class="band field" id="teams">
+  <h2>Teams</h2>
+  <div class="teams">
+    <ul id="list"></ul>
+    <form id="form">
+      <label for="add"><b>Teams hinzufügen</b>, eins pro Zeile</label>
+      <textarea id="add"></textarea>
+      <div class="row"><button class="b">Hinzufügen</button><button class="b" type="button" id="wipe">Neues Turnier</button></div>
+    </form>
+  </div>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), KEY='karotte44-turnier', MAX=32;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const BYE=0; // Platz im Baum ohne Gegner; null = steht noch nicht fest
+let S, hist=[], lastTag='', editing=false, filter=0;
+
+/* ---------- Zustand ---------- */
+const blank=()=>({name:'Mein Turnier',teams:[],nid:1,legs:false,pts:3,scores:{},q:0,seeds:[],ko:{},third:true,sample:false});
+function sample(){
+  const s=blank(); s.name='Karotte44 Cup'; s.sample=true; s.q=8;
+  s.teams=['Flotte Karotten','Rote Rüben','Wilde Erbsen','FC Kohlrabi','Lauch Attack','Die Radieschen','Spargel United','Kürbis Kickers'].map((name,i)=>({id:i+1,name}));
+  s.nid=9;
+  for(let a=1;a<9;a++)for(let b=a+1;b<9;b++)s.scores[a+':'+b]=[(a*3+b*5)%3+(a<4?1:0),(a*7+b*2)%4];
+  S=s; reseed();
+  [[3,1],[2,1],[0,2],[1,1]].forEach((r,i)=>setKo(0+'-'+i,r));
+  const p=players('0-3'); s.ko['0-3'].w=p[0];
+  setKo('1-0',[2,3]);
+  return s;
+}
+// Geladene Stände werden geprüft, bevor sie benutzt werden
+function clean(j){
+  const o=JSON.parse(j), s=blank(), n=v=>Number.isInteger(v)&&v>=0?v:null, two=v=>Array.isArray(v)?[n(v[0]),n(v[1])]:[null,null];
+  if(!Array.isArray(o.teams))throw 0;
+  s.name=String(o.name??s.name);
+  s.teams=o.teams.filter(t=>n(t.id)).map(t=>({id:t.id,name:String(t.name)})).slice(0,MAX);
+  s.nid=Math.max(n(o.nid)||1,...s.teams.map(t=>t.id+1));
+  s.legs=!!o.legs; s.third=!!o.third; s.sample=!!o.sample; s.pts=o.pts===2?2:3; s.q=n(o.q)||0;
+  const has=new Set(s.teams.map(t=>t.id));
+  s.seeds=Array.isArray(o.seeds)&&[0,2,4,8,16,32].includes(o.seeds.length)?o.seeds.map(i=>has.has(i)?i:BYE):[];
+  for(const k in o.scores||{})if(/^\d+:\d+$/.test(k))s.scores[k]=two(o.scores[k]);
+  for(const k in o.ko||{})if(/^(\d-\d+|third)$/.test(k))s.ko[k]={p:two(o.ko[k].p),s:two(o.ko[k].s),w:n(o.ko[k].w)};
+  return s;
+}
+const nameOf=i=>S.teams.find(t=>t.id===i)?.name??'';
+
+/* ---------- Jeder gegen jeden ---------- */
+function rounds(){ // Kreisverfahren: jedes Paar genau einmal
+  const t=S.teams.map(x=>x.id); if(t.length<2)return[];
+  if(t.length%2)t.push(BYE);
+  const n=t.length, out=[];
+  for(let r=0;r<n-1;r++){
+    const g=[];
+    for(let i=0;i<n/2;i++){const a=t[i],b=t[n-1-i]; g.push([Math.min(a,b),Math.max(a,b)]);}
+    out.push(g); t.splice(1,0,t.pop());
+  }
+  return S.legs?out.concat(out.map(g=>g.map(([a,b])=>a?[b,a]:[a,b]))):out;
+}
+const done=s=>s&&s[0]!=null&&s[1]!=null;
+function standings(){
+  const T=new Map(S.teams.map(t=>[t.id,{id:t.id,name:t.name,sp:0,s:0,u:0,n:0,f:0,a:0,p:0}]));
+  for(const g of rounds())for(const [a,b] of g){
+    const r=S.scores[a+':'+b]; if(!a||!done(r))continue;
+    [[a,r[0],r[1]],[b,r[1],r[0]]].forEach(([i,x,y])=>{const t=T.get(i);t.sp++;t.f+=x;t.a+=y;x>y?(t.s++,t.p+=S.pts):x<y?t.n++:(t.u++,t.p++)});
+  }
+  return [...T.values()].sort((x,y)=>y.p-x.p||(y.f-y.a)-(x.f-x.a)||y.f-x.f||x.name.localeCompare(y.name,'de'));
+}
+
+/* ---------- Turnierbaum ---------- */
+const count=()=>S.q&&S.q<S.teams.length?S.q:S.teams.length;
+function order(p){let o=[1];while(o.length<p)o=o.flatMap(s=>[s,o.length*2+1-s]);return o}
+function reseed(random){
+  const t=standings().slice(0,count()).map(x=>x.id);
+  if(random)for(let i=t.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[t[i],t[j]]=[t[j],t[i]]}
+  let p=2; while(p<t.length)p*=2;
+  S.seeds=t.length<2?[]:order(p).map(s=>t[s-1]??BYE); S.ko={};
+}
+const depth=()=>Math.log2(S.seeds.length||1);
+function players(k){
+  if(k==='third'){const r=depth()-2;return[loser(r+'-0'),loser(r+'-1')]}
+  const [r,m]=k.split('-').map(Number);
+  return r?[winner(r-1+'-'+m*2),winner(r-1+'-'+(m*2+1))]:[S.seeds[m*2],S.seeds[m*2+1]];
+}
+// Ein Ergebnis gilt nur für genau die beiden Teams, für die es eingetragen wurde
+function rec(k,p=players(k)){const x=S.ko[k];return x&&p[0]&&p[1]&&x.p[0]===p[0]&&x.p[1]===p[1]?x:null}
+function winner(k){
+  const p=players(k);
+  if(p[0]===BYE)return p[1]; if(p[1]===BYE)return p[0];
+  const x=rec(k,p); if(!x)return null;
+  if(done(x.s)&&x.s[0]!==x.s[1])return p[x.s[0]>x.s[1]?0:1];
+  return p.includes(x.w)?x.w:null;
+}
+function loser(k){const p=players(k);if(p.includes(BYE))return BYE;const w=winner(k);return w?p[w===p[0]?1:0]:null}
+function setKo(k,s){const p=players(k);S.ko[k]={p,s,w:rec(k,p)?.w??null}}
+const roundName=r=>({1:'Finale',2:'Halbfinale',3:'Viertelfinale',4:'Achtelfinale',5:'Sechzehntelfinale'})[depth()-r];
+const hasThird=()=>S.third&&depth()>1;
+function keys(){const o=[],d=depth();for(let r=0;r<d;r++){if(r===d-1&&hasThird())o.push('third');for(let m=0;m<S.seeds.length>>r+1;m++)o.push(r+'-'+m)}return o}
+const label=k=>k==='third'?'Spiel um Platz 3':roundName(+k[0]);
+
+/* ---------- Aufbau ---------- */
+const CUP=`<svg viewBox="0 0 150 230" role="img" aria-label="Goldene Karotte als Pokal"><g fill="#1c7a3b"><path d="M75 62C58 48 40 38 38 14c20 2 34 22 37 48Z"/><path d="M75 62c17-14 35-24 37-48-20 2-34 22-37 48Z"/></g><path fill="#2fa355" d="M75 64C62 44 62 18 75 0c13 18 13 44 0 64Z"/><path fill="#ffd23f" d="M36 74c0-14 18-18 39-18s39 4 39 18c0 40-22 88-39 106C58 162 36 114 36 74Z"/><path fill="#f2ae14" d="M96 58c12 3 18 8 18 16 0 40-22 88-39 106 12-34 24-76 21-122Z"/><g fill="none" stroke="#c98500" stroke-width="4" stroke-linecap="round"><path d="M41 92c8 4 16 5 24 4M108 108c-7 4-14 5-20 4M54 130c6 3 11 4 17 3"/></g><path fill="none" stroke="#fff6c9" stroke-width="6" stroke-linecap="round" d="M50 74c0 14 3 28 8 42"/><path fill="#5a2a10" d="M50 172h50l8 26H42Z"/><path fill="#3a1806" d="M34 198h82v28H34Z"/><path fill="#ffd23f" d="M56 205h38v13H56Z"/></svg>`;
+function match(k,cls){
+  const side=i=>{
+    const pick=editing&&k[0]==='0', n=+k.split('-')[1]*2+i;
+    return `<div class="side">${pick?`<select id="s${n}" data-seed="${n}" aria-label="Platz ${n+1}"><option value="0">frei</option>${S.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`
+      :`<button id="w${k}-${i}" data-win="${k}" data-i="${i}"><span></span></button>`}<input class="sc" id="k${k}-${i}" data-ko="${k}" data-i="${i}" inputmode="numeric" maxlength="3" autocomplete="off"></div>`};
+  return `<div class="${cls}"><div class="card" data-m="${k}">${side(0)}${side(1)}</div></div>`;
+}
+function build(){
+  const d=depth(), n=S.teams.length;
+  $('tree').innerHTML=!S.seeds.length?'<p><b>Noch kein Baum.</b> Trage unten mindestens zwei Teams ein.</p>':
+    Array.from({length:d},(_,r)=>`<div class="col"${r===d-1&&hasThird()?' style="min-height:420px"':''}><h3>${roundName(r)}</h3>${Array.from({length:S.seeds.length>>r+1},(_,m)=>match(r+'-'+m,'m'+(r===d-1?' last':''))).join('')}${r===d-1&&hasThird()?`<div class="third"><h3>Spiel um Platz 3</h3>${match('third','x')}</div>`:''}</div>`).join('')+
+    `<div class="col"><h3 style="text-align:center;padding:0">Sieger</h3><div id="cup">${CUP}<b></b></div></div>`;
+  $('q').innerHTML=`<option value="0">Alle ${n} Teams im Baum</option>`+[2,4,8,16].filter(x=>x<n).map(x=>`<option value="${x}">Die besten ${x} im Baum</option>`).join('');
+  $('q').value=S.q<n?S.q:0;
+  if(!S.teams.some(t=>t.id===filter))filter=0;
+  $('filter').innerHTML='<option value="0">Spiele aller Teams</option>'+S.teams.map(t=>`<option value="${t.id}">Spiele: ${esc(t.name)}</option>`).join('');
+  $('filter').value=filter;
+  $('days').innerHTML=rounds().map((g,i)=>{
+    const sh=g.filter(([a,b])=>a&&b&&(!filter||a===filter||b===filter)), off=g.find(p=>p.includes(BYE));
+    return sh.length?`<div><h3>Spieltag ${i+1}</h3>${sh.map(([a,b])=>`<div class="g" data-g="${a}:${b}"><span>${esc(nameOf(a))}</span>${[0,1].map(j=>`<input class="sc" id="g${a}-${b}-${j}" data-gs="${a}:${b}" data-i="${j}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="${esc(nameOf(j?b:a))} gegen ${esc(nameOf(j?a:b))}, Tore ${esc(nameOf(j?b:a))}">`).join('<span>:</span>')}<span>${esc(nameOf(b))}</span></div>`).join('')}${off&&!filter?`<p class="hint">Spielfrei: ${esc(nameOf(off[0]||off[1]))}</p>`:''}</div>`:'';
+  }).join('')||'<p class="hint">Die Spiele erscheinen, sobald zwei Teams eingetragen sind.</p>';
+  $('list').innerHTML=S.teams.map(t=>`<li><input id="t${t.id}" data-team="${t.id}" maxlength="40" autocomplete="off" aria-label="Teamname" value="${esc(t.name)}"><button data-del="${t.id}" aria-label="${esc(t.name)} entfernen">×</button></li>`).join('')||'<li style="padding:12px">Noch keine Teams.</li>';
+  paint();
+}
+/* Werte einsetzen, ohne Eingabefelder neu zu bauen: der Cursor bleibt, wo er ist */
+const put=(e,v)=>{if(e.value!==String(v??''))e.value=v??''};
+function paint(){
+  if(document.activeElement!==$('name'))$('name').value=S.name;
+  $('undo').disabled=!hist.length; $('sample').hidden=!S.sample;
+  $('third').checked=S.third; $('legs').checked=S.legs; $('pts').value=S.pts;
+  $('edit').setAttribute('aria-pressed',editing); $('edithint').hidden=!editing;
+  for(const i of['seed','draw','edit','q'])$(i).disabled=S.teams.length<2;
+  for(const c of document.querySelectorAll('[data-m]')){
+    const k=c.dataset.m,p=players(k),x=rec(k,p),w=winner(k),both=!!(p[0]&&p[1]);
+    [...c.children].forEach((d,i)=>{
+      const [b,s]=d.children, id=p[i];
+      if(b.tagName==='SELECT')b.value=id||0;
+      else{b.firstChild.textContent=id?nameOf(id):id===BYE?'frei':'offen';b.disabled=!both;b.setAttribute('aria-pressed',both&&w===id);b.title=both?'Als Sieger wählen':''}
+      d.className='side'+(both&&w?(w===id?' won':' lost'):'');
+      s.disabled=!both; put(s,x?.s[i]); s.setAttribute('aria-label',`${label(k)}, Tore ${id?nameOf(id):''}`);
+    });
+  }
+  const champ=depth()?winner(depth()-1+'-0'):null;
+  if($('cup'))$('cup').lastChild.textContent=champ?nameOf(champ):'';
+  let total=0,played=0;
+  for(const g of rounds())for(const [a,b] of g)if(a&&b){total++;if(done(S.scores[a+':'+b]))played++}
+  for(const e of document.querySelectorAll('[data-g]')){
+    const r=S.scores[e.dataset.g]||[]; e.querySelectorAll('input').forEach((x,i)=>put(x,r[i]));
+    e.firstChild.className=done(r)&&r[0]>r[1]?'up':''; e.lastChild.className=done(r)&&r[1]>r[0]?'up':'';
+  }
+  $('ginfo').textContent=total?`${played} von ${total} Spielen eingetragen.`:'';
+  const c=count(), part=c<S.teams.length;
+  $('rank').innerHTML=standings().map((t,i)=>`<tr${part&&i<c?' class="q"':''}><td><i>${i+1}</i></td><td>${esc(t.name)}</td><td>${t.sp}</td><td>${t.s}</td><td>${t.u}</td><td>${t.n}</td><td>${t.f}:${t.a}</td><td>${t.f>t.a?'+':t.f<t.a?'−':''}${Math.abs(t.f-t.a)}</td><td>${t.p}</td></tr>`).join('');
+  $('qhint').textContent=part?`Grün: Plätze 1 bis ${c}, sie kommen mit „Nach Tabelle setzen“ in den Turnierbaum.`:'';
+  const open=keys().find(k=>{const p=players(k);return p[0]&&p[1]&&!winner(k)});
+  let t='Trage unten deine Teams ein.';
+  if(open){const p=players(open),x=rec(open,p);t=x&&done(x.s)?`Unentschieden: ${nameOf(p[0])} gegen ${nameOf(p[1])}. Tippe den Sieger an.`:`Als Nächstes, ${label(open)}: ${nameOf(p[0])} gegen ${nameOf(p[1])}`}
+  else if(champ)t=`Turniersieg: ${nameOf(champ)}`;
+  $('next').textContent=t;
+}
+
+/* ---------- Speichern ---------- */
+let doc=null,dirty=false,busy=false,timer;
+const status=t=>$('status').textContent=t;
+function save(){
+  let ok=true; try{localStorage.setItem(KEY,JSON.stringify(S))}catch{ok=false}
+  if(doc){dirty=true;status('Speichert …');clearTimeout(timer);timer=setTimeout(push,500)}
+  else status(ok?'In diesem Browser gespeichert':'Speichern nicht möglich');
+}
+async function push(){
+  if(busy)return; busy=true; dirty=false;
+  try{await doc.set({json:JSON.stringify(S)});if(!dirty)status('Gespeichert')}
+  catch{status('Nicht gespeichert, evtl. nur Leserechte')}
+  busy=false; if(dirty)push();
+}
+async function connect(){ // nur auf claude.ai; als normale Website genügt localStorage
+  if(!window.claude?.use)return;
+  status('Lade Spielstand …'); $('app').inert=true;
+  let settled=false;
+  const end=t=>{settled=true;clearTimeout(wait);$('app').inert=false;status(t)};
+  const wait=setTimeout(()=>end('Nur in diesem Browser gespeichert'),10000);
+  try{
+    const db=await window.claude.use('db');
+    if(settled)return; if(!db)return end('Nur in diesem Browser gespeichert');
+    const d=db.doc('turnier/aktuell');
+    d.onSnapshot(s=>{
+      if(!doc){if(settled||s.metadata?.fromCache)return;doc=d;end(s.exists?'Gespeichert':'')}
+      if(dirty||busy||!s.exists)return;
+      const j=s.data().json; if(j===JSON.stringify(S))return;
+      try{S=clean(j);hist=[];build()}catch{status('Spielstand nicht lesbar')}
+    },()=>{if(!settled)end('Nur in diesem Browser gespeichert');else if(doc)status('Verbindung verloren')});
+  }catch{if(!settled)end('Nur in diesem Browser gespeichert')}
+}
+
+/* ---------- Bedienung ---------- */
+let tt; const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4000)};
+// tag: fortlaufendes Tippen im selben Feld ist ein einziger Rückgängig-Schritt
+function act(fn,{tag='',full=true,msg}={}){
+  const before=JSON.stringify(S); fn(); if(JSON.stringify(S)===before)return paint();
+  if(!tag||tag!==lastTag){hist.push(before);if(hist.length>100)hist.shift()}
+  lastTag=tag; save(); full?build():paint(); if(msg)toast(msg);
+}
+const on=(i,e,f)=>$(i).addEventListener(e,f);
+on('undo','click',()=>{if(hist.length){S=JSON.parse(hist.pop());lastTag='';save();build()}});
+on('name','input',e=>act(()=>S.name=e.target.value,{tag:'name',full:false}));
+on('seed','click',()=>act(()=>reseed(),{msg:'Turnierbaum nach Tabelle gesetzt'}));
+on('draw','click',()=>act(()=>reseed(true),{msg:'Paarungen ausgelost'}));
+on('edit','click',()=>{editing=!editing;build()});
+on('q','change',e=>act(()=>{S.q=+e.target.value;reseed()},{msg:'Turnierbaum neu gesetzt'}));
+on('third','change',e=>act(()=>S.third=e.target.checked));
+on('legs','change',e=>act(()=>S.legs=e.target.checked));
+on('pts','change',e=>act(()=>S.pts=+e.target.value));
+on('filter','change',e=>{filter=+e.target.value;build()});
+on('clear','click',()=>act(()=>{S.scores={};S.ko={}},{msg:'Ergebnisse gelöscht. „Rückgängig“ holt sie zurück.'}));
+const fresh=()=>{act(()=>S=blank(),{msg:'Neues Turnier. „Rückgängig“ holt das alte zurück.'});editing=false;build();$('add').focus()};
+on('fresh','click',fresh); on('wipe','click',fresh);
+on('copy','click',async()=>{
+  const t=[S.name,'','Tabelle',...standings().map((x,i)=>`${i+1}. ${x.name}: ${x.p} Punkte, ${x.f}:${x.a} Tore`)];
+  for(const k of keys()){const p=players(k),x=rec(k,p),w=winner(k);if(p[0]&&p[1])t.push(k.endsWith('-0')||k==='third'?'\n'+label(k):'',`${nameOf(p[0])} gegen ${nameOf(p[1])}${done(x?.s)?' '+x.s.join(':'):''}${w?`, weiter: ${nameOf(w)}`:''}`.replace('weiter',k==='third'||+k[0]===depth()-1?'Sieger':'weiter'))}
+  try{await navigator.clipboard.writeText(t.filter((l,i)=>l||i===1).join('\n'));toast('Ergebnisse kopiert')}catch{toast('Kopieren wurde vom Browser abgelehnt')}
+});
+const num=e=>{const v=e.value.replace(/\D/g,'');if(v!==e.value)e.value=v;return v===''?null:+v};
+document.addEventListener('focusin',e=>{if(e.target.classList.contains('sc'))e.target.select()});
+$('app').addEventListener('input',e=>{
+  const t=e.target,d=t.dataset,o={tag:t.id,full:false};
+  if(d.gs){const v=num(t);act(()=>{const r=[...(S.scores[d.gs]||[null,null])];r[d.i]=v;if(r[0]==null&&r[1]==null)delete S.scores[d.gs];else S.scores[d.gs]=r},o)}
+  if(d.ko){const v=num(t);act(()=>{const r=[...(rec(d.ko)?.s||[null,null])];r[d.i]=v;setKo(d.ko,r)},o)}
+});
+$('app').addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.seed)act(()=>{const i=+d.seed,v=+t.value,j=v?S.seeds.indexOf(v):-1;if(j>=0)S.seeds[j]=S.seeds[i];S.seeds[i]=v});
+  if(d.team){ // Namen direkt nachtragen, ohne die Liste neu zu bauen: Tab springt normal weiter
+    const v=t.value.trim(),x=S.teams.find(x=>x.id===+d.team);
+    if(!v||S.teams.some(y=>y!==x&&y.name===v)){t.value=x.name;return toast(v?'Diesen Namen gibt es schon':'Ein Team braucht einen Namen')}
+    act(()=>x.name=v,{full:false}); setTimeout(()=>{const f=document.activeElement?.id;build();if(f)$(f)?.focus()});
+  }
+});
+$('app').addEventListener('click',e=>{
+  const t=e.target.closest('button'); if(!t)return; const d=t.dataset;
+  if(d.win){
+    const k=d.win,x=rec(k),id=players(k)[d.i];
+    if(x&&done(x.s)&&x.s[0]!==x.s[1])return toast('Der Sieger steht durch das Ergebnis fest. Ändere dafür die Tore.');
+    act(()=>{const w=winner(k)===id?null:id;setKo(k,x?.s||[null,null]);S.ko[k].w=w},{full:false});
+  }
+  if(d.del){const id=+d.del,nm=nameOf(id);act(()=>{
+    S.teams=S.teams.filter(x=>x.id!==id);
+    for(const k in S.scores)if(k.split(':').includes(d.del))delete S.scores[k];
+    const real=S.seeds.filter(x=>x&&x!==id).length;
+    if(S.seeds.includes(id)&&(!Object.keys(S.ko).length||real<=S.seeds.length/2))reseed();
+    else S.seeds=S.seeds.map(x=>x===id?BYE:x);
+  },{msg:nm+' entfernt'})}
+});
+on('form','submit',e=>{
+  e.preventDefault();
+  const have=new Set(S.teams.map(t=>t.name)),fresh=[];
+  for(const l of $('add').value.split('\n')){const n=l.trim().slice(0,40);if(n&&!have.has(n)){have.add(n);fresh.push(n)}}
+  const room=MAX-S.teams.length, take=fresh.slice(0,room);
+  if(!take.length)return toast(room?'Schreibe einen neuen Teamnamen in das Feld':`Mehr als ${MAX} Teams passen nicht`);
+  act(()=>{
+    const ids=take.map(name=>{S.teams.push({id:S.nid,name});return S.nid++});
+    const free=S.seeds.filter(x=>!x).length;
+    if(!S.seeds.length||!Object.keys(S.ko).length)reseed();
+    else if(!S.q||S.q>=S.teams.length){ // laufende K.-o.-Runde nur neu setzen, wenn kein Platz frei ist
+      if(free>=ids.length)S.seeds=S.seeds.map(x=>x||(ids.shift()??BYE)); else reseed();
+    }
+  },{msg:take.length===1?take[0]+' ist dabei':take.length+' Teams hinzugefügt'+(fresh.length>room?`, mehr als ${MAX} passen nicht`:'')});
+  $('add').value='';draft();
+});
+const draft=()=>{try{localStorage.setItem(KEY+'-entwurf',$('add').value)}catch{}};
+on('add','input',draft);
+
+try{$('add').value=localStorage.getItem(KEY+'-entwurf')||''}catch{}
+try{S=clean(localStorage.getItem(KEY))}catch{S=sample()}
+build(); connect();
+}
+</script>
+</body>
+</html>
