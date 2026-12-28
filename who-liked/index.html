@@ -411,7 +411,6 @@
   .readyRow .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
   .readyRow.ok { color:#fff; }
   .readyRow.ok .st { color:#3ddc97; }
-  .readyRow.bad .st { color:#ffb020; }
   #guessBar .speed { margin:10px auto 0; }
   body.fullVideo #phoneBox #embedFrame { background:#000; }
   #phoneBox .mask { position:absolute; left:0; right:0; top:0; z-index:1; background:#000; }
@@ -1250,7 +1249,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_8YNxKYL-EutITPLPOlOdvg_U1t_5rFB";
 const MIN_PLAYERS = 2;          // ab so vielen Spielern darf der Host starten (3+ ist spannender)
 const INSERT_CHUNK = 500;
 const POLL_MS = 4000;           // Sicherheitsnetz, falls Realtime ausfällt
-const CHECK_TIMEOUT_MS = 10000; // so lange wartet die Player-Prüfung pro Video
+const CHECK_TIMEOUT_MS = 7000;  // so lange wartet die Player-Prüfung pro Video
 const USE_VIDEO_CHECK = false;   // false = keine Vorab-Prüfung (hilft bei TikTok-„ratelimit“)
 const CHECK_PARALLEL = 4;       // so viele Videos werden gleichzeitig geprüft
 
@@ -2057,6 +2056,7 @@ async function checkInstagramUrl(url) {
   });
 }
 
+const PRUEF_CSS = "position:fixed;left:0;top:0;width:325px;height:578px;border:0;opacity:.001;pointer-events:none;z-index:-1";
 function checkTikTokUrl(url) {
   if (urlCheckCache.has(url)) return Promise.resolve(urlCheckCache.get(url));
   const mi = mediaInfo(url);
@@ -2067,7 +2067,7 @@ function checkTikTokUrl(url) {
     const f = document.createElement("iframe");
     f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
     f.allow = "autoplay; encrypted-media";
-    f.style.cssText = "position:fixed;left:-10000px;top:0;width:325px;height:578px;border:0;pointer-events:none";
+    f.style.cssText = PRUEF_CSS;
     let done = false;
     const finish = (st) => {
       if (done) return; done = true;
@@ -2111,7 +2111,7 @@ function markPlayed(urls) {
   db.from("wl_played").upsert(urls.map((url) => ({ url, played_at: now })))
     .then(({ error }) => { if (error) console.warn("Wiederholungs-Sperre:", error); });
 }
-async function drawVideos(players, want, seen, plats) {
+async function drawVideos(players, want, seen, plats, still) {   // still = im Hintergrund, ohne Meldung
   const EMBEDDABLE = (plats && plats.length ? plats : Object.keys(PLAT_FILTER)).map((k) => PLAT_FILTER[k]).filter(Boolean).join(",");
   let active = shuffle(players.filter((p) => p.video_count > 0));
   const counts = {};
@@ -2158,7 +2158,7 @@ async function drawVideos(players, want, seen, plats) {
 
     if (skipCheck) {   // TikTok/YouTube ungeprüft; Instagram wird immer geprüft (viele Beiträge sind entfernt)
       const isIg = (c) => { const mi = mediaInfo(c.url); return !!mi && mi.kind === "instagram"; };
-      if (batch.some(isIg)) setText($("globalMsg"), "Prüfe Instagram-Videos …");
+      if (!still && batch.some(isIg)) setText($("globalMsg"), "Prüfe Instagram-Videos …");
       for (let i = 0; i < batch.length; i += IG_CHECK_PARALLEL) {
         const part = batch.slice(i, i + IG_CHECK_PARALLEL);
         const res = await Promise.all(part.map((c) => isIg(c) ? checkInstagramUrl(c.url) : "ok"));
@@ -2166,7 +2166,7 @@ async function drawVideos(players, want, seen, plats) {
       }
       continue;
     }
-    setText($("globalMsg"), `Prüfe Videos … (${picked.length}/${want} gefunden)`);
+    if (!still) setText($("globalMsg"), `Prüfe Videos … (${picked.length}/${want} gefunden)`);
     const results = await Promise.all(batch.map((c) => checkTikTokUrl(c.url)));
     batch.forEach((c, k) => {
       const st = results[k];
@@ -2177,6 +2177,139 @@ async function drawVideos(players, want, seen, plats) {
     if (ok === 0 && unknown >= 4) { skipCheck = true; unreliable = true; }
   }
   return { picked, unreliable };
+}
+
+/* =====================================================================
+   VORAUSSCHAU: kaputte Videos austauschen, bevor sie jemand sieht
+   Fast jedes fünfte TikTok gibt es nicht mehr, und das merkt nur der Player selbst. Deshalb prüft das Handy vom Host
+   die Videos der nächsten Runden unsichtbar vorab: die ersten beiden beim Start, danach immer während der Auflösung
+   (dann läuft kein Video, das gestört werden könnte). Tote werden still ersetzt. Dazu liegen geprüfte Ersatzvideos
+   bereit, falls doch einmal eins erst in der laufenden Runde ausfällt.
+   Ergebnis je Video: "ok" | "dead" (gibt es nicht → dauerhaft sperren) | "weg" (geht gerade nicht) | "unknown"
+   ===================================================================== */
+const VORAUS = 3, ERSATZ = 2;
+let vorab = { spiel: "", fuer: "", ok: new Set(), mal: {}, ersatz: [], lauf: null, stumm: 0 };
+const spielKey = (l) => l.code + "#" + (l.game_no || 0);
+function vorabFuer(k) {
+  if (vorab.spiel === k) return;
+  vorab = { spiel: k, fuer: "", ok: new Set(), mal: {}, ersatz: [], lauf: null, stumm: 0 };
+  try { const x = JSON.parse(sessionStorage.getItem("wl_ersatz")); if (x && x.k === k) vorab.ersatz = x.l; } catch (e) {}   // nach dem Neuladen weiterverwenden
+}
+function merkErsatz() { try { sessionStorage.setItem("wl_ersatz", JSON.stringify({ k: vorab.spiel, l: vorab.ersatz })); } catch (e) {} }
+
+async function pruefeVideo(url) {
+  const mi = mediaInfo(url), v = vorab;
+  if (!mi) return "dead";
+  if (v.stumm > 1) return "unknown";   // auf diesem Handy antwortet der Prüf-Player nie → nicht jede Runde darauf warten
+  const st = await (mi.kind === "tiktok" ? checkTikTokUrl(url) : mi.kind === "instagram" ? checkInstagramFile(mi.id) : checkYouTube(mi));
+  v.stumm = st === "unknown" ? v.stumm + 1 : 0;
+  return st;
+}
+/* Instagram läuft als Videodatei: Gibt der Server sie heraus, und lässt sie sich hier laden? */
+async function checkInstagramFile(id) {
+  let j = {};
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+    j = await (await fetch("/igcheck?id=" + encodeURIComponent(id), { signal: ctl.signal })).json();
+    clearTimeout(t);
+  } catch (_) { return "unknown"; }
+  if (j.status === "dead" || j.status === "noplay") return "dead";
+  if (!j.video) return "weg";
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    const fertig = (st) => { clearTimeout(t); v.onloadedmetadata = v.onerror = null; v.removeAttribute("src"); v.load(); resolve(st); };
+    const t = setTimeout(() => fertig("unknown"), 7000);
+    v.muted = true; v.playsInline = true; v.preload = "metadata";
+    v.onloadedmetadata = () => fertig("ok"); v.onerror = () => fertig("weg");
+    v.src = j.video; v.load();
+  });
+}
+/* YouTube meldet gelöschte und nicht einbettbare Videos kurz nach dem Start mit onError */
+function checkYouTube(mi) {
+  return new Promise((resolve) => {
+    const f = document.createElement("iframe");
+    f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.allow = "autoplay; encrypted-media"; f.style.cssText = PRUEF_CSS;
+    let t = 0;
+    const fertig = (st) => { clearTimeout(t); window.removeEventListener("message", onMsg); f.remove(); resolve(st); };
+    const onMsg = (e) => {
+      if (e.source !== f.contentWindow) return;
+      let y = e.data; if (typeof y === "string") { try { y = JSON.parse(y); } catch (_) { return; } }
+      if (!y || !y.event) return;
+      if (y.event === "onError") fertig("dead");
+      else if ((y.event === "onStateChange" && y.info === 1) || (y.info && y.info.playerState === 1)) fertig("ok");
+      else if (y.event === "onReady") { clearTimeout(t); t = setTimeout(() => fertig("ok"), 2500); }
+    };
+    window.addEventListener("message", onMsg);
+    t = setTimeout(() => fertig("unknown"), CHECK_TIMEOUT_MS);
+    f.onload = () => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "wl", channel: "widget" }), "*");
+    f.src = playerSrc(mi); document.body.append(f);
+  });
+}
+/* Ein neues Video ziehen, das nachweislich läuft. seen = schon verplante Links (wird ergänzt) */
+async function ziehGeprueft(players, plats, seen) {
+  for (let i = 0; i < 8; i++) {
+    const { picked } = await drawVideos(players, 1, seen, plats, true);
+    if (!picked.length) return null;
+    const { p, url } = picked[0], st = await pruefeVideo(url);
+    if (st === "dead") { blockVideo(url); continue; }
+    if (st === "weg") continue;
+    return { p: { id: p.id, name: p.name }, url };
+  }
+  return null;
+}
+async function holErsatz(players, plats, seen) {
+  while (vorab.ersatz.length) {
+    const x = vorab.ersatz.shift(); merkErsatz();
+    if (players.some((p) => p.id === x.p.id)) return x;   // Besitzer noch dabei?
+  }
+  return ziehGeprueft(players, plats, seen);
+}
+const verplant = () => new Set([...gameState.rounds.map((r) => r.video_url), ...vorab.ersatz.map((x) => x.url)]);
+/* Video einer Runde austauschen; alt = bisheriger Link, damit nie doppelt getauscht wird */
+async function tauschVideo(code, no, alt, neu) {
+  const own = (await ownersForPicks(code, [neu]))[0];
+  const { data, error } = await db.from("rounds").update({ video_url: neu.url, owner_player_id: neu.p.id, owner_name: neu.p.name, owner_ids: own })
+    .eq("lobby_code", code).eq("round_no", no).eq("video_url", alt).select();
+  if (error) throw error;
+  if (data && data.length) markPlayed([neu.url]);
+  return !!(data && data.length);
+}
+function vorausschau() {   // Host, während der Auflösung; je Runde einmal
+  const { lobby } = lobbyState, k = spielKey(lobby);
+  vorabFuer(k);
+  if (vorab.lauf || vorab.fuer === k + "#" + lobby.current_round) return;
+  vorab.fuer = k + "#" + lobby.current_round;
+  const v = vorab;
+  v.lauf = vorausLauf(v, lobby).catch((e) => console.warn("Vorausschau:", e)).finally(() => { v.lauf = null; });
+}
+async function vorausLauf(v, lobby) {
+  const cur = lobby.current_round, plats = lobbyPlats(lobby), seen = verplant();
+  const gilt = () => me && lobbyState && v === vorab && spielKey(lobbyState.lobby) === v.spiel && lobbyState.lobby.status === "playing" && lobbyState.lobby.current_round === cur;
+  const offen = gameState.rounds.filter((r) => r.round_no > cur && r.round_no <= cur + VORAUS && !v.ok.has(r.video_url));
+  let neuDrin = false;
+  await Promise.all(offen.map(async ({ round_no, video_url: alt }) => {
+    const st = await pruefeVideo(alt);
+    if (st === "ok") { v.ok.add(alt); return; }
+    if (st === "unknown") { v.mal[alt] = (v.mal[alt] || 0) + 1; if (v.mal[alt] > 1) v.ok.add(alt); return; }   // keine Antwort: in der nächsten Runde noch ein Versuch
+    if (st === "dead") blockVideo(alt);
+    if (!gilt()) return;
+    const neu = await holErsatz(lobbyState.players, plats, seen);
+    if (!neu) return;
+    if (!gilt()) { v.ersatz.push(neu); if (v === vorab) merkErsatz(); return; }
+    if (await tauschVideo(lobby.code, round_no, alt, neu)) { v.ok.add(neu.url); neuDrin = true; }
+  }));
+  if (neuDrin && me) await refreshLobby();
+  while (gilt() && v.ersatz.length < ERSATZ && cur < lobby.total_rounds) {
+    const x = await ziehGeprueft(lobbyState.players, plats, seen);
+    if (!x) break;
+    if (v !== vorab) return;
+    v.ersatz.push(x); merkErsatz();
+  }
+}
+/* „Nächste Runde“ getippt, bevor die Prüfung durch ist → kurz abwarten statt ein totes Video zu zeigen */
+async function warteAufPruefung(no) {
+  const t0 = performance.now(), fertig = () => { const r = gameState.rounds.find((x) => x.round_no === no); return !r || vorab.ok.has(r.video_url); };
+  while (vorab.lauf && !fertig() && performance.now() - t0 < 6000) await sleep(100);
 }
 
 const UNRELIABLE_HINT = "Hinweis: Die Video-Prüfung bei TikTok war nicht möglich und wurde übersprungen. Defekte Videos kann der Host mit „Überspringen“ ersetzen.";
@@ -2804,6 +2937,7 @@ function renderGame() {
   // Video einbetten (nur neu laden, wenn sich die Runde oder das Video ändert)
   // Während der Auflösung wird das Video ausgeblendet und gestoppt → Bestenliste im Fokus
   const showVideo = !finished && !reveal && !funvote && !!round;
+  if (me.isHost && reveal && !finished) vorausschau();
   $("videoCard").hidden = !showVideo;
   document.body.classList.toggle("fullVideo", showVideo);   // Vollbild-Video, Abstimmen per Knopf unten
   if (!showVideo && embedKey) {
@@ -3200,7 +3334,15 @@ async function forceReveal() {
 }
 
 /* Host: nächste Runde bzw. Spielende */
-async function nextRound() {
+let schaltet = false;
+async function nextRound(e) {
+  if (schaltet) return;
+  schaltet = true;
+  const b = e && e.currentTarget; if (b) b.disabled = true;
+  try { await warteAufPruefung(lobbyState.lobby.current_round + 1); if (lobbyState) await weiter(); }
+  finally { schaltet = false; if (b) b.disabled = false; }
+}
+async function weiter() {
   const l = lobbyState.lobby;
   const upd = l.current_round >= l.total_rounds
     ? (lobbyState.players.length >= 3 ? { round_phase: "funvote" } : { status: "finished" })   // zu zweit wäre die Abstimmung witzlos
@@ -3255,16 +3397,15 @@ function resetNative() {
 }
 function igUnavailable(key) {
   if (key !== embedKey || !lobbyState || !me) return;
-  reportReady(false);
   const { lobby } = lobbyState;
   if (lobby.status !== "playing" || lobby.round_phase !== "guessing" || autoSkipKey === embedKey) return;
   autoSkipKey = embedKey;
-  if (me.isHost) replaceCurrentVideo("Instagram-Video lädt gerade nicht – suche Ersatz …");
-  else {
-    readySent = "dead:" + curPlayKey();
-    db.from("players").update({ ready_key: readySent }).eq("id", me.id).then(() => {});
-    setText($("globalMsg"), "Instagram-Video lädt gerade nicht – der Host ersetzt es gleich …");
-  }
+  if (me.isHost) replaceCurrentVideo(); else meldeTot();
+}
+/* Mitspieler → Host: Dieses Video geht hier nicht, bitte tauschen */
+function meldeTot() {
+  readySent = "dead:" + curPlayKey();
+  db.from("players").update({ ready_key: readySent }).eq("id", me.id).then(() => {});
 }
 /* Instagram läuft NUR im eigenen Player (sonst zeigt Instagram „Noch einmal auf Instagram ansehen“).
    Bekommt der Server die Videodatei nicht, wird das Video in dieser Runde ersetzt (ohne es dauerhaft zu sperren). */
@@ -3339,7 +3480,7 @@ function renderReady() {
   // Ein Spieler meldet: Video lässt sich hier nicht abspielen → Host ersetzt es
   if (me.isHost && autoSkipKey !== embedKey && lobby.round_phase === "guessing" && players.some((p) => p.ready_key === "dead:" + k)) {
     autoSkipKey = embedKey;
-    replaceCurrentVideo("Video lässt sich hier nicht abspielen – suche Ersatz …");
+    replaceCurrentVideo();
     return;
   }
   if (lobby.play_key === k) { if (!videoStarted) startVideo(); return; }   // Host hat gestartet
@@ -3351,7 +3492,7 @@ function renderReady() {
     ? (all ? "Alle bereit – tippe zum Starten" : late ? `Nur ${okN}/${n} bereit – trotzdem starten?` : `Lädt bei allen … (${okN}/${n})`)
     : (all ? "Alle bereit – der Host startet gleich" : `Lädt bei allen … (${okN}/${n})`);
   const rows = players.map((p) => {
-    const st = p.ready_key === k ? "ok" : p.ready_key === "err:" + k ? "bad" : "wait";
+    const st = p.ready_key === k ? "ok" : "wait";
     return [p, st];
   });
   const key = k + "|" + rows.map(([p, st]) => p.id + st + (p.avatar ? p.avatar.length : 0)).join();
@@ -3361,7 +3502,7 @@ function renderReady() {
     const r = document.createElement("div"); r.className = "readyRow " + st;
     const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.name + (p.id === me.id ? " (du)" : "");
     const s = document.createElement("span"); s.className = "st";
-    s.textContent = st === "ok" ? "✓ geladen" : st === "bad" ? "⚠️ Problem" : "⏳ lädt";
+    s.textContent = st === "ok" ? "✓ geladen" : "⏳ lädt";
     r.append(avatar(p.name, "xs", p.avatar), nm, s);
     return r;
   }));
@@ -3430,9 +3571,7 @@ function reportUnplayable() {
   blockVideo(round.video_url);
   if (me.isHost) { autoSkipKey = embedKey; replaceCurrentVideo("Video lässt sich hier nicht abspielen – suche Ersatz …"); }
   else {
-    autoSkipKey = embedKey; readySent = "dead:" + curPlayKey();
-    db.from("players").update({ ready_key: readySent }).eq("id", me.id).then(() => {});
-    setText($("globalMsg"), "Video lässt sich hier nicht abspielen – der Host ersetzt es gleich …");
+    autoSkipKey = embedKey; meldeTot();
   }
 }
 /* Player ist bereit: vor dem Start stumm pausieren, nach dem Start von vorn mit Ton abspielen */
@@ -3502,7 +3641,7 @@ $("embedFrame").addEventListener("load", () => {
     const k = embedKey;
     setTimeout(() => {   // Beitrag meldet sich nicht → entfernt/gesperrt → sperren, Host ersetzt
       if (k !== embedKey || embedReady || embedKind !== "instagram") return;
-      if (igSawLoading) { reportReady(false); handleDeadVideo(); } else markEmbedReady();
+      if (igSawLoading) handleDeadVideo(); else markEmbedReady();
     }, IG_CHECK_MS);
   }
 });
@@ -3513,8 +3652,7 @@ function handleDeadVideo() {
   autoSkipKey = embedKey;
   const round = gameState.rounds.find((r) => r.round_no === lobby.current_round);
   if (round) { urlCheckCache.set(round.video_url, "dead"); blockVideo(round.video_url); }
-  if (me.isHost) replaceCurrentVideo("Video nicht verfügbar – suche Ersatz …");
-  else setText($("globalMsg"), "Video nicht verfügbar – der Host ersetzt es gleich …");
+  if (me.isHost) replaceCurrentVideo(); else meldeTot();
 }
 
 /* Zweite Absicherung: Der sichtbare Player meldet einen Fehler, bevor das Video
@@ -3540,7 +3678,7 @@ window.addEventListener("message", (e) => {
     }
     else if (y.event === "onStateChange" && y.info === 0) showEnd();
     else if (y.event === "onStateChange" && y.info === 1) embedPlaying = true;
-    else if (y.event === "onError") { reportReady(false); handleDeadVideo(); }   // 100 = gelöscht, 101/150 = Einbetten verboten
+    else if (y.event === "onError") handleDeadVideo();   // 100 = gelöscht, 101/150 = Einbetten verboten
     return;
   }
   const d = parsePlayerMsg(e); if (!d) return;
@@ -3550,34 +3688,29 @@ window.addEventListener("message", (e) => {
   if (d.type === "onCurrentTime") { const v = d.value || {}; if (nearEnd(v.currentTime, v.duration)) showEnd(); return; }
   if (d.type === "onMute") { $("soundBtn").hidden = !localPlayed || d.value === false; return; }   // vor dem Start stumm – kein Knopf
   if (d.type !== "onPlayerError" || embedPlaying) return;
-  if (isDeadVideoError(d)) { if (!embedReady) { reportReady(false); handleDeadVideo(); } }   // gelöscht/privat → Host ersetzt es
+  if (isDeadVideoError(d)) { if (!embedReady) handleDeadVideo(); }   // gelöscht/privat → Host ersetzt es
   else tiktokFallback(d.value);                                                  // anderer Fehler → Ersatzplayer
 });
 
-async function replaceCurrentVideo(msg) {
+async function replaceCurrentVideo(msg) {   // ohne msg: still, für alle sieht es nur nach „lädt“ aus
   if (skipping || !lobbyState) return;
   skipping = true; $("skipBtn").disabled = true;
-  setText($("globalMsg"), msg || "Suche Ersatz-Video …");
+  if (msg) setText($("globalMsg"), msg);
   try {
-    const { lobby, players } = lobbyState, cur = lobby.current_round;
-    const seen = new Set(gameState.rounds.map((r) => r.video_url));   // nichts doppelt verwenden
-    const { picked, unreliable } = await drawVideos(players, 1, seen, lobbyPlats(lobby));
-    if (!picked.length) throw new Error("Kein weiteres gültiges Video im Pool gefunden.");
-    const { p, url } = picked[0];
-    markPlayed([url]);
-
-    const own = (await ownersForPicks(lobby.code, [picked[0]]))[0];
+    const { lobby, players } = lobbyState, cur = lobby.current_round, alt = (gameState.rounds.find((r) => r.round_no === cur) || {}).video_url;
+    vorabFuer(spielKey(lobby));
+    const neu = await holErsatz(players, lobbyPlats(lobby), verplant());
+    if (!neu) throw new Error("Kein weiteres gültiges Video im Pool gefunden.");
     await db.from("wl_jokers").delete().eq("lobby_code", lobby.code).eq("game_no", lobby.game_no || 0).eq("round_no", cur);   // Joker-Hinweise gelten fürs alte Video → zurückgeben
-    let r = await db.from("rounds").update({ video_url: url, owner_player_id: p.id, owner_name: p.name, owner_ids: own })
-      .eq("lobby_code", lobby.code).eq("round_no", cur);
-    if (r.error) throw r.error;
-    r = await db.from("guesses").delete().eq("lobby_code", lobby.code).eq("round_no", cur);
+    await tauschVideo(lobby.code, cur, alt, neu);
+    vorab.ok.add(neu.url);
+    let r = await db.from("guesses").delete().eq("lobby_code", lobby.code).eq("round_no", cur);
     if (r.error) throw r.error;
     r = await db.from("lobbies").update({ round_phase: "guessing" }).eq("code", lobby.code).eq("current_round", cur);
     if (r.error) throw r.error;
 
     revealKey = "";
-    if (unreliable) setText($("globalMsg"), UNRELIABLE_HINT); else clearMsg();
+    clearMsg();
     await refreshLobby();
   } catch (e) { showError(e); }
   skipping = false; $("skipBtn").disabled = false;
@@ -3592,9 +3725,22 @@ $("startBtn").addEventListener("click", async () => {
   setText($("globalMsg"), "Videos werden ausgewählt …");
   try {
     const { lobby, players } = lobbyState;
-    const { picked, unreliable } = await drawVideos(players, lobby.total_rounds, new Set(), lobbyPlats(lobby));
+    const seen = new Set(), { picked, unreliable } = await drawVideos(players, lobby.total_rounds, seen, lobbyPlats(lobby));
     if (!picked.length) throw new Error("Für die gewählten Plattformen wurden keine gültigen Videos gefunden.");
     shuffle(picked);
+    // Die ersten beiden Videos sofort prüfen, alle weiteren kommen während der Auflösungen dran (höchstens 8 s, dann geht es trotzdem los)
+    setText($("globalMsg"), "Videos werden geprüft …");
+    vorabFuer(lobby.code + "#" + ((lobby.game_no || 0) + 1));
+    let zuSpaet = false;
+    await Promise.race([sleep(8000), Promise.all([0, 1].filter((k) => picked[k]).map(async (k) => {
+      const st = await pruefeVideo(picked[k].url);
+      if (st === "dead") blockVideo(picked[k].url);
+      if (st === "ok" && !zuSpaet) vorab.ok.add(picked[k].url);
+      if (st !== "dead" && st !== "weg") return;
+      const neu = await ziehGeprueft(players, lobbyPlats(lobby), seen);
+      if (neu && !zuSpaet) { picked[k] = neu; vorab.ok.add(neu.url); }
+    }))]).catch((e) => console.warn("Prüfung:", e));
+    zuSpaet = true;
 
     await db.from("guesses").delete().eq("lobby_code", lobby.code);
     await db.from("rounds").delete().eq("lobby_code", lobby.code);
