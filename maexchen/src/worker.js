@@ -1,4 +1,4 @@
-// Mäxchen – der Worker liefert nur die Seite. Gespielt wird komplett auf dem Handy, gespeichert wird hier nichts.
+// Mäxchen – der Worker liefert nur die Seite. Gespielt wird komplett auf dem Handy, gespeichert wird hier nichts (der Matchzähler geht vom Handy direkt an die Datenbank).
 import HTML from './index.html';
 import SPIEL from './spiel.txt';
 import SV from './spiel-version.js';

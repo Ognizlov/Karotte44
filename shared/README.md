@@ -6,6 +6,7 @@ Ein Who-Liked-Account gilt für Who Liked, Falsche Frage und Duell. Mäxchen lä
 - `art/` – alle Profilbilder, Rahmen und Hintergründe als 3D-Szenen (siehe unten)
 - `profil.js`, `profil.html` – Profil-Modul für die beiden anderen Spiele, `konto.js` – deren Server-Teil
 - `levels.sql` – Datenbank-Ergänzung (XP, Belohnungen, Gutschriften)
+- `zaehler.sql` – Matchzähler auf den Startseiten (je Spiel, auch Gäste). Ein Match zählt, sobald die erste Runde aufgelöst ist
 
 `node shared/build.mjs` erzeugt `profil.txt`, `profil-version.js` und `konto.js` in `src/` und `duell/src/`.
 Beide Worker brauchen das Geheimnis `GAME_SECRET` (sein SHA-256 steht in der Tabelle `wl_secrets`).

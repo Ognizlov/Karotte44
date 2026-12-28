@@ -132,9 +132,21 @@ window.WLP = {
   get account() { return account; }, get token() { return account ? account.token : null; },
   on: (f) => subs.add(f), openLogin, openProfile, openShop, reward, egg: findEgg, drop: () => dropAccount(),
   avatars(m) { Object.assign(AVS, m); document.querySelectorAll("wl-av[p],wl-bg[p]").forEach((e) => { if (e.getAttribute("p") in m) e.draw(); }); },
-  has: (id) => !!AVS[id]
+  has: (id) => !!AVS[id],
+  // Match auf nur einem Handy für den Zähler melden
+  match: (g, id) => db.rpc("wl_match_handy", { p_game: g, p_id: id })
 };
-customElements.define("wl-av", WlAv); customElements.define("wl-bg", WlBg); customElements.define("wl-bar", WlBar);
+/* „Schon 123 Matches gespielt“ auf der Startseite: <wl-zahl g="ff"></wl-zahl>. Zeigt sofort die letzte bekannte Zahl und holt dann die neue. */
+class WlZahl extends HTMLElement {
+  async connectedCallback() {
+    const g = this.getAttribute("g"), k = "wl_zahl_" + g; let alt = null; try { alt = localStorage.getItem(k); } catch (e) {}
+    const zeig = (n) => { this.innerHTML = +n === 1 ? "Schon <b>1</b> Match gespielt" : `Schon <b>${de(+n)}</b> Matches gespielt`; };
+    if (+alt) zeig(alt);
+    const { data } = await db.rpc("wl_matches_zahl", {});
+    if (data && +data[g]) { zeig(data[g]); try { localStorage.setItem(k, data[g]); } catch (e) {} }
+  }
+}
+customElements.define("wl-zahl", WlZahl); customElements.define("wl-av", WlAv); customElements.define("wl-bg", WlBg); customElements.define("wl-bar", WlBar);
 if (account) refreshShop();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && account) refreshShop(); });
 })();

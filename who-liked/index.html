@@ -57,7 +57,8 @@
   body.inGame .logo { width:40px; height:40px; border-radius:13px; margin:0; }
   body.inGame .logo svg { width:22px; height:22px; }
   body.inGame h1 { font-size:1.6rem; }
-  body.inGame .sub { display:none; }
+  body.inGame .sub, body.inGame .zahl { display:none; }
+  .zahl { min-height:1.6em; margin:10px 0 0; font-weight:700; color:var(--muted); } .zahl b { font-family:var(--display); font-weight:800; font-size:1.2em; color:var(--text); }
 
   /* ---------- Karten ---------- */
   .card { position:relative; background:linear-gradient(180deg, rgba(30,25,48,.82), rgba(16,13,27,.78)); border:1px solid var(--line);
@@ -889,6 +890,7 @@
     </div>
     <h1>Who <span>liked?</span></h1>
     <p class="sub">Wer aus eurer Runde hat <em>dieses</em> Video geliked?</p>
+    <p id="zahl" class="zahl"></p>
   </header>
 
   <p id="configWarn" class="msg err" hidden>Supabase ist noch nicht eingerichtet: Trage SUPABASE_URL und SUPABASE_ANON_KEY im Script ganz unten ein.</p>
@@ -3628,7 +3630,7 @@ function leaveLocal(msg) {
   $("finalCard").hidden = true; $("revealCard").hidden = true; $("speedMeter").hidden = true;
   delete $("revealCard").dataset.key; confettiKey = "";
   $("embedFrame").removeAttribute("src"); resetNative();
-  $("screenHome").hidden = false; $("jsonFile").value = "";
+  $("screenHome").hidden = false; $("jsonFile").value = ""; zeigZahl();
   setText($("globalMsg"), msg || "", msg ? "err" : "");
 }
 /* Zurück in den Warteraum (nach „Nochmal spielen“): Spieler, Uploads und Lobby bleiben */
@@ -4622,6 +4624,16 @@ new MutationObserver(checkBadge).observe(document.body, { childList: true });
 addEventListener("resize", checkBadge);
 addEventListener("orientationchange", () => setTimeout(checkBadge, 300));
 setTimeout(checkBadge, 1500); setTimeout(checkBadge, 5000);
+
+/* „Schon 123 Matches gespielt“ auf der Startseite. Gezählt wird in der Datenbank (shared/zaehler.sql), auch Spiele von Gästen. */
+async function zeigZahl() {
+  const zeig = (n) => { if (+n) $("zahl").innerHTML = +n === 1 ? "Schon <b>1</b> Match gespielt" : `Schon <b>${(+n).toLocaleString("de-DE")}</b> Matches gespielt`; };
+  try { zeig(localStorage.getItem("wl_zahl_wl")); } catch (e) {}
+  if (!db) return;
+  const { data } = await db.rpc("wl_matches_zahl"); if (!data || !data.wl) return;
+  zeig(data.wl); try { localStorage.setItem("wl_zahl_wl", data.wl); } catch (e) {}
+}
+zeigZahl();
 
 /* Tab-Wechsel: beim Zurückkehren sofort aktualisieren */
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshLobby(); });

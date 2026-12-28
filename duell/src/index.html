@@ -41,6 +41,7 @@ input[type=text]{width:100%;font:600 17px Barlow,sans-serif;padding:12px 14px;mi
 .poster{width:100%;height:auto;display:block}
 .start h1{font-size:clamp(88px,30vw,170px);text-align:center;margin:12px 0 0;letter-spacing:.03em}
 .start .tag{font-size:19px;font-weight:700;text-align:center;margin:6px auto 22px;max-width:28ch;text-wrap:balance}
+wl-zahl{display:block;min-height:30px;text-align:center;font-weight:700;font-size:17px;margin:4px 0}wl-zahl b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;color:var(--red,#e3242b);letter-spacing:.02em}
 .joinrow{display:flex;gap:10px;margin-top:14px}
 .joinrow input{text-transform:uppercase;letter-spacing:.3em;font:400 26px Anton,sans-serif;text-align:center}
 .rules{margin:0;padding:0;list-style:none;display:grid;gap:12px}
@@ -252,7 +253,7 @@ function poster(){
 }
 function vStart(){
   const h=(location.hash||"").replace("#","").toUpperCase();
-  return `<main class="wrap start"><wl-bar></wl-bar>${poster()}<h1>Duell</h1><p class="tag">Zwei aus eurer Runde. Eine Frage. Alle stimmen ab, jeder am eigenen Handy.</p>
+  return `<main class="wrap start"><wl-bar></wl-bar>${poster()}<h1>Duell</h1><wl-zahl g="duell"></wl-zahl><p class="tag">Zwei aus eurer Runde. Eine Frage. Alle stimmen ab, jeder am eigenen Handy.</p>
   <button class="btn red w" data-a="create">Raum erstellen</button>
   <form id="jf" class="joinrow"><input type="text" id="jc" maxlength="4" placeholder="CODE" value="${/^[A-Z]{4}$/.test(h)?h:""}" autocomplete="off" autocapitalize="characters" aria-label="Raumcode"><button class="btn blue">Beitreten</button></form>
   <section class="panel" style="margin-top:26px"><h3 style="font-size:28px;margin-bottom:12px">So läuft's</h3><ol class="rules">

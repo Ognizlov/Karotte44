@@ -4,7 +4,7 @@ import HTML from './index.html';
 import { MODES } from './questions.js';
 import PROFIL from './profil.txt';
 import PV from './profil-version.js';
-import { login, award } from './konto.js';
+import { login, award, match } from './konto.js';
 
 const MAX_PLAYERS = 20;
 const STALE_MS = 12 * 3600 * 1000;
@@ -126,7 +126,7 @@ export class Lobby extends DurableObject {
       // 12 XP pro beantworteter Frage, 10 pro enttarntem Imposter, 20 fürs Entkommen
       rows.push({ p, xp: Math.min(200, 12 + hits * 10 + (esc ? 20 : 0)), coins: Math.min(40, hits * 4 + (esc ? 6 : 0)), rounds: 1, hits });
     }
-    return this.pay('r' + r.no, rows);
+    return Promise.all([this.pay('r' + r.no, rows), r.no === 1 && match(this.env, 'ff', s.code + '-' + s.gid)]);
   }
 
   payFinal() {

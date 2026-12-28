@@ -19,6 +19,10 @@ export async function login(env, token) {
   console.log('login', r.code, r.msg);
   return r.code === 'P0401' ? { gone: true } : { down: true };
 }
+// Match für den Zähler auf der Startseite melden (zählt je Schlüssel einmal, auch mit lauter Gästen)
+export async function match(env, game, key) {
+  for (let i = 0; i < 3; i++) { const r = await rpc(env, 'wl_match', { p_game: game, p_key: key }); if (r.d) return; console.log('match', r.code, r.msg); if (r.code !== 'net') return; }
+}
 // rows: [{ acc, xp, coins, rounds, hits, games, wins }] → { [acc]: Ergebnis }; derselbe Schlüssel zählt pro Konto nur einmal
 export async function award(env, game, key, rows) {
   if (!rows.length) return {};

@@ -28,10 +28,23 @@ const FOLGE = `<div class="folge" aria-label="Rangfolge">${REIHE.map(w => `<span
 /* ---------- Szene (oder flacher Ersatz ohne WebGL) ---------- */
 let S = null;
 function ersatz() {
-  document.documentElement.classList.add('kein3d'); const o = $('ohne3d'); let w = [2, 1]; const m = () => o.innerHTML = `<div class="w2">${w.map(w1).join('')}</div>`, zu = x => o.classList.toggle('zu', x); m();
-  return { raender() {}, leer() { o.innerHTML = ''; zu(false); }, held() { w = [2, 1]; m(); zu(false); }, offen(a) { if (a) w = a; m(); zu(false); }, verdeckt(a) { w = a; m(); zu(true); }, async wurf(a, h) { zu(true); klang.klapper(); await warte(700); for (let i = 0; h && h() && i < 80; i++) { klang.klapper(); await warte(100); } if (a) w = a; m(); klang.knall(); }, guck(x) { zu(!x); }, async aufdecken(a) { w = a; m(); klang.trommel(); await warte(1000); zu(false); klang.auf(); } };
+  document.documentElement.classList.add('kein3d'); const o = $('ohne3d'); let w = [2, 1]; const m = () => o.innerHTML = `<div class="w2">${w.map(w1).join('')}</div>`, zu = x => { o.classList.toggle('zu', x); o.classList.remove('hoch'); }; m();
+  return { raender() {}, leer() { o.innerHTML = ''; zu(false); }, held() { w = [2, 1]; m(); zu(false); o.classList.add('hoch'); }, offen(a) { if (a) w = a; m(); zu(false); }, verdeckt(a) { w = a; m(); zu(true); }, async wurf(a, h) { zu(true); klang.klapper(); await warte(700); for (let i = 0; h && h() && i < 80; i++) { klang.klapper(); await warte(100); } if (a) w = a; m(); klang.knall(); }, guck(x) { zu(!x); }, async aufdecken(a) { w = a; m(); klang.trommel(); await warte(1000); zu(false); klang.auf(); } };
 }
 const bauSzene = () => { try { return szene($('buehne'), klang); } catch (e) { console.warn('ohne 3D', e); return ersatz(); } };
+
+/* ---------- Zähler ---------- */
+// Gemeinsamer Matchzähler aller Spiele (shared/zaehler.sql). Ohne Netz bleibt er still, das Spiel läuft trotzdem.
+const zaehler = (fn, d = {}) => fetch('https://jesxspepthitsldnfrsd.supabase.co/rest/v1/rpc/' + fn, { method: 'POST', keepalive: true, headers: { apikey: 'sb_publishable_8YNxKYL-EutITPLPOlOdvg_U1t_5rFB', 'content-type': 'application/json' }, body: JSON.stringify(d) }).then(r => r.ok ? r.json() : null).catch(() => null);
+async function zeigZahl() {
+  const zeig = n => { const z = $('zahl'); if (z && n) z.innerHTML = `Schon <b>${n.toLocaleString('de-DE')}</b> ${einz(n, 'Match', 'Matches')} gespielt`; };
+  zeig(lade('mx_zahl', 0)); await gemeldet; const d = await zaehler('wl_matches_zahl'); if (d && d.maexchen) { merke('mx_zahl', d.maexchen); zeig(d.maexchen); }
+}
+let gemeldet = null;
+function melde() {   // ein Match zählt, sobald die erste Runde entschieden ist
+  if (G.gemeldet || !s.ergebnis) return; G.gemeldet = 1; speicher();
+  const u = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); gemeldet = zaehler('wl_match_handy', { p_game: 'maexchen', p_id: u });
+}
 
 /* ---------- Mitspieler ---------- */
 let E = Object.assign({ leute: [], leben: 3, schuettel: true }, lade('mx_leute', {}));
@@ -43,11 +56,11 @@ const vergeben = n => E.leute.some(p => p.n.toLowerCase() === n.toLowerCase());
 
 /* ---------- Startseite ---------- */
 let G = null, s = null, beschaeftigt = false;
-const hero = () => { scrollTo(0, 0); S.held(); S.raender(26, innerHeight * .62 + 62, true); };
+const hero = () => { scrollTo(0, 0); S.held(); S.raender(26, innerHeight * .62 + 88, true); };
 const leeren = () => { G = s = null; merke('mx_spiel', null); document.body.classList.remove('guckt'); };
 function start() {
   leeren();
-  app.innerHTML = `<main class="start"><div class="kopf"><h1>Mäxchen</h1><p>Zwei Würfel. Einer lügt.</p></div>
+  app.innerHTML = `<main class="start"><div class="kopf"><h1>Mäxchen</h1><p>Zwei Würfel. Einer lügt.</p><p class="zahl" id="zahl"></p></div>
   <section class="blatt"><h2>Wer spielt mit?</h2><p class="leise klein">Tragt alle Namen ein, so wie ihr sitzt. Das Handy geht dann reihum.</p>
     <form class="dazu" id="dazu"><input type="text" id="nm" maxlength="14" placeholder="Name eingeben" aria-label="Name" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="k kl">Dazu</button></form>
     <p class="fehler" id="lf" role="alert"></p>
@@ -63,7 +76,7 @@ function start() {
   };
   $('sch').checked = E.schuettel; $('sch').onchange = e => { E.schuettel = e.target.checked; sichere(); };
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { E.leben = +b.dataset.l; klang.tipp(); sichere(); liste(); });
-  $('los').onclick = neuesSpiel; liste(); hero();
+  $('los').onclick = neuesSpiel; liste(); hero(); zeigZahl();
 }
 const fehl = t => { const f = $('lf'); if (f) f.textContent = t; };
 function liste() {
@@ -78,7 +91,7 @@ function liste() {
 /* ---------- Spiel ---------- */
 const P = i => G.leute[i], N = i => esc(P(i).n);
 const speicher = () => merke('mx_spiel', G);
-function zieh(z) { zug(s, z); G.zuege.push(z); speicher(); }
+function zieh(z) { zug(s, z); G.zuege.push(z); speicher(); melde(); }
 function neuesSpiel() {
   if (E.leute.length < MIN_SPIELER) return;
   klang.wecken(); wach(); if (E.schuettel) sensor(true);

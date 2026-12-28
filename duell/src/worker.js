@@ -1,7 +1,7 @@
 import HTML from './index.html';
 import PROFIL from './profil.txt';
 import PV from './profil-version.js';
-import { login, award } from './konto.js';
+import { login, award, match } from './konto.js';
 // Duell – Echtzeit-Partyspiel. Worker liefert die Seite aus, ein Durable Object pro Raum hält den Spielzustand.
 const LET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
@@ -263,6 +263,7 @@ export class Room {
     } else labels.push("Patt");
     S.res = { va, vb, win, d, xp, labels };
     this.pay("r" + S.round, rows, true);
+    if (S.round === 1) match(this.env, "duell", S.code + "-" + S.gid);
     S.hist.push({ q: S.q, a: A, b: B, na, nb, win });
     S.phase = "reveal";
     this.after(6200, () => this.afterReveal());

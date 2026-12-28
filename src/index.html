@@ -23,6 +23,7 @@ h1{font-size:clamp(40px,11vw,60px)}
 h2{font-size:clamp(28px,7vw,40px);margin-bottom:8px}
 p{margin:.4em 0}
 .sub{color:var(--soft);font-weight:700}
+wl-zahl{display:block;min-height:24px;margin:8px 0;color:var(--soft);font-weight:800;font-size:16px}wl-zahl b{font-family:"Luckiest Guy",Impact,sans-serif;font-weight:400;font-size:21px;color:var(--hot);letter-spacing:.5px}
 .card{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:20px;box-shadow:6px 6px 0 var(--line);margin:18px 0}
 button,input{font:inherit}
 button{cursor:pointer;border:3px solid var(--line);border-radius:16px;min-height:52px;padding:10px 20px;font-weight:900;font-size:18px;background:var(--hot);color:#fff;box-shadow:4px 4px 0 var(--line);transition:transform .08s}
@@ -241,6 +242,7 @@ function home(msg=''){
   net.stop();atHome=true;const acc=WLP.account;
   app.innerHTML=`<div class="pop"><wl-bar></wl-bar>
   <h1>Falsche Frage</h1>
+  <wl-zahl g="ff"></wl-zahl>
   <p class="sub">Alle kriegen dieselbe Frage. Bis auf den Imposter. Und der weiß es nicht mal.</p>
   ${hero}
   <div class="card">
@@ -515,6 +517,7 @@ function revealScreen(){
 }
 function resultScreen(){
   const imp=players[round.imp],caught=round.vote===round.imp;
+  if(roundNo===1)WLP.match('ff',uid());   // Zähler auf der Startseite
   if(caught)players.forEach((p,i)=>{if(i!==round.imp)scores[p]=(scores[p]||0)+1});else scores[imp]=(scores[imp]||0)+2;
   const ranked=[...players].sort((a,b)=>scores[b]-scores[a]);
   app.innerHTML=`<div class="pop">
