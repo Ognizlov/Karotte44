@@ -145,7 +145,7 @@ window.draw = (n) => {
   sg.translate(W / 2, 1000);
   sg.scale(punch, punch);
   sg.translate(-W / 2, -1000);
-  s.fn(sg, local, { w: (k) => (s.ws[k]?.start ?? 0) - s.from, dur: s.to - s.from, T: t, bass: kick });
+  s.fn(sg, local, { n: s.ws.length, w: (k) => (s.ws[k]?.start ?? 0) - s.from, dur: s.to - s.from, T: t, bass: kick });
 
   // whip pans and zoom cuts between shots
   const IN = 0.15, OUT = 0.085, next = shots[i + 1], left = s.to - t;

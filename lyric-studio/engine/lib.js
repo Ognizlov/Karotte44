@@ -47,6 +47,7 @@ export function poly(g, pts, { fill, stroke, lw = 5, close = true } = {}) {
 }
 export const rect = (g, x, y, w, h, o) => poly(g, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], o);
 export function circle(g, x, y, r, { fill, stroke, lw = 5 } = {}) {
+  if (r <= 0) return; // springy easings dip below zero
   g.beginPath();
   g.arc(x, y, Math.max(0, r), 0, 7);
   if (fill) { g.fillStyle = fill; g.fill(); }
@@ -55,6 +56,7 @@ export function circle(g, x, y, r, { fill, stroke, lw = 5 } = {}) {
 // Yellow light over black turns olive, so big glows use amber instead.
 const warm = (c) => (c === C.gold ? '#ff9410' : c);
 export function haze(g, x, y, r, color, a = 0.5) {
+  if (r <= 0) return; // springy easings dip below zero
   if (r > 200) color = warm(color);
   const f = g.createRadialGradient(x, y, 0, x, y, r);
   f.addColorStop(0, color);

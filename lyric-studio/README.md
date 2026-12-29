@@ -46,6 +46,13 @@ Text (`text.js`, eine Liste von Wörtern pro Zeile) liegen nicht im Repo, weil e
 öffentlich ist. Beides vor dem Bauen in den Ordner legen. Größere Bausteine
 (Autos, Feuer, Pokal, Uhr, Schlangen ...) stehen in `engine/parts.js`.
 
+## Klassiker mit eigenem Rap
+
+`songs/frei` („Die Gedanken sind frei“, Volkslied) und `songs/erlkoenig` („Erlkönig“,
+Goethe, 1782) sind gemeinfrei. Beat und Stimme sind selbst gemacht:
+`python rapsong.py <song> <Ordner mit Aufnahmen>` legt jede Zeile aus `rap.json`
+auf einen Takt und schreibt `audio.wav` und `vocals.wav`.
+
 ## Technik
 
 - `align.py` findet den Zeitpunkt jedes Wortes und misst den Bass. Liegt eine

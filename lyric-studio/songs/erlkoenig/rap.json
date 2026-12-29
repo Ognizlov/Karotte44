@@ -1,0 +1,7 @@
+{"bpm": 96, "style": "gallop", "takes": [
+ ["e0.wav", ["Wer reitet so spät durch Nacht und Wind", "Es ist der Vater mit seinem Kind", "Er hat den Knaben wohl in dem Arm", "er fasst ihn sicher er hält ihn warm"]],
+ ["e1.wav", ["Mein Sohn was birgst du so bang dein Gesicht"]],
+ ["k0.wav", ["Siehst Vater du den Erlkönig nicht", "Den Erlenkönig mit Kron und Schweif"]],
+ ["e2.wav", ["Mein Sohn es ist ein Nebelstreif"]],
+ ["k1.wav", ["Mein Vater mein Vater und hörest du nicht", "was Erlenkönig mir leise verspricht"]],
+ ["e3.wav", ["Dem Vater grauset's er reitet geschwind", "er hält in Armen das ächzende Kind", "erreicht den Hof mit Mühe und Not", "In seinen Armen das Kind war tot"]]]}

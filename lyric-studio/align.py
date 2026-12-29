@@ -5,6 +5,7 @@ speech model) and measures the bass, which makes the picture pulse.
 A clean vocal track in songs/<name>/vocals.wav is used for the words if present.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -14,6 +15,7 @@ import librosa
 import numpy as np
 import torch
 
+os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "true")  # its download thread kept the program from ending
 ROOT = Path(__file__).parent
 MODEL = "jonatasgrosman/wav2vec2-large-xlsr-53-german"
 FPS = 60
