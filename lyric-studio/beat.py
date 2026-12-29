@@ -13,7 +13,7 @@ import soundfile as sf
 from scipy.signal import butter, fftconvolve, sosfilt
 
 SR = 48000
-BPM = 100
+BPM = 82
 BEAT = 60 / BPM
 BAR = 4 * BEAT
 BARS = 9
@@ -135,6 +135,18 @@ def stretch(y, rate):
         return sf.read(f"{d}/b.wav")[0]
 
 
+def tighten(y, hit, keep=0.05):
+    """Shorten breaths inside a line; returns the audio and the new time of the last word."""
+    level = np.convolve(np.abs(y), np.ones(960) / 960, "same")
+    quiet = level < 0.035 * level.max()
+    edge = np.flatnonzero(np.diff(np.r_[0, quiet, 0]))
+    drop = np.zeros(len(y), bool)
+    for a, b in zip(edge[::2], edge[1::2]):
+        if b - a > (keep + 0.04) * SR and a > 0.1 * SR and b < len(y) - 0.1 * SR:
+            drop[a + int(keep * SR / 2) : b - int(keep * SR / 2)] = True
+    return y[~drop], hit - drop[: int(hit * SR)].sum() / SR
+
+
 def rap(path):
     """Last stressed word of every line lands on beat 4."""
     from align import words
@@ -150,11 +162,11 @@ def rap(path):
         a, z = line[0]["start"], line[-1]["end"]
         hit = line[-1]["start"]
         stop = min(z + 0.14, timed[b + 1][0]["start"] - 0.02 if b + 1 < len(timed) else z + 0.3)
-        cut = y[int(max(0, a - 0.03) * SR) : int(stop * SR)].copy()
+        cut, hit = tighten(y[int(max(0, a - 0.03) * SR) : int(stop * SR)].copy(), hit - a + 0.03)
         cut[-900:] *= np.linspace(1, 0, 900)
-        rate = np.clip((hit - a) / (3 * BEAT - 0.02), 0.72, 1.45)
+        rate = np.clip(hit / (3 * BEAT), 0.72, 1.62)
         cut = stretch(cut, rate)
-        print(f"{b + 1}: {hit - a:.2f}s  rate {rate:.2f}  {' '.join(w['w'] for w in line)}")
+        print(f"{b + 1}: {hit:.2f}s  rate {rate:.2f}  {' '.join(w['w'] for w in line)}")
         add(track, cut / np.sqrt((cut**2).mean()) * 0.13, b * BAR + 0.0)
     v = filt(track, "high", 95)
     v = np.tanh(v * 2.4) / 1.6
