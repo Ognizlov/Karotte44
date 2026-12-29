@@ -17,8 +17,11 @@ const run = (cmd, a) => { const r = spawnSync(cmd, a, { stdio: 'inherit' }); if 
 
 fs.mkdirSync(work, { recursive: true });
 const song = (await import(`${dir}/song.js`)).default;
-fs.writeFileSync(`${work}/song.json`, JSON.stringify(song.lines?.map((l) => l.text) ?? []));
-if (!stills || !fs.existsSync(`${work}/timeline.json`)) run(process.env.PYTHON || 'python3', ['-W', 'ignore', `${root}/align.py`, name]);
+const text = JSON.stringify(song.lines?.map((l) => l.text) ?? []), age = (f) => (fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0);
+if (!age(`${work}/song.json`) || fs.readFileSync(`${work}/song.json`, 'utf8') !== text) fs.writeFileSync(`${work}/song.json`, text);
+const sounds = fs.readdirSync(dir).filter((f) => /^(audio|vocals)\./.test(f)).map((f) => age(`${dir}/${f}`));
+// the timing only has to be measured again when the text or the sound changed
+if (age(`${work}/timeline.json`) < Math.max(age(`${work}/song.json`), age(`${root}/align.py`), ...sounds)) run(process.env.PYTHON || 'python3', ['-W', 'ignore', `${root}/align.py`, name]);
 const tl = JSON.parse(fs.readFileSync(`${work}/timeline.json`));
 
 let chromium;
