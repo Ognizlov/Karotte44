@@ -1,4 +1,7 @@
 import { W, H, C, clamp, lerp, out, back, rng, at } from './lib.js';
+import { use } from './kit.js';
+import * as print from './print.js';
+import * as pixel from './pixel.js';
 
 const canvas = document.getElementById('c');
 const g = canvas.getContext('2d', { alpha: false });
@@ -29,6 +32,7 @@ function parse(line, words) {
 window.boot = async (name, timeline) => {
   tl = timeline;
   song = (await import(`../songs/${name}/song.js`)).default;
+  if (song.look) return collage();
   await Promise.all([document.fonts.load('100px Anton'), document.fonts.load('700 30px Inter')]);
   await document.fonts.ready;
   shots = [];
@@ -97,7 +101,39 @@ function text(t) {
 
 const bass = (t) => tl.bass[Math.min(tl.bass.length - 1, Math.max(0, Math.round(t * tl.fps)))] || 0;
 
+// ---- looks "print" and "pixel": shots by time instead of by lyric line
+const L = { print, pixel };
+let sheetA, sheetB, small, soft;
+async function collage() {
+  await Promise.all([document.fonts.load('100px Anton'), document.fonts.load('32px "Press Start 2P"')]);
+  const [w, h] = song.look === 'pixel' ? [W / 4, H / 4] : [W, H];
+  sheetA = layer(w, h); sheetB = layer(w, h); small = layer(w, h); soft = layer(W / 8, H / 8);
+  L[song.look].init(rng(3));
+  shots = song.shots.map(([from, fn], i) => ({ from, fn, to: song.shots[i + 1]?.[0] ?? tl.frames / tl.fps }));
+}
+function sheet(c, i, t) {
+  const s = shots[i], x = c.getContext('2d', { willReadFrequently: song.look === 'pixel' }), q = L[song.look].FPS;
+  const k = c.width / W, slow = Math.floor((t - s.from) * q + 1e-6) / q, kick = bass(t);
+  x.setTransform(k, 0, 0, k, 0, 0);
+  x.globalAlpha = 1;
+  use(x, song.look);
+  const z = 1 + 0.018 * kick;
+  if (song.look === 'print') { x.translate(W / 2, 1000); x.scale(z, z); x.translate(-W / 2, -1000); }
+  s.fn(x, Math.max(0, slow), { at: (abs) => abs - s.from, dur: s.to - s.from, T: Math.floor(t * q) / q, bass: kick, t: t - s.from });
+}
+function drawLook(n) {
+  const t = n / tl.fps, i = Math.max(0, shots.findLastIndex((s) => t >= s.from - 1e-6)), look = L[song.look], IN = song.look === 'print' ? 0.2 : 0.22;
+  const k = i ? clamp((t - shots[i].from) / IN) : 1, goal = song.look === 'pixel' ? small.getContext('2d', { willReadFrequently: true }) : g;
+  sheet(sheetB, i, t);
+  g.globalAlpha = 1;
+  if (k < 1) { sheet(sheetA, i - 1, shots[i].from - 0.001); look.join(goal, sheetA, sheetB, k, i); } else goal.drawImage(sheetB, 0, 0);
+  if (song.look === 'pixel') { look.snap(goal); look.finish(g, small, soft, bass(t)); return; }
+  (song.words || []).forEach(([from, s, to], j) => { if (t >= from && t < to) print.word(g, s, t - from, to - t, j * 11); });
+  look.finish(g, n);
+}
+
 window.draw = (n) => {
+  if (song.look) return drawLook(n);
   const t = n / tl.fps;
   const i = Math.max(0, shots.findLastIndex((s) => t >= s.from)), s = shots[i], local = t - s.from;
   const kick = bass(t);

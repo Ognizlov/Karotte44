@@ -75,7 +75,7 @@ def main(name):
     lines = [[re.sub(r"^[rgb]:", "", w) for w in re.split(r"[\s|/]+", t) if w] for t in json.loads((work / "song.json").read_text())]
     mix = next(p for p in sorted(folder.glob("audio.*")))
     voc = folder / "vocals.wav"
-    timed = words(librosa.load(voc if voc.exists() else mix, sr=16000)[0], lines)
+    timed = words(librosa.load(voc if voc.exists() else mix, sr=16000)[0], lines) if lines else []
     y, sr = librosa.load(mix, sr=16000)
     spec = np.abs(librosa.stft(y, n_fft=1024, hop_length=80))
     low = spec[2:9].sum(0)
@@ -86,7 +86,7 @@ def main(name):
         a = int(n / FPS * sr / 80)
         e = max(e * 0.86, min(1.0, hit[a : a + 4].max(initial=0) / top) ** 1.5)
         env[n] = e
-    end = min(timed[-1][-1]["end"] + 0.12, len(y) / sr)
+    end = min(timed[-1][-1]["end"] + 0.12, len(y) / sr) if timed else len(y) / sr
     (work / "timeline.json").write_text(json.dumps({"fps": FPS, "frames": len(env), "end": round(end, 3), "lines": timed, "bass": np.round(env, 3).tolist()}))
     for line in timed:
         print("  ".join(f"{w['w']} {w['start']:.2f}" for w in line))

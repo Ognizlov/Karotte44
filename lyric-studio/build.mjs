@@ -16,7 +16,8 @@ const stills = args.includes('--stills') ? args[args.indexOf('--stills') + 1].sp
 const run = (cmd, a) => { const r = spawnSync(cmd, a, { stdio: 'inherit' }); if (r.status) process.exit(r.status || 1); };
 
 fs.mkdirSync(work, { recursive: true });
-fs.writeFileSync(`${work}/song.json`, JSON.stringify((await import(`${dir}/song.js`)).default.lines.map((l) => l.text)));
+const song = (await import(`${dir}/song.js`)).default;
+fs.writeFileSync(`${work}/song.json`, JSON.stringify(song.lines?.map((l) => l.text) ?? []));
 if (!stills || !fs.existsSync(`${work}/timeline.json`)) run(process.env.PYTHON || 'python3', ['-W', 'ignore', `${root}/align.py`, name]);
 const tl = JSON.parse(fs.readFileSync(`${work}/timeline.json`));
 
@@ -57,7 +58,7 @@ if (!stills) {
   fs.mkdirSync(`${root}/out`, { recursive: true });
   const audio = fs.readdirSync(dir).find((f) => f.startsWith('audio.'));
   run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(tl.fps), '-i', `${to}/%05d.jpg`, '-i', `${dir}/${audio}`,
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '256k',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', song.look === 'print' ? '27' : '18' /* paper grain is costly */, '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '256k',
     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-movflags', '+faststart', '-shortest', `${root}/out/${name}.mp4`]);
   fs.rmSync(to, { recursive: true });
 }

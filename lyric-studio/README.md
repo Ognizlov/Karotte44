@@ -2,7 +2,8 @@
 
 Macht aus einem Song und seinem Text ein Hochkant-Video (1080×1920, 60 fps):
 Der Text erscheint Wort für Wort genau dann, wenn er gesungen wird, und zu jeder
-Zeile gibt es ein eigenes animiertes Bild im Neon-Look.
+Zeile gibt es ein eigenes animiertes Bild. Drei Looks: Neon (`stahl`),
+Papier-Collage (`papier`) und Pixel-Arcade (`arcade`).
 
 ## Neuer Song
 
@@ -27,6 +28,16 @@ Einzelne Bilder zum Prüfen: `node build.mjs <name> --stills 1.5,4,8.2`
   kommt. So knallt der Effekt genau auf das Wort. `c.bass` pulsiert mit dem Bass.
 - Fertige Bausteine in `engine/lib.js`: Figuren, Wolf, Krone, Stadt, Regen,
   Strahlen, Splitter, Infokarte und mehr
+
+## Looks „print“ und „pixel“
+
+`songs/papier/song.js` und `songs/arcade/song.js` haben statt Textzeilen feste
+Zeiten: `look: 'print'` oder `'pixel'`, `shots: [[Sekunde, Bild], ...]` und bei
+„print“ `words: [[von, 'WORT', bis], ...]`. `c.at(5.08)` rechnet eine Zeit aus dem
+Song in die Zeit des Bildes um. Bausteine liegen in `engine/kit.js` (Figur mit
+Fernseherkopf, Pokal, Uhr, Krone, Feuer ...).
+
+`loop.py` baut dazu ein eigenes Instrumental im passenden Tempo.
 
 ## Technik
 
