@@ -1,0 +1,7 @@
+{
+  "name": "lyric-studio",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "@fontsource/anton": "^6.0.0", "@fontsource/inter": "^6.0.0" }
+}
