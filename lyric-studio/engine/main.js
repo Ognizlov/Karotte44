@@ -35,6 +35,7 @@ window.boot = async (name, timeline) => {
   if (song.look) return collage();
   await Promise.all([document.fonts.load('100px Anton'), document.fonts.load('700 30px Inter')]);
   await document.fonts.ready;
+  if (song.lead) for (const l of tl.lines) for (const w of l) w.start = Math.max(0, w.start - song.lead); // words a touch early feel tighter
   shots = [];
   pages = [];
   song.lines.forEach((line, i) => {

@@ -365,3 +365,5 @@ export default {
   ],
   outro,
 };
+
+export { devil, water, rock, moon };

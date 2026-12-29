@@ -2,3 +2,9 @@ node_modules/
 work/
 out/
 __pycache__/
+
+# finished songs and their lyrics stay on this machine, the repo is public
+songs/party/audio.*
+songs/party/text.js
+songs/3065/audio.*
+songs/3065/text.js

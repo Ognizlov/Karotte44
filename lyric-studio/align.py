@@ -17,6 +17,7 @@ import torch
 ROOT = Path(__file__).parent
 MODEL = "jonatasgrosman/wav2vec2-large-xlsr-53-german"
 FPS = 60
+SAY = {"300": "dreihundert"}  # digits have to be spelled the way they are sung
 
 
 def viterbi(logp, ids, blank):
@@ -59,7 +60,7 @@ def words(audio, lines):
     ids, owner = [], []
     for li, line in enumerate(lines):
         for wi, w in enumerate(line):
-            for ch in re.sub(r"[^a-zäöüß]", "", w.lower()):
+            for ch in re.sub(r"[^a-zäöüß]", "", SAY.get(w, w).lower()):
                 if ch in vocab:
                     ids.append(vocab[ch])
                     owner.append((li, wi))

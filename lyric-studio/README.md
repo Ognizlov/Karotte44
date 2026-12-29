@@ -39,6 +39,13 @@ Fernseherkopf, Pokal, Uhr, Krone, Feuer ...).
 
 `loop.py` baut dazu ein eigenes Instrumental im passenden Tempo.
 
+## Fertige Songs (Neon-Look)
+
+`songs/party` und `songs/3065` enthalten nur die Animationen. Song (`audio.*`) und
+Text (`text.js`, eine Liste von Wörtern pro Zeile) liegen nicht im Repo, weil es
+öffentlich ist. Beides vor dem Bauen in den Ordner legen. Größere Bausteine
+(Autos, Feuer, Pokal, Uhr, Schlangen ...) stehen in `engine/parts.js`.
+
 ## Technik
 
 - `align.py` findet den Zeitpunkt jedes Wortes und misst den Bass. Liegt eine
