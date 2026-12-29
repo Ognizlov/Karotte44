@@ -40,7 +40,7 @@ def viterbi(logp, ids, blank):
     s = S - 1 if score[-1] > score[-2] else S - 2
     path = [s]
     for t in range(T - 1, 0, -1):
-        s -= came[t, s]
+        s -= int(came[t, s])
         path.append(s)
     path = np.array(path[::-1])
     return [(np.flatnonzero(path == 2 * k + 1)[0], np.flatnonzero(path == 2 * k + 1)[-1]) for k in range(len(ids))]

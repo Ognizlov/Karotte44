@@ -14,22 +14,23 @@ function block(g, t, c) {
   city(g, { seed: 4, h: 0.6, a: 0.8 });
   ground(g, C.red, c.T);
   const r = rng(12);
-  g.save();
-  g.translate(j, lerp(-1100, 0, k) + Math.abs(j) * 0.5);
-  for (const [cx, w, w2, top, fl] of [[215, 150, 185, 700, 12], [865, 150, 185, 660, 12], [540, 210, 262, 545, 15]]) {
+  for (const [cx, w, w2, top, fl, land] of [[215, 150, 185, 700, 12, c.w(0)], [865, 150, 185, 660, 12, c.w(1)], [540, 210, 262, 545, 15, hit]]) {
+    g.save();
+    g.translate(j, lerp(-1100, 0, cue(t, land - 0.12, 0.14, inn)) + Math.abs(j) * 0.5);
     poly(g, [[cx - w, top], [cx + w, top], [cx + w2, HZ], [cx - w2, HZ]], { fill: '#0b0b10', stroke: C.red, lw: 7 });
     const n = w > 200 ? 7 : 5;
     for (let y = 0; y < fl; y++) for (let x = 0; x < n; x++) {
       const v = (y + 0.5) / (fl + 0.3), ww = lerp(w, w2, v), px = cx + ((x + 0.5) / n - 0.5) * 2 * ww * 0.9, py = lerp(top + 14, HZ, v);
-      const on = r() > 0.55, when = hit + 0.05 + r() * 0.5, lit = on && t > when;
+      const on = r() > 0.55, when = hit + 0.05 + r() * 0.5, lit = on && t > (land < hit ? land : when);
       g.globalAlpha = lit ? 0.65 + 0.35 * Math.sin(c.T * 9 + x * y) ** 2 : 1;
       rect(g, px - ww / n * 0.55, py - 17, ww / n * 1.1, 30, { fill: lit ? C.gold : '#16161d' });
       g.globalAlpha = 1;
     }
     poly(g, [[cx, top], [cx, top - 70]], { stroke: C.red, lw: 5, close: false });
     if (Math.sin(c.T * 8) > 0) haze(g, cx, top - 72, 46, C.red, 1);
+    g.restore();
+    if (land < hit) { shock(g, cx, HZ, t - land, C.red, { r: 420 }); burst(g, cx, HZ, t - land, { n: 18, colors: ['#3a3a46', C.red], v: 900, seed: cx }); }
   }
-  g.restore();
   if (k >= 1) { shock(g, W / 2, HZ, t - hit, C.red, { r: 900 }); burst(g, W / 2, HZ, t - hit, { n: 46, colors: ['#3a3a46', C.red, C.gold], v: 1500, seed: 3 }); flash(g, t - hit, 0.35); }
   person(g, { x: 540, h: 360, color: C.gold, y: HZ + 150, back: true, pose: { aL: [-13, 6], aR: [13, -6], lL: [-7, -3], lR: [7, 3] } });
   dust(g, c.T, C.red);
