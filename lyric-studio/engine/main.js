@@ -36,6 +36,7 @@ window.boot = async (name, timeline) => {
   await Promise.all([document.fonts.load('100px Anton'), document.fonts.load('700 30px Inter')]);
   await document.fonts.ready;
   if (song.lead) for (const l of tl.lines) for (const w of l) w.start = Math.max(0, w.start - song.lead); // words a touch early feel tighter
+  if (song.end) tl.end = song.end; // the last picture may start before the last word has faded
   shots = [];
   pages = [];
   song.lines.forEach((line, i) => {
@@ -50,7 +51,8 @@ window.boot = async (name, timeline) => {
   if (song.outro) {
     g.font = '250px Anton';
     const s = song.title.toUpperCase();
-    pages.push({ size: 250, from: tl.end + 0.35, to: Infinity, rows: [[{ s, color: C.white, hot: true, t: tl.end + 0.35, w: g.measureText(s).width }]] });
+    const at0 = tl.end + (song.titleAfter ?? 0.35);
+    pages.push({ size: 250, from: at0, to: Infinity, rows: [[{ s, color: C.white, hot: true, t: at0, w: g.measureText(s).width }]] });
   }
 
   const r = rng(77);
