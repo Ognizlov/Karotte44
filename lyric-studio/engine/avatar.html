@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><canvas id="c" width="2160" height="2160"></canvas>
+<script type="module">
+// Round profile pictures in the look of the videos. Everything important stays inside the circle.
+import { C, circle, haze, poly, at, bust, crown, rng, rays, burst } from './lib.js';
+import { path, line, dimmed, glint } from './parts.js';
+import { SNAKE, FIRE, STEEL, runes, dragon, medusa } from './myth.js';
+const S = 1080, K = 2, cv = document.getElementById('c'), out = cv.getContext('2d', { alpha: false });
+const layer = (n) => Object.assign(document.createElement('canvas'), { width: n, height: n });
+const back = (g, col, p = 0.6) => { g.fillStyle = '#050507'; g.fillRect(0, 0, S, S); haze(g, 540, 480, 760, col, p); };
+const moon = (g, x, y, R, col = '#dfe8ff', spot = '#b9c8ec') => { haze(g, x, y, R * 2, col, 0.45); circle(g, x, y, R, { fill: col }); const r = rng(14); g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.clip(); for (let i = 0; i < 16; i++) { const a = r() * 7, d = r() * R * 0.9; g.globalAlpha = 0.45; circle(g, x + Math.cos(a) * d, y + Math.sin(a) * d, R * (0.05 + r() * 0.13), { fill: spot }); } g.restore(); };
+const sparks = (g, n, cols, seed = 2) => { const r = rng(seed); for (let i = 0; i < n; i++) { const a = r() * 6.283, d = 300 + r() * 230, s = 3 + r() * 6; g.globalAlpha = 0.4 + 0.6 * r(); circle(g, 540 + Math.cos(a) * d, 540 + Math.sin(a) * d, s, { fill: cols[i % cols.length] }); } g.globalAlpha = 1; };
+const phones = (g, x, y, s, col) => at(g, x, y, () => { path(g, 'M-226 20 C-262 -380 262 -380 226 20', { stroke: col, lw: 54 }); path(g, 'M-226 20 C-262 -380 262 -380 226 20', { stroke: '#120c02', lw: 32 }); for (const q of [-1, 1]) { g.beginPath(); g.roundRect(q * 232 - 52, -70, 104, 210, 44); g.fillStyle = '#120c02'; g.fill(); g.strokeStyle = col; g.lineWidth = 13; g.stroke(); g.beginPath(); g.roundRect(q * 240 - 22, -30, 44, 130, 20); g.fillStyle = col; g.fill(); haze(g, q * 240, 35, 150, col, 0.6); } }, { s });
+const ring = (g, R, c1, c2) => { const r = rng(9); for (let i = 0; i < 84; i++) { const a = i / 84 * 6.283, h = 16 + 62 * Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.37 + 1)) + 14 * r(); line(g, [[540 + Math.sin(a) * R, 540 - Math.cos(a) * R], [540 + Math.sin(a) * (R + h), 540 - Math.cos(a) * (R + h)]], i % 2 ? c1 : c2, 13); } };
+
+const pics = {
+  // hood with headphones inside a sound ring
+  sound(g) { back(g, C.red, 0.55); ring(g, 418, C.red, C.gold); moon(g, 540, 470, 330); g.save(); g.beginPath(); g.arc(540, 540, 408, 0, 7); g.clip(); bust(g, 540, 570, 1.12, { color: C.red, eye: C.gold, glow: 0.9, lw: 15 }); phones(g, 540, 560, 1.12, C.gold); g.restore(); circle(g, 540, 540, 408, { stroke: C.red, lw: 9 }); },
+  // king with a dragon around him
+  king(g) { back(g, C.gold, 0.45); rays(g, 540, 540, C.gold, 0.2, { a: 0.3, n: 20 }); moon(g, 540, 470, 330, '#ffcf6a', '#f0a838'); sparks(g, 40, [C.gold, FIRE]); bust(g, 540, 610, 1.06, { color: C.red, eye: C.gold, glow: 1, lw: 15 }); crown(g, 540, 330, 1.25); dragon(g, (q) => { const a = 2.7 + q * 4.62, R = 420 - 50 * Math.max(0, q - 0.8) * 5; return [540 + R * Math.cos(a), 530 + R * Math.sin(a)]; }, 0.6, { color: '#ff5a48', w: 58, jaw: 0.8, eye: C.gold, fill: '#16060a' }); },
+  medusa(g) { back(g, SNAKE, 0.45); runes(g, 540, 540, 500, 0.4, SNAKE, { a: 0.45 }); sparks(g, 30, [SNAKE, '#fff']); medusa(g, 540, 600, 1.12, 0.5, { eye: '#fff', power: 1.2 }); },
+  // wolf king
+  wolf(g) { back(g, C.ice, 0.6); moon(g, 540, 480, 380); sparks(g, 40, ['#fff', C.ice]); const A = C.ice; at(g, 540, 590, () => { path(g, 'M-330 620 C-300 300 -250 200 -196 120 C-226 20 -190 -90 -150 -130 L-176 -300 L-62 -186 L62 -186 L176 -300 L150 -130 C190 -90 226 20 196 120 C250 200 300 300 330 620 Z', { fill: '#080a12', stroke: A, lw: 16 }); for (const q of [-1, 1]) { path(g, `M${q * 152} -236 L${q * 142} -150 L${q * 88} -182 Z`, { fill: '#142244', stroke: A, lw: 6 }); poly(g, [[q * 34, -34], [q * 142, -84], [q * 128, -14], [q * 70, 0]], { fill: C.red }); haze(g, q * 88, -34, 210, C.red, 1); path(g, `M${q * 22} -66 C${q * 60} -92 ${q * 110} -118 ${q * 158} -136`, { stroke: A, lw: 12 }); path(g, `M${q * 60} 20 C${q * 70} 90 ${q * 120} 130 ${q * 196} 120`, { stroke: dimmed(A, 0.7), lw: 8 }); for (let i = 0; i < 4; i++) line(g, [[q * (120 + 20 * i), 190 + i * 74], [q * (170 + 22 * i), 240 + i * 78]], A, 10); } path(g, 'M-92 60 C-74 14 74 14 92 60 L104 132 L-104 132 Z', { fill: '#0d1224', stroke: A, lw: 11 }); poly(g, [[-36, 34], [36, 34], [0, 78]], { fill: A }); path(g, 'M-104 128 L104 128 L78 262 L-78 262 Z', { fill: '#3a0309', stroke: A, lw: 11 }); for (let i = 0; i < 6; i++) { const L = i === 0 || i === 5 ? 60 : 34; poly(g, [[-98 + i * 33, 134], [-82 + i * 33, 134 + L], [-66 + i * 33, 134]], { fill: '#fff' }); poly(g, [[-74 + i * 25, 256], [-62 + i * 25, 224], [-50 + i * 25, 256]], { fill: '#fff' }); } }, { s: 1.12 }); crown(g, 540, 336, 1.0, { r: 0 }); },
+};
+window.draw = (name) => {
+  const s = layer(S * K), g = s.getContext('2d'); g.scale(K, K); pics[name](g);
+  out.globalAlpha = 1; out.globalCompositeOperation = 'source-over'; out.drawImage(s, 0, 0);
+  for (const [n, blur, amt] of [[540, 7, 0.42], [216, 8, 0.36]]) { const l = layer(n), x = l.getContext('2d'); x.filter = `blur(${blur}px)`; x.drawImage(s, 0, 0, n, n); out.globalCompositeOperation = 'screen'; out.globalAlpha = amt; out.drawImage(l, 0, 0, S * K, S * K); }
+  out.globalCompositeOperation = 'source-over'; out.globalAlpha = 1; const v = out.createRadialGradient(S, S, S * 0.7, S, S, S * 1.4); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.8)'); out.fillStyle = v; out.fillRect(0, 0, S * K, S * K);
+  const f = layer(S), y = f.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(cv, 0, 0, S, S); return f.toDataURL('image/png');
+};
+window.names = Object.keys(pics);
+</script>
