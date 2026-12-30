@@ -52,7 +52,8 @@ window.boot = async (name, timeline) => {
     g.font = '250px Anton';
     const s = song.title.toUpperCase();
     const at0 = tl.end + (song.titleAfter ?? 0.35);
-    pages.push({ size: 250, from: at0, to: Infinity, rows: [[{ s, color: C.white, hot: true, t: at0, w: g.measureText(s).width }]] });
+    const wide = g.measureText(s).width, fit = Math.min(1, 940 / wide);
+    pages.push({ size: 250 * fit, from: at0, to: Infinity, rows: [[{ s, color: C.white, hot: true, t: at0, w: wide * fit }]] });
   }
 
   const r = rng(77);
