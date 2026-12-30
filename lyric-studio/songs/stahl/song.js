@@ -213,7 +213,7 @@ function die(g, x, y, s, n, r, gold) {
 }
 
 // ------------------------------------------------ 5  Wölfe
-function moon(g, y, T) { haze(g, 540, y, 760, '#8fb2ff', 0.4); circle(g, 540, y, 330, { fill: '#dfe8ff' }); const r = rng(14); for (let i = 0; i < 13; i++) { const a = r() * 7, d = r() * 260; g.globalAlpha = 0.5; circle(g, 540 + Math.cos(a) * d, y + Math.sin(a) * d, 14 + r() * 44, { fill: '#b9c8ec' }); g.globalAlpha = 1; } }
+function moon(g, y, T) { haze(g, 540, y, 760, '#8fb2ff', 0.4); circle(g, 540, y, 330, { fill: '#c2cde9' }); const r = rng(14); for (let i = 0; i < 13; i++) { const a = r() * 7, d = r() * 260; g.globalAlpha = 0.5; circle(g, 540 + Math.cos(a) * d, y + Math.sin(a) * d, 14 + r() * 44, { fill: '#8c9bc6' }); g.globalAlpha = 1; } }
 function trees(g, off, seed = 2) { const r = rng(seed); for (let i = 0; i < 16; i++) { const x = ((((i * 130 + r() * 60 - off) % 2080) + 2080) % 2080) - 500, h = 330 + r() * 320; poly(g, [[x - 9, HZ], [x, HZ - h], [x + 9, HZ]], { fill: '#060609' }); for (let k = 1; k < 5; k++) poly(g, [[x, HZ - h + k * 62 - 60], [x - 28 - k * 15, HZ - h + k * 74], [x + 28 + k * 15, HZ - h + k * 74]], { fill: '#060609' }); } }
 function wolves(g, t, c) {
   const n = c.w(3), k = cue(t, n - 0.05, 0.35);

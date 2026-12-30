@@ -54,15 +54,18 @@ export function circle(g, x, y, r, { fill, stroke, lw = 5 } = {}) {
   if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
 }
 // Yellow light over black turns olive, so big glows use amber instead.
+const mixA = (c, a) => (/^#[0-9a-f]{6}$/i.test(c) ? c + Math.round(a * 255).toString(16).padStart(2, '0') : 'transparent');
 const warm = (c) => (c === C.gold ? '#ff9410' : c);
 export function haze(g, x, y, r, color, a = 0.5) {
   if (r <= 0) return; // springy easings dip below zero
   if (r > 200) color = warm(color);
+  // Clean look: glow hugs its source. Big ones only tint the black, they must never read as fog.
   const f = g.createRadialGradient(x, y, 0, x, y, r);
   f.addColorStop(0, color);
-  f.addColorStop(1, 'transparent');
+  f.addColorStop(0.45, mixA(color, 0.28));
+  f.addColorStop(1, mixA(color, 0));
   g.save();
-  g.globalAlpha *= clamp(a);
+  g.globalAlpha *= clamp(a) * (r > 200 ? 0.42 : 0.62);
   g.globalCompositeOperation = 'lighter';
   g.fillStyle = f;
   g.fillRect(x - r, y - r, 2 * r, 2 * r);
@@ -166,7 +169,7 @@ export function rays(g, x, y, color, T, { n = 14, r = 1500, a = 0.25, spin = 0.2
   f.addColorStop(0, warm(color));
   f.addColorStop(1, 'transparent');
   g.fillStyle = f;
-  g.globalAlpha *= a;
+  g.globalAlpha *= a * 0.6;
   g.beginPath();
   for (let i = 0; i < n; i++) {
     const w = Math.PI / n / 2, m = (i * 2 * Math.PI) / n;
@@ -203,9 +206,11 @@ export function streaks(g, T, color, { n = 26, v = 2600, y0 = 640, y1 = HZ - 10,
   }
   g.restore();
 }
-export function flash(g, t, a = 0.8, color = '#fff', dur = 0.16) {
+/** A hit. Kept to a short, faint tint: full white frames look like haze. */
+export function flash(g, t, a = 0.8, color = '#fff', dur = 0.1) {
+  dur = Math.min(dur, 0.1);
   if (t < 0 || t > dur) return;
-  g.globalAlpha = a * (1 - t / dur);
+  g.globalAlpha = 0.16 * a * (1 - t / dur);
   g.fillStyle = color;
   g.fillRect(-300, -300, W + 600, H + 600);
   g.globalAlpha = 1;

@@ -9,7 +9,7 @@ const layer = (w, h) => Object.assign(document.createElement('canvas'), { width:
 const scene = layer(W, H), sg = scene.getContext('2d');
 const b1 = layer(W / 4, H / 4), b2 = layer(W / 10, H / 10);
 const COLORS = { r: C.red, g: C.gold, b: C.ice };
-let song, tl, shots, pages, grain, vignette;
+let song, tl, shots, pages, vignette;
 
 /** "Kam aus dem r:Block, | wo er / g:steht" -> pages > rows > words with times. */
 function parse(line, words) {
@@ -56,11 +56,6 @@ window.boot = async (name, timeline) => {
     pages.push({ size: 250 * fit, from: at0, to: Infinity, rows: [[{ s, color: C.white, hot: true, t: at0, w: wide * fit }]] });
   }
 
-  const r = rng(77);
-  grain = layer(270, 480);
-  const n = grain.getContext('2d'), im = n.createImageData(270, 480);
-  for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data.set([v, v, v, 255], i); }
-  n.putImageData(im, 0, 0);
   vignette = g.createRadialGradient(W / 2, 1000, 500, W / 2, 1000, 1250);
   vignette.addColorStop(0, 'rgba(0,0,0,0)');
   vignette.addColorStop(1, 'rgba(0,0,0,.85)');
@@ -91,7 +86,7 @@ function text(t) {
           for (let q = k < 0.98 || bye ? 5 : 0; q > 0; q--) { g.globalAlpha = 0.13 * (1 - bye); g.fillStyle = w.color; g.fillText(w.s, 0, -q * 16 * (1 - k + bye)); }
           g.globalAlpha = clamp(k * 1.6) * (1 - bye);
           g.shadowColor = w.color;
-          g.shadowBlur = (w.hot ? 38 : 24) + 26 * bass(t);
+          g.shadowBlur = (w.hot ? 16 : 7) + 8 * bass(t);
           g.fillStyle = w.color;
           g.fillText(w.s, 0, 0);
           g.shadowBlur = 0;
@@ -151,7 +146,7 @@ window.draw = (n) => {
   s.fn(sg, local, { n: s.ws.length, w: (k) => (s.ws[k]?.start ?? 0) - s.from, dur: s.to - s.from, T: t, bass: kick });
 
   // whip pans and zoom cuts between shots
-  const IN = 0.15, OUT = 0.085, next = shots[i + 1], left = s.to - t;
+  const IN = 0.11, OUT = 0.05, next = shots[i + 1], left = s.to - t;
   const a = i && local < IN ? 1 - out(local / IN) : 0, b = next && left < OUT ? (1 - left / OUT) ** 2 : 0;
   const k = a || b, cut = a ? s.cut : next?.cut, dir = (a ? i : i + 1) % 2 ? 1 : -1;
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -159,21 +154,23 @@ window.draw = (n) => {
   g.globalAlpha = 1;
   g.fillStyle = '#050507';
   g.fillRect(0, 0, W, H);
-  const N = k > 0.02 ? 24 : 1;
+  const N = k > 0.12 ? 12 : 1; // a hint of motion blur, gone after a few frames
+  g.filter = 'contrast(1.12) saturate(1.15)'; // deep blacks, clear colours
   for (let q = 0; q < N; q++) {
     g.globalAlpha = 1 / (q + 1);
     const f = N > 1 ? q / (N - 1) - 0.5 : 0;
     if (cut === 'zoom') {
-      const z = 1 + k * (a ? 0.5 : 0.35) + f * k * 0.5;
+      const z = 1 + k * (a ? 0.5 : 0.35) + f * k * 0.14;
       g.drawImage(scene, W / 2 - (W * z) / 2, 1000 - 1000 * z, W * z, H * z);
-    } else g.drawImage(scene, dir * ((a ? 1 : -1) * k * 260 + f * k * 420), 0);
+    } else g.drawImage(scene, dir * ((a ? 1 : -1) * k * 300 + f * k * 110), 0);
   }
   g.globalAlpha = 1;
+  g.filter = 'none';
 
-  // bloom
-  for (const [c, blur, amt] of [[b1, 5, 0.5], [b2, 7, 0.42 + 0.25 * kick]]) {
+  // bloom: only what is really bright, close to the line
+  for (const [c, blur, amt] of [[b1, 3, 0.3], [b2, 4, 0.1 + 0.08 * kick]]) {
     const x = c.getContext('2d');
-    x.filter = `blur(${blur}px) brightness(1.15)`;
+    x.filter = `brightness(.8) contrast(1.9) blur(${blur}px)`;
     x.drawImage(canvas, 0, 0, c.width, c.height);
     x.filter = 'none';
     g.globalCompositeOperation = 'screen';
@@ -189,11 +186,6 @@ window.draw = (n) => {
   g.fillStyle = top;
   g.fillRect(0, 0, W, 640);
   text(t);
-  g.globalCompositeOperation = 'overlay';
-  g.globalAlpha = 0.07;
-  g.drawImage(grain, -((n * 97) % 200), -((n * 61) % 200), W + 200, H + 200);
-  g.globalCompositeOperation = 'source-over';
-  g.globalAlpha = 1;
 };
 window.grab = (n) => { window.draw(n); return canvas.toDataURL('image/jpeg', 0.94); };
 window.shots = () => shots.map((s) => [s.from, s.to]);
