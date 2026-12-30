@@ -12,7 +12,38 @@ const sparks = (g, n, cols, seed = 2) => { const r = rng(seed); for (let i = 0; 
 const phones = (g, x, y, s, col) => at(g, x, y, () => { path(g, 'M-226 20 C-262 -380 262 -380 226 20', { stroke: col, lw: 54 }); path(g, 'M-226 20 C-262 -380 262 -380 226 20', { stroke: '#120c02', lw: 32 }); for (const q of [-1, 1]) { g.beginPath(); g.roundRect(q * 232 - 52, -70, 104, 210, 44); g.fillStyle = '#120c02'; g.fill(); g.strokeStyle = col; g.lineWidth = 13; g.stroke(); g.beginPath(); g.roundRect(q * 240 - 22, -30, 44, 130, 20); g.fillStyle = col; g.fill(); haze(g, q * 240, 35, 150, col, 0.6); } }, { s });
 const ring = (g, R, c1, c2) => { const r = rng(9); for (let i = 0; i < 84; i++) { const a = i / 84 * 6.283, h = 16 + 62 * Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.37 + 1)) + 14 * r(); line(g, [[540 + Math.sin(a) * R, 540 - Math.cos(a) * R], [540 + Math.sin(a) * (R + h), 540 - Math.cos(a) * (R + h)]], i % 2 ? c1 : c2, 13); } };
 
+const PINK = '#ff5fa8', ROSE = '#ff9ccb', LILA = '#8a5cff';
+const half = (g, fn) => { for (const q of [-1, 1]) { g.save(); g.scale(q, 1); fn(q); g.restore(); } };
+const bez = (p) => p.reduce((d, [x, y], i) => d + (i === 0 ? `M${x} ${y}` : `${i % 3 === 1 ? ' C' : ' '}${x} ${y}`), '');
+const LENS = 'M0 60 C-84 6 -80 -52 -38 -52 C-18 -52 -5 -38 0 -26 C5 -38 18 -52 38 -52 C80 -52 84 6 0 60 Z';
+// Heart shaped glasses, middle of the bridge at 0 0.
+const loveShades = (g, s, frame = '#fff') => at(g, 0, 0, () => { path(g, 'M-20 -22 C-8 -34 8 -34 20 -22', { stroke: frame, lw: 11 }); half(g, (q) => at(g, 82, 0, () => { const f = g.createLinearGradient(0, -52, 0, 60); f.addColorStop(0, '#ff3d8f'); f.addColorStop(1, '#5a1fb0'); path(g, LENS, { fill: f, stroke: frame, lw: 11 }); g.save(); g.clip(new Path2D(LENS)); g.scale(q, 1); poly(g, [[-34, -60], [-12, -60], [-50, 60], [-72, 60]], { fill: 'rgba(255,255,255,.55)' }); poly(g, [[2, -60], [10, -60], [-28, 60], [-36, 60]], { fill: 'rgba(255,255,255,.4)' }); g.restore(); }, { r: 0.1 })); }, { s });
+const cups = (g, x, y, top, col = C.gold) => { const d = top ? `M${-x} ${y} C${-x} ${top} ${x} ${top} ${x} ${y}` : `M${-x} 0 A${x} ${x} 0 0 1 ${x} 0`; path(g, d, { stroke: col, lw: 46 }); path(g, d, { stroke: '#160f02', lw: 24 }); half(g, () => { g.beginPath(); g.roundRect(x - 40, y - 34, 84, 176, 38); g.fillStyle = '#160f02'; g.fill(); g.strokeStyle = col; g.lineWidth = 13; g.stroke(); g.beginPath(); g.roundRect(x - 4, y - 2, 26, 112, 13); g.fillStyle = col; g.fill(); }); };
+
 const pics = {
+  // long hair, heart glasses, headphones
+  girl(g) {
+    back(g, PINK, 0.14); ring(g, 418, PINK, C.gold); g.save(); g.beginPath(); g.arc(540, 540, 408, 0, 7); g.clip();
+    const sun = g.createLinearGradient(0, 180, 0, 800); sun.addColorStop(0, '#ffb35c'); sun.addColorStop(0.5, PINK); sun.addColorStop(1, LILA); circle(g, 540, 490, 336, { fill: sun }); g.save(); g.beginPath(); g.arc(540, 490, 339, 0, 7); g.clip(); for (let i = 0; i < 6; i++) { g.fillStyle = '#08050a'; g.fillRect(190, 560 + i * 44, 700, 7 + i * 4); } g.restore();
+    at(g, 540, 545, () => {
+      const O = [[0, -320], [168, -322], [234, -206], [236, -80], [238, 30], [212, 96], [246, 186], [276, 262], [262, 320], [300, 412]], I = [[0, -236], [16, -176], [62, -128], [114, -80], [152, -46], [126, 88], [138, 170], [149, 245], [128, 310], [150, 412]], mid = (t) => O.map(([x, y], i) => [x + (I[i][0] - x) * t, y + (I[i][1] - y) * t]);
+      half(g, () => path(g, `${bez(O)} L0 412 Z`, { fill: '#1a0613' }));
+      path(g, 'M-50 120 L-50 232 C-60 282 -190 292 -286 350 L-330 620 L330 620 L286 350 C190 292 60 282 50 232 L50 120 Z', { fill: '#120710', stroke: PINK, lw: 12 }); path(g, 'M-212 318 C-150 380 150 380 212 318 L330 620 L-330 620 Z', { fill: '#2a0a3a', stroke: LILA, lw: 11 });
+      path(g, 'M-50 226 C-24 262 24 262 50 226', { stroke: C.gold, lw: 9 }); path(g, 'M0 250 l9 18 20 3 -15 14 4 20 -18 -10 -18 10 4 -20 -15 -14 20 -3 Z', { fill: C.gold });
+      path(g, 'M0 -240 C104 -240 142 -120 136 -10 C131 84 72 168 0 188 C-72 168 -131 84 -136 -10 C-142 -120 -104 -240 0 -240 Z', { fill: '#1b0b17', stroke: PINK, lw: 12 });
+      path(g, 'M-15 62 Q0 74 15 62', { stroke: ROSE, lw: 8 }); path(g, 'M-50 114 C-30 94 -13 88 0 97 C13 88 30 94 50 114 C22 111 -22 111 -50 114 Z', { fill: '#ff2f6e' }); path(g, 'M-50 116 C-22 121 22 121 50 116 C28 156 -28 156 -50 116 Z', { fill: '#ff4f86' }); path(g, 'M-14 134 Q0 139 16 133', { stroke: '#ffd3e4', lw: 6 });
+      half(g, () => { path(g, `${bez(O)} C272 440 250 424 236 450 C224 420 204 430 192 448 C186 424 164 430 150 412 ${bez([...I].reverse()).slice(1).replace(/^\S+ \S+/, '')} Z`, { fill: '#3a0c28' }); for (const t of [0.2, 0.4, 0.6, 0.8]) path(g, bez(mid(t)), { stroke: dimmed(PINK, t === 0.4 ? 1 : 0.62), lw: 6 }); path(g, bez(I), { stroke: ROSE, lw: 11 }); path(g, bez(O), { stroke: ROSE, lw: 14 }); });
+      at(g, 0, -18, () => loveShades(g, 0.93)); cups(g, 236, -64, -416);
+    }, { s: 1.04 });
+    g.restore(); circle(g, 540, 540, 408, { stroke: PINK, lw: 10 });
+  },
+  // mirror ball with glasses and headphones
+  disco(g) {
+    back(g, LILA, 0.15); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + 0.1; g.save(); g.globalAlpha = 0.5; poly(g, [[540 + 300 * Math.cos(a), 560 + 300 * Math.sin(a)], [540 + 760 * Math.cos(a - 0.09), 560 + 760 * Math.sin(a - 0.09)], [540 + 760 * Math.cos(a + 0.09), 560 + 760 * Math.sin(a + 0.09)]], { fill: dimmed([PINK, C.gold, C.ice, LILA][i % 4], 0.5) }); g.restore(); }
+    const R = 330, rnd = rng(6), P = (la, lo) => [540 + R * Math.cos(la) * Math.sin(lo), 565 + R * Math.sin(la)]; circle(g, 540, 565, R, { fill: '#07060c' });
+    for (let j = 0; j < 14; j++) { const a = -1.5708 + j * 0.2244, b = a + 0.2244; for (let i = 0; i < 14; i++) { const u = -1.5708 + i * 0.2244, v = u + 0.2244, m = (u + v) / 2, n = (a + b) / 2, l = Math.max(0, Math.cos(n) * Math.cos(m) * 0.55 - Math.sin(n) * 0.35 - Math.sin(m) * 0.25), k = Math.min(1, 0.16 + 0.55 * l + 0.45 * rnd() ** 3); poly(g, [P(a, u), P(a, v), P(b, v), P(b, u)], { fill: dimmed(rnd() > 0.86 ? '#ffffff' : [PINK, LILA, C.ice, PINK, ROSE][Math.floor(rnd() * 5)], k), stroke: '#07060c', lw: 5 }); } }
+    circle(g, 540, 565, R, { stroke: ROSE, lw: 9 }); at(g, 540, 545, () => loveShades(g, 1.62)); at(g, 540, 565, () => cups(g, R + 24, -50, 0)); for (const [x, y, q] of [[404, 366, 78], [708, 744, 62]]) path(g, `M${x} ${y - q} Q${x + q * 0.1} ${y - q * 0.1} ${x + q} ${y} Q${x + q * 0.1} ${y + q * 0.1} ${x} ${y + q} Q${x - q * 0.1} ${y + q * 0.1} ${x - q} ${y} Q${x - q * 0.1} ${y - q * 0.1} ${x} ${y - q} Z`, { fill: '#fff' });
+  },
   // hood with headphones inside a sound ring
   sound(g) { back(g, C.red, 0.55); ring(g, 418, C.red, C.gold); moon(g, 540, 470, 330); g.save(); g.beginPath(); g.arc(540, 540, 408, 0, 7); g.clip(); bust(g, 540, 570, 1.12, { color: C.red, eye: C.gold, glow: 0.9, lw: 15 }); phones(g, 540, 560, 1.12, C.gold); g.restore(); circle(g, 540, 540, 408, { stroke: C.red, lw: 9 }); },
   // king with a dragon around him
