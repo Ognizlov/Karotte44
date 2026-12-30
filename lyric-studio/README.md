@@ -41,7 +41,7 @@ Fernseherkopf, Pokal, Uhr, Krone, Feuer ...).
 
 ## Fertige Songs (Neon-Look)
 
-`songs/party`, `songs/3065`, `songs/neymar`, `songs/doppelpack`, `songs/maerchen` und `songs/dior` enthalten nur die Animationen. Song (`audio.*`) und
+`songs/party`, `songs/3065`, `songs/neymar`, `songs/doppelpack`, `songs/maerchen`, `songs/dior` und `songs/bergs` enthalten nur die Animationen. Song (`audio.*`) und
 Text (`text.js`, eine Liste von Wörtern pro Zeile) liegen nicht im Repo, weil es
 öffentlich ist. Beides vor dem Bauen in den Ordner legen. Größere Bausteine
 (Autos, Feuer, Pokal, Uhr, Schlangen ...) stehen in `engine/parts.js`, die Sagenwelt

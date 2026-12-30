@@ -4,6 +4,7 @@ import {
   sky, ground, dust, rain, rays, burst, shock, streaks, flash, hud, person, bust, crown,
 } from '../../engine/lib.js';
 import { shake, path, line, dimmed, bolt, smoke, spot } from '../../engine/parts.js';
+import { horse } from '../../engine/horse.js';
 import { moon } from '../stahl/song.js';
 
 const K = '#58e6a0', DK = '#1d4a38'; // the king and his forest
@@ -19,23 +20,6 @@ function trees(g, off, seed, h0, col, { n = 9, gap = 210, lw = 5, fill = '#06070
     twig(x, HZ - h * 0.55, b * 0.55, h * 0.24, 2); twig(x, HZ - h * 0.72, -b * 0.6, h * 0.2, 2); twig(x + b * w * 0.4, HZ - h * 0.93, b * 0.12, h * 0.16, 2);
     poly(g, [[x - w * 1.5, HZ + 6], [x - w * 0.7, HZ - h * 0.45], [x - w * 0.3 + b * 8, HZ - h], [x + w * 0.3 + b * 8, HZ - h], [x + w * 0.8, HZ - h * 0.45], [x + w * 1.7, HZ + 6]], { fill, stroke: col, lw });
   }
-}
-
-/** Galloping horse, y = hooves, facing right. */
-function horse(g, x, y, s, ph, color = C.red, { stand = 0, eye = C.white } = {}) {
-  const P = ph * 6.283, amp = 1 - stand, lift = amp * 16 * Math.sin(P), rock = amp * 0.05 * Math.cos(P);
-  const leg = (hx, hy, o, hind) => { const a = amp * 0.85 * Math.sin(P + o), b = a + (hind ? -1 : 1) * amp * (0.35 + 0.6 * Math.max(0, Math.cos(P + o))) * (hind ? 1 : -1), k = [hx + Math.sin(a) * 104, hy + Math.cos(a) * 104]; return [[hx, hy], k, [k[0] + Math.sin(b) * 106, k[1] + Math.cos(b) * 106]]; };
-  const far = [leg(-128, -196, 0.5, 1), leg(118, -196, 2.7, 0)], near = [leg(-146, -200, 0, 1), leg(134, -200, 2.1, 0)];
-  const body = 'M-176 -250 C-120 -296 40 -286 96 -300 C150 -350 176 -420 218 -452 L232 -490 L252 -456 C290 -440 322 -392 344 -368 C350 -346 330 -334 312 -340 C284 -352 262 -362 240 -360 C222 -320 206 -240 168 -196 C120 -156 -60 -160 -110 -166 C-170 -170 -204 -206 -176 -250 Z';
-  at(g, x, y - lift, () => {
-    const tail = [[-172, -246]]; for (let i = 1; i < 6; i++) tail.push([-172 - i * 44 * (1 - 0.6 * stand), -246 + (stand ? i * 34 : i * 8) + 16 * Math.sin(P * 1.0 + i * 0.9)]);
-    const all = (grow, c) => { for (const l of [...far, ...near]) { line(g, l.slice(0, 2), c, 36 + grow); line(g, l.slice(1), c, 22 + grow); line(g, [l[2], [l[2][0] + 13, l[2][1] + 4]], c, 24 + grow); } line(g, tail, c, 26 + grow); path(g, body, { fill: c, stroke: c, lw: 4 + grow }); };
-    all(14, color); all(0, C.ink);
-    for (const l of near) { line(g, l.slice(0, 2), dimmed(color), 40); line(g, l.slice(0, 2), C.ink, 34); }
-    for (let i = 0; i < 7; i++) { const f = i / 6, mx = lerp(104, 222, f), my = lerp(-306, -460, f); line(g, [[mx, my], [mx - 46, my - 8 + 10 * Math.sin(P + i)], [mx - 84, my + 14 + 14 * Math.sin(P + i * 1.3)]], color, 8); }
-    haze(g, 270, -412, 40, eye, 0.9); circle(g, 270, -412, 7, { fill: eye });
-  }, { s, r: rock });
-  return lift * s;
 }
 
 /** Father and child on the horse. */
