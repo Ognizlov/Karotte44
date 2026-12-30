@@ -41,11 +41,12 @@ Fernseherkopf, Pokal, Uhr, Krone, Feuer ...).
 
 ## Fertige Songs (Neon-Look)
 
-`songs/party`, `songs/3065`, `songs/neymar` und `songs/doppelpack` enthalten nur die Animationen. Song (`audio.*`) und
+`songs/party`, `songs/3065`, `songs/neymar`, `songs/doppelpack` und `songs/maerchen` enthalten nur die Animationen. Song (`audio.*`) und
 Text (`text.js`, eine Liste von Wörtern pro Zeile) liegen nicht im Repo, weil es
 öffentlich ist. Beides vor dem Bauen in den Ordner legen. Größere Bausteine
 (Autos, Feuer, Pokal, Uhr, Schlangen ...) stehen in `engine/parts.js`, die Sagenwelt
-(Drache, Medusa, Richter, Stadion, Ball, Felge ...) in `engine/myth.js`.
+(Drache, Medusa, Richter, Stadion, Ball, Felge ...) in `engine/myth.js`, das Liebespaar in
+`engine/pair.js`. `intro` ist ein Bild vor der ersten Zeile, `fix` setzt falsch gemessene Wörter neu.
 
 ## Klassiker mit eigenem Rap
 

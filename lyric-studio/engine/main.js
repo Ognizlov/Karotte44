@@ -37,12 +37,13 @@ window.boot = async (name, timeline) => {
   await document.fonts.ready;
   if (song.lead) for (const l of tl.lines) for (const w of l) w.start = Math.max(0, w.start - song.lead); // words a touch early feel tighter
   if (song.end) tl.end = song.end; // the last picture may start before the last word has faded
-  shots = [];
+  for (const [l, w, at0] of song.fix || []) tl.lines[l][w].start = at0; // words the alignment got wrong
+  shots = song.intro ? [{ from: 0, fn: song.intro, cut: 'zoom', ws: [] }] : [];
   pages = [];
   song.lines.forEach((line, i) => {
     const ws = tl.lines[i];
     pages.push(...parse(line, ws));
-    line.shots.forEach(([word, fn, cut = 'whip'], k) => shots.push({ from: k || i ? ws[word].start - 0.07 : 0, fn, cut, ws }));
+    line.shots.forEach(([word, fn, cut = 'whip'], k) => shots.push({ from: k || i || song.intro ? ws[word].start - 0.07 : 0, fn, cut, ws }));
   });
   if (song.outro) shots.push({ from: tl.end, fn: song.outro, cut: 'zoom', ws: [] });
   shots.forEach((s, i) => { s.to = shots[i + 1]?.from ?? tl.frames / tl.fps; });

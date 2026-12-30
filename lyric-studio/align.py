@@ -19,7 +19,7 @@ os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "true")  # its download 
 ROOT = Path(__file__).parent
 MODEL = "jonatasgrosman/wav2vec2-large-xlsr-53-german"
 FPS = 60
-SAY = {"300": "dreihundert", "22": "zweiundzwanzig", "10": "zehn", "iPhone": "aifon", "Money": "mani", "E**": "ihs"}  # these have to be spelled the way they are sung
+SAY = {"300": "dreihundert", "22": "zweiundzwanzig", "10": "zehn", "iPhone": "aifon", "Money": "mani", "E**": "ihs", "iPhones": "aifons", "iCloud": "eiklaud", "Cops": "kops", "Young": "jang", "Player": "pleier"}  # these have to be spelled the way they are sung
 
 
 def viterbi(logp, ids, blank):
