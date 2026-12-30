@@ -162,6 +162,7 @@ export function rain(g, T, color = '#9db8ff', n = 70, a = 0.4) {
 
 // ------------------------------------------------------------- effects
 export function rays(g, x, y, color, T, { n = 14, r = 1500, a = 0.25, spin = 0.25 } = {}) {
+  if (a <= 0.002) return;
   g.save();
   g.translate(x, y);
   g.rotate(T * spin);

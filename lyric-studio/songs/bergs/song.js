@@ -3,10 +3,11 @@ import {
   W, H, HZ, C, clamp, lerp, out, inn, smooth, back, cue, mix, rng, at, poly, rect, circle, haze, type,
   sky, ground, dust, rays, burst, shock, streaks, hud, person, walk,
 } from '../../engine/lib.js';
-import { shake, path, line, dimmed, markup, fire, glint, bolt, eagle, snake, spot } from '../../engine/parts.js';
+import { shake, path, line, dimmed, markup, glint, bolt, eagle, snake, spot } from '../../engine/parts.js';
 import { SNAKE, STEEL, FIRE, curve, dragon, bill, coin, chain, wheel, runes } from '../../engine/myth.js';
 import { him, stars, heart } from '../../engine/pair.js';
 import { planet, ease } from '../../engine/space.js';
+import { flames as fire, breath, splash } from '../../engine/flames.js';
 import { horse } from '../../engine/horse.js';
 import { moon } from '../stahl/song.js';
 import words from './text.js';
@@ -35,8 +36,16 @@ function atlas(g, t, c) {
 }
 // 2  the dragon burns the treasure
 function hoard(g, t, c) {
-  const hit = c.w(3) + 0.02, k = cue(t, hit - 0.05, 0.25); night(g, c, FIRE, 0); for (let i = 0; i < 7; i++) path(g, `M${i * 180 - 70} 430 L${i * 180 - 10} ${600 + 90 * (i % 3)} L${i * 180 + 50} 430 Z`, { fill: '#100806', stroke: '#4a2a1c', lw: 6 }); ground(g, FIRE, c.T, { grid: false }); dragon(g, (q) => [lerp(1250, 470, q) + 40 * Math.sin(q * 9 + t * 4), 760 - 190 * Math.sin(q * 3.3) + 60 * q * q * 2 + 16 * Math.sin(t * 5 + q * 7)], c.T, { color: C.red, w: 74, jaw: 0.25 + 0.75 * k, eye: C.gold });
-  poly(g, [[60, 1720], [200, 1480], [350, 1400], [520, 1290], [660, 1390], [840, 1470], [1010, 1720]], { fill: '#120d05', stroke: C.gold, lw: 9 }); const r = rng(6); for (let i = 0; i < 54; i++) { const v = r(), x = 540 + (r() - 0.5) * 860 * v, y = 1360 + 350 * v; at(g, x, y, () => bill(g, 0.86, (r() - 0.5) * 1.4, ['500', '200', '100'][i % 3], mix(['#b77bff', '#ffd23a', '#46dd7c'][i % 3], '#5a2010', 0.6 * k)), {}); } if (k) { const L = clamp((t - hit + 0.05) / 0.18); for (let i = 0; i < 9; i++) { const q = i / 8 * L; at(g, lerp(430, 540, q), lerp(840, 1330, q), () => fire(g, 0, 60, 110 + 160 * q, 170 + 90 * q, c.T * 1.6 + i, { n: 5 }), { r: 0.25 }); } for (let i = 0; i < 6; i++) fire(g, 160 + i * 152, 1720, 250, (330 + 150 * Math.sin(i * 2)) * L, c.T + i, { n: 7 }); for (let i = 0; i < 24; i++) { const q = (t * 1.3 + r()) % 1; at(g, 200 + r() * 700 + 40 * Math.sin(q * 8 + i), 1500 - 900 * q, () => rect(g, -13, -8, 26, 16, { fill: q < 0.5 ? FIRE : '#3a2a24' }), { r: q * 9, a: 1 - q }); } } hero(g, { x: 880, y: 1850, h: 520, lw: 8, back: true, eyes: null, pose: { aL: [-34, 30], aR: [34, -30], lL: [-9, -3], lR: [9, 3] } }); shock(g, 540, 1420, t - hit, FIRE, { r: 1000 }); dust(g, c.T, FIRE, 80, { up: 380 });
+  const hit = c.w(3) - 0.04, k = cue(t, hit, 0.16), load = clamp((t - 0.05) / (hit - 0.05)), rec = t > hit ? 16 * Math.sin(t * 70) * Math.exp(-(t - hit) * 5) : 0, T = c.T; night(g, c, FIRE, 0); for (let i = 0; i < 7; i++) path(g, `M${i * 180 - 70} 430 L${i * 180 - 10} ${600 + 90 * (i % 3)} L${i * 180 + 50} 430 Z`, { fill: '#100806', stroke: '#4a2a1c', lw: 6 }); ground(g, FIRE, T, { grid: false });
+  // the heap, charring from the top
+  const burn = clamp((t - hit - 0.1) / 0.5); poly(g, [[-20, 1730], [130, 1510], [280, 1430], [440, 1330], [580, 1420], [760, 1500], [920, 1730]], { fill: mix('#120d05', '#2a0c04', burn), stroke: mix(C.gold, FIRE, burn), lw: 9 }); const r = rng(6); for (let i = 0; i < 56; i++) { const v = r(), x = 450 + (r() - 0.5) * 850 * v, y = 1395 + 320 * v, b = clamp(burn * 2.2 - v); at(g, x, y, () => bill(g, 0.86, (r() - 0.5) * 1.4, ['500', '200', '100'][i % 3], mix(['#b77bff', '#ffd23a', '#46dd7c'][i % 3], '#ff5a10', b)), {}); }
+  // head pulls back while the glow climbs the neck, then snaps forward
+  const back0 = smooth(load) * (1 - k), P = [[1330, 1160], [1230, 500], [820, 400 - 20 * back0], [610 + 60 * back0 + rec * 0.4, 800 - 60 * back0 + 26 * k + rec]], f = (q) => { const m = 1 - q, w = 9 * Math.sin(q * 9 + t * 5) * (1 - q); return [m ** 3 * P[0][0] + 3 * m * m * q * P[1][0] + 3 * m * q * q * P[2][0] + q ** 3 * P[3][0], m ** 3 * P[0][1] + 3 * m * m * q * P[1][1] + 3 * m * q * q * P[2][1] + q ** 3 * P[3][1] + w]; }, d = dragon(g, f, T, { color: C.red, w: 82, jaw: 0.15 + 0.35 * load + 0.75 * k, eye: k ? '#fff3b8' : C.gold }), M = d.mouth;
+  if (t < hit + 0.1) for (let i = 0; i < 4; i++) { const q = lerp(0.35, 0.93, load) - i * 0.035, p = f(Math.max(0.2, q)); haze(g, p[0], p[1], 120 - i * 12, '#ff7a12', 0.95 * load); circle(g, p[0], p[1], (26 - i * 4) * load, { fill: ['#fff3b8', '#ffc02a', '#ff7a12', '#e8330a'][i] }); }
+  if (!k) for (let i = 0; i < 16; i++) { const q = (t * 2.6 + r()) % 1, a = r() * TAU, l = 190 * (1 - q); circle(g, M[0] + Math.cos(a) * l, M[1] + Math.sin(a) * l, 3 + 5 * q, { fill: i % 2 ? '#ffc02a' : FIRE }); }
+  const E = [440, 1385], L = clamp((t - hit) / 0.13); if (k) { haze(g, ...M, 150, '#ffc02a', 1); for (const [x, y, w, h, s] of [[130, 1640, 280, 250, 3], [760, 1640, 290, 260, 4], [300, 1500, 260, 280, 5], [610, 1510, 260, 270, 6]]) fire(g, x, y, w, h * clamp((t - hit - 0.12) / 0.25), T + s, { n: 5, seed: s }); breath(g, M, E, L, T, { w: 250 }); splash(g, E[0], E[1] + 24, clamp((t - hit - 0.1) / 0.14), T, 1.15); for (const [x, w, h, s] of [[70, 300, 170, 7], [330, 340, 210, 8], [600, 340, 200, 9], [830, 260, 150, 11]]) fire(g, x, 1748, w, h * clamp((t - hit - 0.2) / 0.3), T + s, { n: 5, seed: s });
+    for (let i = 0; i < 26; i++) { const q = ((t - hit) * 1.1 + r()) % 1, x0 = 120 + r() * 700, s = 1 - 0.6 * q; at(g, x0 + 70 * Math.sin(q * 7 + i), 1480 - 780 * q, () => { rect(g, -24 * s, -13 * s, 48 * s, 26 * s, { fill: q < 0.35 ? '#7a2a10' : '#1c1412', stroke: q < 0.6 ? '#ff7a12' : '#5a2a1c', lw: 4 }); }, { r: q * 8 + i, a: clamp((1 - q) * 2) }); } }
+  hero(g, { x: 900, y: 1850, h: 520, lw: 8, back: true, eyes: null, pose: { aL: [-34, 30], aR: [34, -30], lL: [-9, -3], lR: [9, 3] } }); shock(g, ...E, t - hit - 0.12, FIRE, { r: 900 }); dust(g, T, FIRE, k ? 90 : 30, { up: 420 });
 }
 // 3  the forge
 function forge(g, t, c) {

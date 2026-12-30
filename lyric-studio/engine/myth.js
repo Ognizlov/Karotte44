@@ -45,6 +45,8 @@ export function dragon(g, f, T, { color = C.ice, w = 64, a = 1, jaw = 0.4, eye =
   poly(g, [[14, -22], [52, -28], [40, -10], [20, -12]], { fill: eye }); haze(g, 34, -18, 90, eye, 1); circle(g, 124, -18, 5, { fill: color });
   for (const q of [0, 1]) curve(g, [[122, -2 + q * 14], [160, 30 + q * 20], [130 + 20 * Math.sin(T * 4), 84 + q * 26], [70 + 34 * Math.sin(T * 3 + q), 128 + q * 20]], color, 4);
   g.restore();
+  const z = w / 52, m = [78, 26 + 14 * jaw]; // middle of the open mouth, for fire and the like
+  return { mouth: [hx + Math.cos(ang) * m[0] * z - Math.sin(ang) * m[1] * z * flip, hy + Math.sin(ang) * m[0] * z + Math.cos(ang) * m[1] * z * flip], ang: ang + flip * 0.2 };
 }
 
 /** Woman with snakes for hair and dark glasses. */
