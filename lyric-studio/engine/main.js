@@ -46,11 +46,12 @@ window.boot = async (name, timeline) => {
     pages.push(...parse(line, ws));
     line.shots.forEach(([word, fn, cut = 'whip'], k) => shots.push({ from: k || i || song.intro ? ws[word].start - 0.07 : 0, fn, cut, ws, say: line.text.replace(/[|/]/g, ' ').replace(/\b[rgb]:/g, '').split(/\s+/).filter(Boolean) }));
   });
-  if (song.outro) shots.push({ from: tl.end, fn: song.outro, cut: 'zoom', ws: [] });
+  if (Array.isArray(song.outro)) song.outro.forEach(([from, fn, cut = 'zoom']) => shots.push({ from, fn, cut, ws: [] }));
+  else if (song.outro) shots.push({ from: tl.end, fn: song.outro, cut: 'zoom', ws: [] });
   shots.forEach((s, i) => { s.to = shots[i + 1]?.from ?? tl.frames / tl.fps; });
   pages.forEach((p, i) => { p.to = pages[i + 1]?.from ?? tl.end; });
 
-  if (song.outro) {
+  if (song.outro && song.style !== 2) {
     g.font = '250px Anton';
     const s = song.title.toUpperCase();
     const at0 = tl.end + (song.titleAfter ?? 0.35);
@@ -100,6 +101,12 @@ function text(t) {
   }
 }
 
+/** Drums a song lists by hand: k kick, h hat, s snare fall from 1 to 0 after each hit; n counts the kicks, kt is the time since the last one. */
+function drums(t) {
+  const d = song.drums || {}, last = (l = []) => { const i = l.findLastIndex((x) => t >= x - 0.012); return [i, i < 0 ? 9 : t - l[i]]; };
+  const [n, kt] = last(d.k), [, st] = last(d.s), [hn, ht] = last(d.h), fall = (x, v) => Math.exp(-Math.max(0, x) * v);
+  return { k: fall(kt, 8), s: fall(st, 11), h: fall(ht, 18), n: n + 1, hn: hn + 1, kt };
+}
 const bass = (t) => tl.bass[Math.min(tl.bass.length - 1, Math.max(0, Math.round(t * tl.fps)))] || 0;
 
 // ---- looks "print" and "pixel": shots by time instead of by lyric line
@@ -141,11 +148,13 @@ window.draw = (n) => {
   sg.setTransform(1, 0, 0, 1, 0, 0);
   sg.globalAlpha = 1;
   sg.globalCompositeOperation = 'source-over';
-  const punch = 1 + 0.02 * kick + 0.012 * local;
+  const drum = song.style === 2 ? drums(t) : null;
+  const punch = drum ? 1.012 + 0.034 * drum.k + 0.014 * local : 1 + 0.02 * kick + 0.012 * local;
   sg.translate(W / 2, 1000);
   sg.scale(punch, punch);
+  if (drum) sg.rotate((drum.n % 2 ? 1 : -1) * 0.0045 * drum.k); // the camera takes every kick
   sg.translate(-W / 2, -1000);
-  s.fn(sg, local, { n: s.ws.length, w: (k) => (s.ws[k]?.start ?? 0) - s.from, s: (k) => (s.say?.[k] ?? '').toUpperCase(), dur: s.to - s.from, T: t, bass: kick });
+  s.fn(sg, local, { n: s.ws.length, w: (k) => (s.ws[k]?.start ?? 0) - s.from, s: (k) => (s.say?.[k] ?? '').toUpperCase(), dur: s.to - s.from, T: t, bass: kick, d: drum });
 
   // whip pans and zoom cuts between shots
   const IN = 0.11, OUT = 0.05, next = shots[i + 1], left = s.to - t;
