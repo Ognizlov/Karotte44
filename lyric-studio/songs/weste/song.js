@@ -1,7 +1,7 @@
 // Stairs, prison door, velcro, a hiding place and a gold chain; everything moves with the kick. The words are in text.js, which is not in the repo.
 import { W, H, clamp, lerp, out, back, smooth, at, circle, rng } from '../../engine/lib.js';
 import { S, ramp, gold, steel, slab, word, row, glow, tube, studio, cone, rough, sheen, eagle } from '../../engine/studio.js';
-import { screw, sprite, chain, hang, plaque, spark, woofer, sack, spine, beads, note, velcro, patch, digit, crack, brush } from '../../engine/props.js';
+import { screw, sprite, chain, hang, plaque, spark, woofer, sack, spine, beads, note, velcro, patch, digit, crack, brush } from '../../engine/objects.js';
 import words from './text.js';
 
 const G = '#35e06a', GOLD = '#ffc64a';
