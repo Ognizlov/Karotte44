@@ -23,7 +23,7 @@ def stairs(c):
     box((wd, 14, 0.4), stone, (0, -6.9, -0.2 - ri), bev=0)
     L = [(0, 1, 1.5), (1, 2, 0.8), (2, 3, 1.5), (3, 4, 0.8), (4, 5, 1.5), (5, 6, 0.8), (6, 7, 1.5)]; ws = []
     for k, st, size in L:
-        ws.append((sign(c.s(0, k), size, (0, st * tr + 0.42, st * ri), depth=0.3, bev=0.025, fit=4.3, stand=True), c.w(0, k) if k else 0.05))
+        ws.append((sign(c.s(0, k), size, (0, st * tr + 0.42, st * ri), depth=0.3, bev=0.025, fit=4.3, stand=True), c.w(0, k) if k else -0.2))
     bag = mat('bag', (0.012, 0.012, 0.013), 0, 0.3, coat=0.3, rough_var=0.12, rough_scale=5, bump=0.35, bump_scale=7, bump_detail=3); sacks = []
     for x, st, r, t0, sd, yaw in ((-2.55, 2.0, 0.92, 0.10, 1, 20), (2.6, 4.0, 0.95, 0.48, 2, 100), (-2.6, 6.0, 0.95, 0.80, 3, 200), (2.45, 8.0, 1.0, 1.05, 4, 300)):
         s = sack(bag, M['gold'], r, sd); s.location = (x, st * tr + 0.95, st * ri); s.rotation_euler.z = rad(yaw); sacks.append((s, t0, st * ri))
@@ -230,7 +230,7 @@ def medal(c):
     led = mat('ring', (0, 0, 0), emit=(1, 0.52, 0.18), power=2); obj(tube([(3.12 * math.cos(a), 0, 3.12 * math.sin(a)) for a in np.linspace(0, 6.2832, 200, endpoint=False)], 0.035, led, True, 10), (0, 1.56, -0.1))
     k1 = area((-4.5, -3, 3), (0, 0, 0), 1.0, 480, WARM, 7); area((4.5, -2.5, 0), (0, 0, 0), 0.6, 420, COLD, 7); sw = area((0, -5, 5), (0, 0, 0), 1.0, 420, (1, .93, .82), 4); cam = camera((0, -10, 0), (0, 0, 0), 50, 3.0); card(cam, 1.3, (1, .9, .74))
     def anim(t):
-        k = c.kick(t, 8); mv.location.y = 1.6 - 0.24 * k; power(led, 0.8 + 5 * k); piv.rotation_euler = (rad(-4.5) * k + rad(1.5) * math.sin(t * 7), rad(5) * math.sin(t * 4.2 + .6), 0); md.rotation_euler.z = rad(mix(46, -8, out(t / 1.1))); sw.location.x = mix(-6, 6, ease(t / c.len)); look(sw, (0, 0, 0))
+        k = c.kick(t, 8); mv.location.y = 1.6 - 0.24 * k; power(led, 0.8 + 5 * k); piv.rotation_euler = (rad(-4.5) * k + rad(1.5) * math.sin(t * 7), rad(2) * math.sin(t * 4.2 + .6), 0); md.rotation_euler.z = rad(mix(46, -8, out(t / 1.1))); sw.location.x = mix(-6, 6, ease(t / c.len)); look(sw, (0, 0, 0))
         cam_to(cam, (mix(-1.6, 0.2, out(t / .9)), mix(-5.6, -9.2, out(t / .8)) + 0.8 * ease(prog(t, .7, .6)), mix(-1.0, 0.15, out(t / .8))), (0, 0, mix(-.3, 0.2, out(t / .6))), (0, -.2, -.1), lens=50 + 2.8 * k)
     return anim
 

@@ -48,6 +48,17 @@ Text (`text.js`, eine Liste von Wörtern pro Zeile) liegen nicht im Repo, weil e
 (Drache, Medusa, Richter, Stadion, Ball, Felge ...) in `engine/myth.js`, das Liebespaar in
 `engine/pair.js`, das Weltall (Planeten, Rakete, Sternbilder, Schwarzes Loch) in `engine/space.js`. `intro` ist ein Bild vor der ersten Zeile, `fix` setzt falsch gemessene Wörter neu.
 
+## Echtes 3D (`film/`)
+
+`songs/weste/film.py` ist ein 3D-Film mit Blender (Cycles) statt gezeichneter Bilder. Benötigt: `pip install bpy fonttools brotli`.
+
+1. `python film/font.py` legt die Schriften an.
+2. `python film/film.py weste --stills 4,8.2 --scale 35` rechnet einzelne Bilder zum Prüfen.
+3. `python film/film.py weste --scale 80 --samples 10` rechnet alle Bilder (mehrere Stunden, setzt nach einem Abbruch fort).
+4. `film/cut.sh weste 3.55 17.46` macht daraus mit dem Sound `out/weste-3d.mp4`.
+
+Bausteine: `film/kit.py` (Material, Licht, Kamera, Kette, Buchstaben), `film/things.py` (Geld, Schilder, Krone, Glasscherben ...).
+
 ## Klassiker mit eigenem Rap
 
 `songs/frei` („Die Gedanken sind frei“, Volkslied) und `songs/erlkoenig` („Erlkönig“,
