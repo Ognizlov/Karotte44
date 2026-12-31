@@ -77,11 +77,14 @@ def key(m, L=0.62):
     return root
 
 def guard(m, brass):
-    """Head and shoulders with a peaked cap, meant to be seen against the light."""
-    root = empty(); ball(0.36, m, (0, 0, 0), 48, root, (0.82, 0.92, 1.08)); cyl(0.20, 0.5, m, (0, 0.02, -0.45), parent=root); obj(lathe([(0, 0.0), (0.22, 0), (0.62, -0.10), (1.02, -0.26), (1.16, -0.52), (1.2, -1.6), (0, -1.6)], m, 64, angle=180), (0, 0.05, -0.52), scale=(1, 0.5, 1), parent=root)
-    obj(lathe([(0, 0.47), (0.36, 0.45), (0.50, 0.38), (0.53, 0.32), (0.47, 0.26), (0.345, 0.17), (0.335, 0.05), (0, 0.05)], m, 64, angle=180), (0, 0, 0.09), (rad(6), 0, 0), (1, 1, 1), root)
-    a = np.linspace(-1.25, 1.25, 30); v = [(r * math.sin(x), -r * math.cos(x) * 1.0, z - 0.06 * (r - .33) / .22 * math.cos(x) * 1.4) for x in a for r, z in ((0.335, 0.0), (0.56 - 0.13 * abs(x) / 1.25, 0.0))]; o = obj(mesh(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(29)], m, 'visor', 180), (0, 0, 0.15), parent=root); s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = 0.03
-    cyl(0.075, 0.03, brass, (0, -0.42, 0.40), (rad(76), 0, 0), n=6, parent=root, bev=0.008); return root
+    """Head and shoulders with a peaked cap, meant to be seen against the light, turned a little to the side."""
+    root = empty(); h = empty((0, 0, 0), root); h.rotation_euler.z = rad(-38)
+    ball(0.33, m, (0, 0.03, 0.06), 48, h, (0.86, 1.0, 1.05)); ball(0.24, m, (0, -0.09, -0.17), 40, h, (0.88, 1.0, 0.95)); ball(0.10, m, (0, -0.24, -0.29), 32, h, (1.1, 0.9, 0.7)) # skull, jaw, chin
+    ball(0.062, m, (0, -0.35, -0.07), 24, h, (0.8, 1.1, 1.0)); obj(tube([(0, -0.29, 0.06), (0, -0.33, -0.01), (0, -0.36, -0.07)], [0.035, 0.042, 0.05], m, n=16), parent=h); [ball(0.075, m, (q * 0.285, 0.04, -0.03), 24, h, (0.4, 0.8, 1.2)) for q in (-1, 1)] # nose and ears
+    cyl(0.165, 0.5, m, (0, 0.05, -0.42), parent=root); o = obj(lathe([(0, 0.05), (0.17, 0.04), (0.30, -0.03), (0.66, -0.16), (0.88, -0.27), (0.98, -0.45), (1.02, -0.8), (1.02, -1.8), (0, -1.8)], m, 64, angle=180), (0, 0.07, -0.48), scale=(1, 0.5, 1), parent=root)
+    c = empty((0, 0, 0.17), h); c.rotation_euler.x = rad(-7); obj(lathe([(0, 0.30), (0.25, 0.29), (0.42, 0.235), (0.455, 0.20), (0.43, 0.165), (0.345, 0.10), (0.335, 0.0), (0, 0.0)], m, 64, angle=180), parent=c)
+    a = np.linspace(-1.2, 1.2, 30); v = [(r * math.sin(x), -r * math.cos(x), 0.02 - 0.55 * (r - .33) * math.cos(x)) for x in a for r in (0.33, 0.53 - 0.17 * (abs(x) / 1.2) ** 2)]; o = obj(mesh(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(29)], m, 'visor', 180), parent=c); s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = 0.022
+    cyl(0.06, 0.025, brass, (0, -0.40, 0.17), (rad(76), 0, 0), n=6, parent=c, bev=0.006); return root
 
 # ------------------------------------------------------------------ money
 def note_picture():
@@ -241,13 +244,20 @@ def toothbrush(body, grip, text, letters):
             for k in range(16): a, r = rnd.random() * 6.28, 0.036 * math.sqrt(rnd.random()); L = 0.42 + rnd.uniform(-.015, .015) + (0.05 if i in (0, 8) else 0); px, py = x + r * math.cos(a), y + r * math.sin(a); obj(tube([(px, py, zc[4]), (px + rnd.gauss(0, .006), py + rnd.gauss(0, .006), zc[4] - L)], 0.0075, g if i in (3, 4, 5) else w, n=5), parent=root)
     o = word(text, 0.40, letters, (4.05, -0.262, 0.52 * 2.5 - 0.02), (90, 0, 0), 0.02, 0.004, fit=3.5, parent=root); o.rotation_euler = (Matrix.Rotation(-math.atan(0.52), 3, 'Y') @ Matrix.Rotation(rad(90), 3, 'X')).to_euler(); return root
 
-def foam(m, spots, seed=1, thin=None):
-    """Heaps of small bubbles: spots are (x, y, z, radius, count)."""
-    rnd = random.Random(seed); me = bm_mesh(lambda bm: bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1), m, 'bubble', 180); m2 = me.copy(); m2.materials[0] = thin or m; L = []
-    for x, y, z, R, n in spots:
-        for i in range(n):
-            a, u, q = rnd.random() * 6.28, rnd.random(), rnd.random() ** .5 * R; r = 0.015 + 0.045 * rnd.random() ** 4; h = math.sqrt(max(0, R * R - q * q)) * 0.55 * u; o = obj(m2 if rnd.random() < .25 else me, (x + q * math.cos(a), y + q * math.sin(a), z + h + r * .4), scale=r); L.append(o)
-    return L
+def foam(m, spots, seed=1):
+    """Creamy foam: heaps melted into one soft body, with small bubbles on it. spots are (x, y, z, radius, count)."""
+    rnd = random.Random(seed); bub = bm_mesh(lambda bm: bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1), m, 'bubble', 180)
+    def heap(bm):
+        for x, y, z, R, n in spots:
+            for i in range(n):
+                a, q = rnd.random() * 6.28, rnd.random() ** .5 * R; h = math.sqrt(max(0, R * R - q * q)) * 0.55 * rnd.random(); r = R * rnd.uniform(.16, .34); g = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r)
+                bmesh.ops.transform(bm, matrix=Matrix.Translation((x + q * math.cos(a), y + q * math.sin(a), z + h + r * .3)), verts=g['verts'])
+    o = obj(bm_mesh(heap, m, 'foam')); r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = 0.013; r.use_smooth_shade = True; q = o.modifiers.new('s', 'SMOOTH'); q.iterations = 5; q.factor = 0.5
+    dg = bpy.context.evaluated_depsgraph_get(); me = D.meshes.new_from_object(o.evaluated_get(dg)); D.objects.remove(o); smooth(me, 180); me.materials.clear(); me.materials.append(m); o = obj(me); n = len(me.vertices)
+    for i in rnd.sample(range(n), min(n, 700)):
+        v = me.vertices[i]
+        if v.co.z > 0.02 and v.normal.z > -.2: obj(bub, v.co, scale=0.006 + 0.022 * rnd.random() ** 3)
+    return o
 
 # ------------------------------------------------------------------ breaking glass
 def shards(m, w, h, th, hits, n=230, seed=3, gap=0.006):
