@@ -34,7 +34,7 @@ def reset(samples=48, scale=100, blur=True):
     s = bpy.context.scene; r = s.render; c = s.cycles
     r.engine = 'CYCLES'; r.resolution_x, r.resolution_y, r.resolution_percentage = W, H, scale; r.fps = FPS
     c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = 0.02; c.adaptive_min_samples = 12
-    c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+    c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'FAST'
     c.max_bounces = 7; c.diffuse_bounces = 1; c.glossy_bounces = 3; c.transmission_bounces = 7; c.transparent_max_bounces = 12
     c.caustics_reflective = False; c.caustics_refractive = False; c.blur_glossy = 0.6; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 40
     r.use_motion_blur = blur; r.motion_blur_shutter = 0.4; r.use_persistent_data = True
