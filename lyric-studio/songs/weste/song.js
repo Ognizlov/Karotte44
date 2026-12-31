@@ -22,26 +22,26 @@ function sub(g, t, c) {
 }
 
 // one word on every step
-const STEP = Array.from({ length: 9 }, (_, i) => { const q = 0.925, y = 1640 - (196 * (1 - q ** i)) / (1 - q); return { y, h: 148 * q ** i, d: 48 * q ** i, w: 1010 * q ** i }; });
+const STEP = Array.from({ length: 9 }, (_, i) => { const q = 0.925, y = 1470 - (178 * (1 - q ** i)) / (1 - q); return { y, h: 134 * q ** i, d: 44 * q ** i, w: 1010 * q ** i }; });
 function stairs(g, t, c) {
   const n = [0, 1, 2, 3, 4, 5, 6].findLast((i) => t >= c.w(i)) ?? -1, sk = c.w(4);
   g.fillStyle = ramp(g, 0, 0, 0, H, ['#0a0b0d', '#1a1c21', '#0a0b0d']); g.fillRect(-200, -200, W + 400, H + 400);
   at(g, 540, 1000, () => { g.translate(-540, -1000);
-    slab(g, -300, 1786, W + 600, 600, 0, { fill: ramp(g, 0, 1786, 0, 1980, ['#2a2c33', '#0c0d0f']), drop: 0, lit: 0 });
+    slab(g, -300, 1603, W + 600, 800, 0, { fill: ramp(g, 0, 1603, 0, 1860, ['#2a2c33', '#0c0d0f']), drop: 0, lit: 0 });
     const T0 = STEP[7]; // landing with a lit door
-    slab(g, 540 - 150, T0.y - 372, 300, 372, 6, { fill: ramp(g, 0, T0.y - 372, 0, T0.y, ['#eafff0', '#8ff0ae', '#2f9d55']), drop: 0, lit: 0 }); glow(g, 540, T0.y - 180, 420, 400, G, 0.42 + 0.2 * c.d.k); slab(g, 540 - 172, T0.y - 396, 344, 24, 4, { fill: '#33363e', drop: 0 }); for (const q of [-1, 1]) slab(g, 540 + q * 161 - 11, T0.y - 396, 22, 396, 2, { fill: '#2a2c33', drop: 0 });
+    slab(g, 540 - 150, T0.y - 296, 300, 296, 6, { fill: ramp(g, 0, T0.y - 296, 0, T0.y, ['#eafff0', '#8ff0ae', '#2f9d55']), drop: 0, lit: 0 }); glow(g, 540, T0.y - 150, 420, 360, G, 0.42 + 0.2 * c.d.k); slab(g, 540 - 172, T0.y - 320, 344, 24, 4, { fill: '#33363e', drop: 0 }); for (const q of [-1, 1]) slab(g, 540 + q * 161 - 11, T0.y - 320, 22, 320, 2, { fill: '#2a2c33', drop: 0 });
     for (const q of [-1, 1]) { // walls with a handrail light
-      g.beginPath(); g.moveTo(540 + q * 505, 1788); g.lineTo(540 + q * (T0.w / 2), T0.y); g.lineTo(540 + q * (T0.w / 2), -200); g.lineTo(540 + q * 1000, -200); g.lineTo(540 + q * 1000, 1788); g.fillStyle = ramp(g, 540 + q * 280, 0, 540 + q * 560, 0, ['#2b2e36', '#121317']); g.fill();
-      g.lineCap = 'round'; g.strokeStyle = '#050506'; g.lineWidth = 30; g.beginPath(); g.moveTo(540 + q * 560, 1440); g.lineTo(540 + q * (T0.w / 2 + 26), T0.y - 200); g.stroke(); g.save(); g.strokeStyle = '#dfffe8'; g.shadowColor = G; g.shadowBlur = 26; g.globalAlpha = 0.55 + 0.45 * c.d.k; g.lineWidth = 9; g.stroke(); g.restore();
+      g.beginPath(); g.moveTo(540 + q * 505, 1605); g.lineTo(540 + q * (T0.w / 2), T0.y); g.lineTo(540 + q * (T0.w / 2), -200); g.lineTo(540 + q * 1000, -200); g.lineTo(540 + q * 1000, 1605); g.fillStyle = ramp(g, 540 + q * 280, 0, 540 + q * 560, 0, ['#2b2e36', '#121317']); g.fill();
+      g.lineCap = 'round'; g.strokeStyle = '#050506'; g.lineWidth = 30; g.beginPath(); g.moveTo(540 + q * 560, 1290); g.lineTo(540 + q * (T0.w / 2 + 26), T0.y - 200); g.stroke(); g.save(); g.strokeStyle = '#dfffe8'; g.shadowColor = G; g.shadowBlur = 26; g.globalAlpha = 0.55 + 0.45 * c.d.k; g.lineWidth = 9; g.stroke(); g.restore();
     }
-    for (let i = 7; i >= 0; i--) { const { y, h, d, w } = STEP[i], up = STEP[i + 1], on = i <= n, now = i === n;
+    for (let i = 7; i >= 0; i--) { const { y, h, d, w } = STEP[i], up = STEP[i + 1], now = i === n, run = Math.exp(-(((t - 0.02) * 24 - i) ** 2) / 1.6), on = i <= n || run > 0.12;
       if (i < 7) { g.beginPath(); g.moveTo(540 - w / 2, y); g.lineTo(540 + w / 2, y); g.lineTo(540 + up.w / 2, up.y + up.h); g.lineTo(540 - up.w / 2, up.y + up.h); g.fillStyle = ramp(g, 0, up.y + up.h, 0, y, ['#25272d', on ? '#8d929c' : '#565a63']); g.fill(); }
       g.fillStyle = ramp(g, 0, y, 0, y + h, ['#3a3d45', '#202227', '#131417']); g.fillRect(540 - w / 2, y, w, h); g.save(); g.beginPath(); g.rect(540 - w / 2, y, w, h); g.clip(); rough(g, 540 - w / 2, y, w, h, 0.5); g.restore();
-      g.save(); g.fillStyle = on ? '#e6ffee' : '#4b4f58'; if (on) { g.shadowColor = G; g.shadowBlur = now ? 34 : 14; } g.fillRect(540 - w / 2, y, w, 7); g.restore();
+      g.save(); g.fillStyle = on ? '#e6ffee' : '#4b4f58'; if (on) { g.shadowColor = G; g.shadowBlur = now ? 34 : 14; if (i > n) g.globalAlpha = clamp(run * 1.3); } g.fillRect(540 - w / 2, y, w, 7); g.restore();
       if (i < 7) word(g, c.s(i), 540, y + h * 0.55, 104 * 0.95 ** i, { t: t - c.w(i), max: w * 0.6, fill: now ? '#ffffff' : '#c9ccd3' });
     }
     [[1, -1, 0.9], [2, 1, 1.02], [4, -1, 0.92], [5, 1, 0.84]].forEach(([i, q, z], m) => { const p = STEP[i], l = land(t, sk + m * 0.07); if (l.on) sack(g, 540 + q * (p.w / 2 - 104 * z * 0.97 ** i), p.y - p.d * 0.45 - l.up * 420, z * 0.97 ** i, { squash: l.hit }); });
-  }, { s: 1 + 0.02 * t });
+  }, { s: 1 + 0.02 * t + 0.5 * (1 - out(clamp((t + 0.03) / 0.3))) });
 }
 
 // the back on a light box
@@ -185,7 +185,7 @@ function wall(g, t, c) {
 const L = (i, shots) => ({ text: words[i].join(' '), shots });
 const pattern = [0, 0.744, 1.24, 1.984, 3.224], K = [0, 1, 2, 3, 4].flatMap((b) => pattern.map((p) => 3.59 + b * 3.974 + p)).filter((x) => x < 20.4);
 export default {
-  title: 'Weste', style: 2, lead: 0.05, intro: sub, end: 15.44,
+  title: 'Weste', style: 2, lead: 0.05, start: 3.55, end: 15.44, // the drum intro is skipped, the first line comes at once
   drums: { k: [0.13, 0.43, 0.62, 1.09, 1.42, 1.6, 1.95, 2.11, 2.42, 2.58, 2.9, ...K], s: [0.12, 0.6, 1.05, 1.59, 2.08, 2.58, 3.42, 8.94, 9.4, 11.93, 12.8, 14.65, 16.18, 17.22, 18.56],
     h: [0.11, 0.6, 2.1, 2.58, 2.96, 3.58, 3.71, 4.03, 4.45, 5.99, 6.56, 6.88, 7.18, 8.29, 8.45, 8.94, 9.04, 9.54, 9.65, 11.27, 11.77, 11.93, 12.88, 13.62, 14.24, 14.64, 14.99, 16.18, 16.36, 16.48, 16.77, 17.22, 17.55, 17.96, 18.21, 18.46, 18.55, 18.84, 18.96, 19.11, 19.57, 19.9, 20.39] },
   fix: [[5, 6, 14.93], [5, 7, 15.16]],

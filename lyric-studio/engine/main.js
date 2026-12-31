@@ -44,7 +44,7 @@ window.boot = async (name, timeline) => {
   song.lines.forEach((line, i) => {
     const ws = tl.lines[i];
     pages.push(...parse(line, ws));
-    line.shots.forEach(([word, fn, cut = 'whip'], k) => shots.push({ from: k || i || song.intro ? ws[word].start - 0.07 : 0, fn, cut, ws, say: line.text.replace(/[|/]/g, ' ').replace(/\b[rgb]:/g, '').split(/\s+/).filter(Boolean) }));
+    line.shots.forEach(([word, fn, cut = 'whip'], k) => shots.push({ from: k || i || song.intro ? ws[word].start - 0.07 : song.start || 0, fn, cut, ws, say: line.text.replace(/[|/]/g, ' ').replace(/\b[rgb]:/g, '').split(/\s+/).filter(Boolean) }));
   });
   if (Array.isArray(song.outro)) song.outro.forEach(([from, fn, cut = 'zoom']) => shots.push({ from, fn, cut, ws: [] }));
   else if (song.outro) shots.push({ from: tl.end, fn: song.outro, cut: 'zoom', ws: [] });

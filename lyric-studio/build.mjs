@@ -35,7 +35,8 @@ const server = http.createServer((q, r) => {
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 
-const frames = stills ? stills.map((t) => Math.round(t * tl.fps)) : Array.from({ length: tl.frames }, (_, i) => i);
+const skip = Math.round((song.start || 0) * tl.fps); // a song may start later than its sound file
+const frames = stills ? stills.map((t) => Math.round(t * tl.fps)) : Array.from({ length: tl.frames - skip }, (_, i) => i + skip);
 const to = `${work}/${stills ? 'stills' : 'frames'}`;
 fs.rmSync(to, { recursive: true, force: true });
 fs.mkdirSync(to);
@@ -60,9 +61,9 @@ server.close();
 if (!stills) {
   fs.mkdirSync(`${root}/out`, { recursive: true });
   const audio = fs.readdirSync(dir).find((f) => f.startsWith('audio.'));
-  run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(tl.fps), '-i', `${to}/%05d.jpg`, '-i', `${dir}/${audio}`,
+  run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(tl.fps), '-i', `${to}/%05d.jpg`, '-ss', String(skip / tl.fps), '-i', `${dir}/${audio}`,
     '-c:v', 'libx264', '-preset', 'medium', '-crf', song.look === 'print' ? '27' : '18' /* paper grain is costly */, '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '256k',
-    '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-movflags', '+faststart', '-shortest', `${root}/out/${name}.mp4`]);
+    '-af', `${skip ? 'afade=in:d=0.008,' : ''}loudnorm=I=-14:TP=-1.5:LRA=11`, '-ar', '48000', '-movflags', '+faststart', '-shortest', `${root}/out/${name}.mp4`]);
   fs.rmSync(to, { recursive: true });
 }
 console.log(`done in ${Math.round((Date.now() - t0) / 1000)}s`);
