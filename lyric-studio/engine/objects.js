@@ -121,8 +121,8 @@ export function brush(g, txt, t) {
   g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 40; g.shadowOffsetY = 30;
   const p = new Path2D('M-640 -34 C-660 -34 -664 34 -640 34 L-460 34 C-420 34 -400 26 -370 22 C-340 40 -320 70 -270 72 L300 72 C356 72 356 -72 300 -72 L-270 -72 C-320 -70 -340 -40 -370 -22 C-400 -26 -420 -34 -460 -34 Z');
   g.fillStyle = ramp(g, 0, -72, 0, 72, ['#f9fbf8', '#dfe5e0', '#a9b3ab', '#d5ddd6']); g.fill(p); g.restore();
-  const m = new Path2D('M-250 -50 L286 -50 C322 -50 322 50 286 50 L-250 50 C-286 44 -300 24 -310 0 C-300 -24 -286 -44 -250 -50 Z'); g.fillStyle = ramp(g, 0, -50, 0, 50, ['#2bd45a', '#12a03c', '#0b7a2c']); g.fill(m);
+  const m = new Path2D('M-250 -50 L286 -50 C322 -50 322 50 286 50 L-250 50 C-286 44 -300 24 -310 0 C-300 -24 -286 -44 -250 -50 Z'); g.fillStyle = ramp(g, 0, -50, 0, 50, ['#ff6ab5', '#ee2b87', '#b01260']); g.fill(m);
   g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.roundRect(-262, -64, 550, 9, 5); g.fill(); g.beginPath(); g.roundRect(-634, -27, 170, 7, 4); g.fill();
   word(g, txt, 6, 4, 76, { t, max: 540, fill: '#ffffff', drop: 0.3 });
-  for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + 1) % 3 ? (j % 2 ? '#eef3f0' : '#cfd8d2') : j % 2 ? '#2bd45a' : '#189a40'; g.beginPath(); g.roundRect(-634 + i * 19 + j * 4.4, 32, 4.6, 92 + (i % 2) * 6, 2); g.fill(); }
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + 1) % 3 ? (j % 2 ? '#eef3f0' : '#cfd8d2') : j % 2 ? '#ff5fae' : '#d92378'; g.beginPath(); g.roundRect(-634 + i * 19 + j * 4.4, 32, 4.6, 92 + (i % 2) * 6, 2); g.fill(); }
 }

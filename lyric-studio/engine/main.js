@@ -173,7 +173,11 @@ window.draw = (n) => {
     if (cut === 'zoom') {
       const z = 1 + k * (a ? 0.5 : 0.35) + f * k * 0.14;
       g.drawImage(scene, W / 2 - (W * z) / 2, 1000 - 1000 * z, W * z, H * z);
-    } else g.drawImage(scene, dir * ((a ? 1 : -1) * k * 300 + f * k * 110), 0);
+    } else {
+      const x = dir * ((a ? 1 : -1) * k * 300 + f * k * 110);
+      g.drawImage(scene, x, 0);
+      if (song.style === 2 && x) { g.save(); g.translate(x > 0 ? x : x + 2 * W, 0); g.scale(-1, 1); g.drawImage(scene, 0, 0); g.restore(); } // coloured rooms go on past the edge
+    }
   }
   g.globalAlpha = 1;
   g.filter = 'none';
