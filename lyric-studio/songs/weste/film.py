@@ -113,7 +113,7 @@ def velcro(c):
     rub = mat('rub', (0.014, 0.014, 0.015), 0, 0.42, bump=0.10, bump_scale=60); ivory = mat('ivory', (0.80, 0.72, 0.58), 0, 0.42); m = Money(); L = []
     for i, (x, z, rz, tt) in enumerate(((-0.55, -0.15, 8, -0.05), (0.55, -0.42, -7, 0.0), (0.0, 0.02, 2, c.w(2, 3)))): o = m.bundle(k=i); o.rotation_euler = (rad(90), rad(rz), 0); o.scale = (1.55,) * 3; L.append((o, x, z, tt, -0.10 - 0.27 * (i == 2)))
     P = [(patch(c.s(2, 3), 2.9, 0.95, 0.86, rub, ivory, (0, 0, 2.35)), c.w(2, 3), 3), (patch(c.s(2, 4, 5, 6), 2.7, 0.62, 0.5, rub, ivory, (0, 0, 1.38)), c.w(2, 4), -2)]
-    web = mat('web', (0.022, 0.021, 0.022), 0, 0.5, sheen=0.2, bump=0.5, bump_scale=30, stretch=(6, 1, 1)); red = mat('gd', (0.86, 0.50, 0.12), 0.25, 0.32, coat=0.4); S1 = strap(c.s(2, 7), 6.2, 1.05, 1.0, web, red, 1); S2 = strap(c.s(2, 8), 6.2, 1.05, 0.60, web, red, -1); w1, w2 = c.w(2, 7), c.w(2, 8)
+    web = mat('web', (0.022, 0.021, 0.022), 0, 0.5, sheen=0.2, bump=0.5, bump_scale=30, stretch=(6, 1, 1)); red = mat('gd', (0.86, 0.50, 0.12), 0.25, 0.32, coat=0.4); S1 = strap(c.s(2, 7), 6.2, 1.05, 1.0, web, red, 1); S2 = strap(c.s(2, 8), 6.2, 1.05, 0.51, web, red, -1); w1, w2 = c.w(2, 7), c.w(2, 8)
     for (s, l, fs, fl), z, tt in ((S1, -1.72, w1), (S2, -2.88, w2)):
         for o, f in ((s, fs), (l, fl)): o.location = (0, -0.05, z); moving(o, lambda t, f=f, tt=tt: f(inn(prog(t, tt - 0.12, 0.22), 1.4)))
     area((-5, -2.2, 4), (0, 0, 0), 1.2, 420, WARM, 6); area((5, -2.5, 1), (0, 0, -1), 0.8, 300, COLD, 7); area((0, -7, 6), (0, 0, 0), 4, 460, (1, .95, .88)); cam = camera((0, -10.5, 0), (0, 0, 0), 50, 4); card(cam, 0.8)
@@ -231,7 +231,7 @@ def medal(c):
     k1 = area((-4.5, -3, 3), (0, 0, 0), 1.0, 480, WARM, 7); area((4.5, -2.5, 0), (0, 0, 0), 0.6, 420, COLD, 7); sw = area((0, -5, 5), (0, 0, 0), 1.0, 420, (1, .93, .82), 4); cam = camera((0, -10, 0), (0, 0, 0), 50, 3.0); card(cam, 1.3, (1, .9, .74))
     def anim(t):
         k = c.kick(t, 8); mv.location.y = 1.6 - 0.24 * k; power(led, 0.8 + 5 * k); piv.rotation_euler = (rad(-4.5) * k + rad(1.5) * math.sin(t * 7), rad(2) * math.sin(t * 4.2 + .6), 0); md.rotation_euler.z = rad(mix(46, -8, out(t / 1.1))); sw.location.x = mix(-6, 6, ease(t / c.len)); look(sw, (0, 0, 0))
-        cam_to(cam, (mix(-1.6, 0.2, out(t / .9)), mix(-5.6, -9.2, out(t / .8)) + 0.8 * ease(prog(t, .7, .6)), mix(-1.0, 0.15, out(t / .8))), (0, 0, mix(-.3, 0.2, out(t / .6))), (0, -.2, -.1), lens=50 + 2.8 * k)
+        cam_to(cam, (mix(-1.6, 0.2, out(t / .9)), mix(-5.6, -9.2, out(t / .8)) + 0.8 * ease(prog(t, .7, .6)), mix(-1.0, 0.15, out(t / .8))), (0.17 * ease(prog(t, .45, .6)), 0, mix(-.3, 0.2, out(t / .6))), (0, -.2, -.1), lens=50 + 2.8 * k)
     return anim
 
 SHOTS = [(3.55, stairs), (4.97, spine), (5.94, pray), (6.65, door), (7.45, cash), (8.40, velcro), (9.42, bells), (10.49, safe), (11.45, pendant), (12.37, brush), (13.39, number), (14.61, bulletproof), (16.23, medal)]
