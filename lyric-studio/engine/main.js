@@ -33,6 +33,7 @@ window.boot = async (name, timeline) => {
   tl = timeline;
   song = (await import(`../songs/${name}/song.js`)).default;
   if (song.look) return collage();
+  if (song.style === 2) await document.fonts.load('900 expanded 100px Archivo');
   await Promise.all([document.fonts.load('100px Anton'), document.fonts.load('700 30px Inter')]);
   await document.fonts.ready;
   if (song.lead) for (const l of tl.lines) for (const w of l) w.start = Math.max(0, w.start - song.lead); // words a touch early feel tighter
@@ -43,7 +44,7 @@ window.boot = async (name, timeline) => {
   song.lines.forEach((line, i) => {
     const ws = tl.lines[i];
     pages.push(...parse(line, ws));
-    line.shots.forEach(([word, fn, cut = 'whip'], k) => shots.push({ from: k || i || song.intro ? ws[word].start - 0.07 : 0, fn, cut, ws }));
+    line.shots.forEach(([word, fn, cut = 'whip'], k) => shots.push({ from: k || i || song.intro ? ws[word].start - 0.07 : 0, fn, cut, ws, say: line.text.replace(/[|/]/g, ' ').replace(/\b[rgb]:/g, '').split(/\s+/).filter(Boolean) }));
   });
   if (song.outro) shots.push({ from: tl.end, fn: song.outro, cut: 'zoom', ws: [] });
   shots.forEach((s, i) => { s.to = shots[i + 1]?.from ?? tl.frames / tl.fps; });
@@ -144,7 +145,7 @@ window.draw = (n) => {
   sg.translate(W / 2, 1000);
   sg.scale(punch, punch);
   sg.translate(-W / 2, -1000);
-  s.fn(sg, local, { n: s.ws.length, w: (k) => (s.ws[k]?.start ?? 0) - s.from, dur: s.to - s.from, T: t, bass: kick });
+  s.fn(sg, local, { n: s.ws.length, w: (k) => (s.ws[k]?.start ?? 0) - s.from, s: (k) => (s.say?.[k] ?? '').toUpperCase(), dur: s.to - s.from, T: t, bass: kick });
 
   // whip pans and zoom cuts between shots
   const IN = 0.11, OUT = 0.05, next = shots[i + 1], left = s.to - t;
@@ -156,7 +157,7 @@ window.draw = (n) => {
   g.fillStyle = '#050507';
   g.fillRect(0, 0, W, H);
   const N = k > 0.12 ? 12 : 1; // a hint of motion blur, gone after a few frames
-  g.filter = 'contrast(1.12) saturate(1.15)'; // deep blacks, clear colours
+  g.filter = song.style === 2 ? 'contrast(1.04)' : 'contrast(1.12) saturate(1.15)'; // deep blacks, clear colours
   for (let q = 0; q < N; q++) {
     g.globalAlpha = 1 / (q + 1);
     const f = N > 1 ? q / (N - 1) - 0.5 : 0;
@@ -180,8 +181,11 @@ window.draw = (n) => {
   }
   g.globalCompositeOperation = 'source-over';
   g.globalAlpha = 1;
+  g.globalAlpha = song.style === 2 ? 0.45 : 1;
   g.fillStyle = vignette;
   g.fillRect(0, 0, W, H);
+  g.globalAlpha = 1;
+  if (song.style === 2) return; // the words are part of the scene
   const top = g.createLinearGradient(0, 0, 0, 640);
   top.addColorStop(0, 'rgba(4,4,6,.92)'); top.addColorStop(0.62, 'rgba(4,4,6,.72)'); top.addColorStop(1, 'rgba(4,4,6,0)');
   g.fillStyle = top;

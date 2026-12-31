@@ -6,6 +6,7 @@
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.2",
     "@fontsource/anton": "^6.0.0",
     "@fontsource/inter": "^6.0.0",
     "@fontsource/press-start-2p": "^6.0.0"
