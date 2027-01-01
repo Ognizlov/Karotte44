@@ -56,3 +56,7 @@ songs/chest/audio.*
 songs/chest/text.js
 songs/friends/audio.*
 songs/friends/text.js
+songs/stars/audio.*
+songs/stars/text.js
+songs/puppet/audio.*
+songs/puppet/text.js
