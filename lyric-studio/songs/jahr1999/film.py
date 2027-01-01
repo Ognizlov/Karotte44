@@ -212,11 +212,11 @@ def rocks(c):
     lb = mat('lb', (.018, .05, .028), 0, .45); a = np.linspace(-1.25, 1.25, 40) - math.pi / 2; obj(surface([[((rb + .012) * math.cos(x), (rb + .012) * math.sin(x), z) for z in np.linspace(.55, 2.05, 12)] for x in a], lb), parent=B)
     for z in (.62, 1.98): obj(tube([((rb + .02) * math.cos(x), (rb + .02) * math.sin(x), z) for x in a], .016, M['gold'], n=8), parent=B)
     st = outline([(.30 * (1 if k % 2 == 0 else .42) * math.sin(TAU * k / 10), .30 * (1 if k % 2 == 0 else .42) * math.cos(TAU * k / 10)) for k in range(10)], .03, M['gold'], .006); st.parent = B; st.location = (-.06, -rb - .05, 1.35)
-    w = rows(c, [(12, (0, 1, 2), .95, (0, 2.48, 5.75), 4.4), (12, (3,), 1.55, (0, 2.48, 4.72), 4.3, GOLDL), (12, (4, 5), .9, (0, -2.25, .0, 1), 3.3, GOLDL)]); area((-5, -3, 6), (0, 0, 1), 1.2, 760, WARM, 6); area((5, -1, 4), (0, 0, 1), .8, 680, COLD, 6); area((0, 2.3, 1.8), (0, -3, 1.3), 2.6, 60, (1, .62, .30)); area((0, -5, 9), (0, 0, 0), 3, 200, (1, .95, .88)); cam = camera((0, -9, 3), (0, 0, 2), 44, 4.5); card(cam, .8)
+    w = rows(c, [(12, (0, 1, 2), .95, (0, 2.48, 5.55), 4.4), (12, (3,), 1.55, (0, 2.48, 4.52), 4.3, GOLDL), (12, (4, 5), .9, (0, -2.25, .0, 1), 3.3, GOLDL)]); area((-5, -3, 6), (0, 0, 1), 1.2, 760, WARM, 6); area((5, -1, 4), (0, 0, 1), .8, 680, COLD, 6); area((0, 2.3, 1.8), (0, -3, 1.3), 2.6, 60, (1, .62, .30)); area((0, -5, 9), (0, 0, 0), 3, 200, (1, .95, .88)); cam = camera((0, -9, 3), (0, 0, 2), 44, 4.5); card(cam, .8)
     def anim(t):
         for o, p, tt, r_ in C: l = t - tt; h = 4.6 * (1 - inn(prog(t, tt - .30, .30), 1.7)); bob = .10 * math.exp(-3.5 * max(0, l)) * math.sin(13 * l) * (l > 0); o.hide_render = h > 4.5; o.location = (p[0], p[1], p[2] + h + bob); o.rotation_euler = [v * (1 + 2.2 * h) for v in r_]
         for o, a_, v, vz, i in DR: l = t - (t1 - .10 + .11 * i); o.hide_render = l < 0 or l > .9; l = max(0, l); o.location = (.25 * math.cos(a_) + v * math.cos(a_) * l, .25 * math.sin(a_) + v * math.sin(a_) * l, 1.1 + vz * l - 7 * l * l)
-        L.scale.z = 1 + .05 * math.sin(t * 22) * math.exp(-2.5 * max(0, t - t1)) * (t > t1); w(t, c.kick(t)); arrive(cam, c, t, (-1.9, -7.9, 3.4), (.3, -9.7, 3.9), (0, 0, 2.5), (0, .2, 2.75), (0, -.5, 1.4), lens=43, d=1.0)
+        L.scale.z = 1 + .05 * math.sin(t * 22) * math.exp(-2.5 * max(0, t - t1)) * (t > t1); w(t, c.kick(t)); arrive(cam, c, t, (-1.2, -9.0, 3.5), (.3, -9.9, 3.9), (0, 0, 2.15), (0, .2, 2.3), (0, -.5, 1.4), lens=42, d=1.0)
     return anim
 
 def megafon(c):
