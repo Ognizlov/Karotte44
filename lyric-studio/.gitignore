@@ -48,3 +48,5 @@ songs/ice/audio.*
 songs/ice/text.js
 songs/human/audio.*
 songs/human/text.js
+songs/wake/audio.*
+songs/wake/text.js

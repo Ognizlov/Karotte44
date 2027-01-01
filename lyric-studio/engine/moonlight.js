@@ -80,7 +80,7 @@ export function roof(g, y, { rail = 1 } = {}) {
 /** Hearts and sparks flying out from a point. */
 export function shower(g, x, y, t, { n = 30, v = 620, seed = 2, life = 1.8, hearts = 0.5, up = 120 } = {}) {
   if (t < 0 || t > life) return; const r = rng(seed);
-  for (let i = 0; i < n; i++) { const a = r() * TAU, sp = v * (0.3 + 0.7 * r()), d = (1 - Math.exp(-2.6 * t)) / 2.6, px = x + Math.cos(a) * sp * d + 14 * Math.sin(t * 3 + i), py = y + Math.sin(a) * sp * d - up * t * r(), q = 1 - (t / life) ** 2, s = 0.7 + r(); if (r() < hearts) heart(g, px, py, 0.17 * s * out(clamp(t * 8)), { a: q, r: 0.5 * Math.sin(t * 3 + i), fill: i % 3 ? P.hot : P.gold }); else spark(g, px, py, 17 * s, { a: q * (0.6 + 0.4 * Math.sin(t * 12 + i)), r: t }); }
+  for (let i = 0; i < n; i++) { const a = r() * TAU, sp = v * (0.3 + 0.7 * r()), d = (1 - Math.exp(-2.6 * t)) / 2.6, px = x + Math.cos(a) * sp * d + 14 * Math.sin(t * 3 + i), py = y + Math.sin(a) * sp * d - up * t * r(), q = 1 - (t / life) ** 2, s = 0.7 + r(); if (r() < hearts) heart(g, px, py, 0.17 * s * out(clamp(t * 8)), { a: q, r: 0.5 * Math.sin(t * 3 + i), fill: i % 3 ? P.hot : P.gold }); else spark(g, px, py, 17 * s, { a: q * (0.6 + 0.4 * Math.sin(t * 12 + i)) * clamp(t * 6), r: t, halo: ease((t - 0.1) / 0.3) }); }
 }
 export function drift(g, T, n = 26, seed = 4, { hearts = 0.25, y0 = 300, y1 = 1900, v = 46 } = {}) { const r = rng(seed); for (let i = 0; i < n; i++) { const x = r() * W, h = y1 - y0, y = y1 - ((r() * h + T * v * (0.5 + r())) % h), ed = clamp((y - y0) / 200) * clamp((y1 - y) / 200), px = x + 30 * Math.sin(T * 0.7 + i), a = ed * (0.35 + 0.45 * Math.abs(Math.sin(T * 1.4 + i))); if (r() < hearts) heart(g, px, y, 0.1 + 0.07 * r(), { a, fill: P.hot, r: 0.3 * Math.sin(T + i) }); else spark(g, px, y, 7 + 9 * r(), { a, halo: 0.7 }); } }
 
@@ -100,7 +100,7 @@ function lock(f, w, n = 22) { const L = [], R = []; for (let i = 0; i <= n; i++)
 
 /**
  * kind 'girl' or 'boy'. o: x, y, s, dir, r (leans around the feet), T, head (tilt), wind 0..1 (hair), hl / hr (hand in world
- * coordinates) or al / ar (hand relative to the shoulder), feet [[x, y], [x, y]] relative to the standing foot, late: arms are returned.
+ * coordinates) or al / ar (hand relative to the shoulder), feet [[x, y], [x, y]] relative to the standing foot, late: arms are returned, wear: colour of her dress.
  */
 export function figure(g, kind, o) {
   const K = kind === 'girl' ? G : B, { x, y, s = 1, dir = 1, r = 0, T = 0, head = 0, wind = 0.75, bob = 0 } = o, co = Math.cos(r), si = Math.sin(r);
@@ -121,9 +121,9 @@ export function figure(g, kind, o) {
     const feet = o.feet ?? [[0, 0], [0, 0]]; [0, 1].forEach((i) => { const hx = (i ? 1 : -1) * K.lx, hip = [hx, K.hip], f = [hx + feet[i][0], -16 + feet[i][1]], [kn, an] = ik(hip, f, ...K.leg, -1); limb(g, [hip, kn, an], K.lw, 4); const q = Math.atan2(an[0] - kn[0], an[1] - kn[1]); g.save(); g.translate(...an); g.rotate(-q * 0.7); shape(g, kind === 'girl' ? 'M-17 -6 C-18 14 -14 17 2 17 L30 17 C40 17 38 4 26 0 C18 -3 16 -6 15 -12 Z' : 'M-22 -10 C-24 16 -18 18 2 18 L38 18 C50 18 48 2 32 -2 C22 -5 20 -10 20 -16 Z', { lw: 4 }); g.restore(); });
     g.save(); g.translate(0, bob);
     if (kind === 'girl') {
-      const sw = (o.swing ?? 0.25 * wind) * 40 * (1 + 0.25 * Math.sin(T * 3)); shape(g, `M-43 -332 C-70 -270 ${-92 - sw} -210 ${-102 - sw} -168 C${-66 - sw} -150 ${-52 - sw} -172 ${-34 - sw * 0.6} -156 C${-8 - sw * 0.5} -144 ${6 - sw * 0.4} -168 ${30 - sw * 0.3} -154 C${54 - sw * 0.2} -144 ${70 - sw * 0.2} -160 ${96 - sw * 0.3} -168 C86 -210 68 -270 43 -332 Z`, { lw: 4.5 });
+      const sw = (o.swing ?? 0.25 * wind) * 40 * (1 + 0.25 * Math.sin(T * 3)); shape(g, `M-43 -332 C-70 -270 ${-92 - sw} -210 ${-102 - sw} -168 C${-66 - sw} -150 ${-52 - sw} -172 ${-34 - sw * 0.6} -156 C${-8 - sw * 0.5} -144 ${6 - sw * 0.4} -168 ${30 - sw * 0.3} -154 C${54 - sw * 0.2} -144 ${70 - sw * 0.2} -160 ${96 - sw * 0.3} -168 C86 -210 68 -270 43 -332 Z`, { lw: 4.5, fill: o.wear ?? P.ink });
       line(g, [[-22, -300], [-48 - sw * 0.6, -190]], { lw: 2.6, a: 0.5, glow: 4 }); line(g, [[26, -290], [44 - sw * 0.2, -196]], { lw: 2.6, a: 0.5, glow: 4 });
-      shape(g, 'M-34 -462 C-58 -458 -62 -440 -56 -416 C-52 -384 -46 -358 -45 -330 C-16 -322 16 -322 45 -330 C46 -358 52 -384 56 -416 C62 -440 58 -458 34 -462 C20 -446 -20 -446 -34 -462 Z', { lw: 4.5 }); line(g, [[-45, -330], [0, -324], [45, -330]], { color: P.hot, lw: 5, glow: 8 });
+      shape(g, 'M-34 -462 C-58 -458 -62 -440 -56 -416 C-52 -384 -46 -358 -45 -330 C-16 -322 16 -322 45 -330 C46 -358 52 -384 56 -416 C62 -440 58 -458 34 -462 C20 -446 -20 -446 -34 -462 Z', { lw: 4.5, fill: o.wear ?? P.ink }); line(g, [[-45, -330], [0, -324], [45, -330]], { color: P.hot, lw: 5, glow: 8 });
     } else {
       shape(g, 'M-52 -520 C-82 -512 -90 -486 -90 -450 L-94 -232 C-50 -214 50 -214 94 -232 L90 -450 C90 -486 82 -512 52 -520 Z', { lw: 4.5 }); line(g, [[-92, -256], [0, -240], [92, -256]], { lw: 2.6, a: 0.5, glow: 4 }); line(g, [[14, -470], [14, -242]], { lw: 2.6, a: 0.55, glow: 4 });
       for (const q of [-1, 1]) line(g, [[14 + q * 34, -300], [14 + q * 56, -270]], { lw: 3, a: 0.55, glow: 4 });
