@@ -100,7 +100,7 @@ function lock(f, w, n = 22) { const L = [], R = []; for (let i = 0; i <= n; i++)
 
 /**
  * kind 'girl' or 'boy'. o: x, y, s, dir, r (leans around the feet), T, head (tilt), wind 0..1 (hair), hl / hr (hand in world
- * coordinates) or al / ar (hand relative to the shoulder), feet [[x, y], [x, y]] relative to the standing foot, late: arms are returned, wear: colour of her dress, hair: colour of the hair.
+ * coordinates) or al / ar (hand relative to the shoulder), feet [[x, y], [x, y]] relative to the standing foot, late: arms are returned, wear: colour of her dress, hair: colour of the hair, neck [x, y]: moves the head away from the collar.
  */
 export function figure(g, kind, o) {
   const K = kind === 'girl' ? G : B, { x, y, s = 1, dir = 1, r = 0, T = 0, head = 0, wind = 0.75, bob = 0 } = o, co = Math.cos(r), si = Math.sin(r);
@@ -111,7 +111,7 @@ export function figure(g, kind, o) {
   // hanging arms bend outwards, raised ones let the elbow drop; in between the two are blended, so nothing jumps
   const H2 = [0, 1].map((i) => { const a = [K.sh[i][0], K.sh[i][1] + bob], h = hand(i); if (o.bend?.[i]) return ik(a, h, ...K.arm, o.bend[i]); const A = ik(a, h, ...K.arm, 1), Z = ik(a, h, ...K.arm, -1), low = A[0][1] > Z[0][1] ? A : Z, wide = (A[0][0] > Z[0][0]) === !!i ? A : Z, k = ease((h[1] - a[1] - 70) / 80); return [[lerp(low[0][0], wide[0][0], k), lerp(low[0][1], wide[0][1], k)], A[1]]; });
   const arm = (i) => () => inside(() => limb(g, [[K.sh[i][0], K.sh[i][1] + bob], ...H2[i]], K.aw));
-  const hc = [0, K.head + bob], locks = [];
+  const hc = [o.neck?.[0] ?? 0, K.head + bob + (o.neck?.[1] ?? 0)], locks = [];
   if (kind === 'girl') { const big = (l0, off, ph, lift) => (q) => { const len = l0 * (o.len ?? 1); const w = wind, sway = Math.sin(T * 3.1 - q * 5 + ph) * 26 * q; return [hc[0] - 26 + off * (1 - q) - q * len * (0.24 + 0.86 * w) + sway * (1 - w) * 0.8, hc[1] - 18 + q * len * (1.05 - 0.8 * w) - Math.sin(q * Math.PI) * 34 * w + sway * w * 1.1 + lift * q]; }; locks.push(big(400, 0, 0, 0), big(330, 18, 1.1, 74), big(300, -10, 2.2, -46)); }
   inside(() => {
     if (kind === 'girl' && !o.nohair) { const p = [lock(locks[2], 30), lock(locks[1], 40), lock(locks[0], 52)]; for (const q of p) shape(g, q, { lw: 4.5, fill: o.hair ?? P.ink }); for (const q of p) shape(g, q, { stroke: null, fill: o.hair ?? P.ink }); [0.3, -0.35].forEach((u, j) => { const L = []; for (let i = 3; i <= 18; i++) { const q = i / 22, v = locks[0](q); L.push([v[0], v[1] + u * 52 * (1 - q)]); } line(g, L, { lw: 2.6, a: 0.55, glow: 5 }); }); }
