@@ -48,7 +48,7 @@ Text (`text.js`, eine Liste von Wörtern pro Zeile) liegen nicht im Repo, weil e
 (Drache, Medusa, Richter, Stadion, Ball, Felge ...) in `engine/myth.js`, das Liebespaar in
 `engine/pair.js`, das Weltall (Planeten, Rakete, Sternbilder, Schwarzes Loch) in `engine/space.js`. `intro` ist ein Bild vor der ersten Zeile, `fix` setzt falsch gemessene Wörter neu.
 
-## Style 4 „Moonlight“ (`songs/yours`, `songs/human`, `songs/wake`, `songs/closedeyes`, `songs/chest`, `songs/friends`, `songs/stars`, `songs/puppet`, `songs/always`, `songs/hook`)
+## Style 4 „Moonlight“ (`songs/yours`, `songs/human`, `songs/wake`, `songs/closedeyes`, `songs/chest`, `songs/friends`, `songs/stars`, `songs/puppet`, `songs/always`, `songs/hook`, `songs/somewhere`)
 
 Nachtschwarz und Pink, Figuren nur aus Leuchtlinien vor einem riesigen Mond, goldene Funken, weiche Übergänge.
 `style: 4`, `scenes: [[Sekunde, Bild], ...]` und `pages` aus `text.js` (Seiten > Reihen > `[Wort, Sekunde, pink?]`, nicht im Repo).

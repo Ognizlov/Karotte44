@@ -66,3 +66,5 @@ songs/always/audio.*
 songs/always/text.js
 songs/hook/audio.*
 songs/hook/text.js
+songs/somewhere/audio.*
+songs/somewhere/text.js
