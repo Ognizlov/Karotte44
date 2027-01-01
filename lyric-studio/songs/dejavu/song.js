@@ -1,4 +1,4 @@
-// Style 4. Take 1 with her, take 2 with the next one: the same love story is filmed again and again, one picture per line. Words (text.js) and sound are not in the repo.
+// Style 4. The music box turns and the next girl holds his hand: the same love story again and again, one picture per line. Words (text.js) and sound are not in the repo.
 import { clamp, lerp, out, back, cue, rng, at } from '../../engine/lib.js';
 import { P, TAU, ease, cam, shape, line, glow, spark, heart, night, moon, city, roof, shower, drift, figure, look, cloud, curtains, mod1, mix, blink, box, label } from '../../engine/moonlight.js';
 import pages from './text.js';
@@ -16,36 +16,29 @@ function guy(g, o) { const s = o.s ?? 1, A = figure(g, 'boy', { ...o, late: [0, 
 const crossed = (x, y, s, d = 1) => ({ hr: [x - d * 34 * s, y - 352 * s], hl: [x + d * 36 * s, y - 330 * s] });
 /** Speech bubble, its tip points to (tx, ty). */
 function bubble(g, x, y, w, h, tx, ty, k, fn) { if (k <= 0) return; at(g, tx, ty, () => { const X = x - tx, Y = y - ty, q = X > 0 ? -1 : 1; shape(g, `M${X + q * w * 0.14} ${Y + h * 0.3} L0 0 L${X + q * w * 0.36} ${Y + h * 0.3} Z`, { fill: PALE, stroke: P.hot, lw: 5 }); shape(g, box(X - w / 2, Y - h / 2, w, h, 40), { fill: PALE, stroke: P.hot, lw: 5 }); shape(g, `M${X + q * w * 0.14} ${Y + h * 0.3} L${q * 6} ${-12} L${X + q * w * 0.36} ${Y + h * 0.3} Z`, { fill: PALE, stroke: null }); g.translate(X, Y); fn(); }, { s: k }); }
-/** Film clapper held up from below, (x, y) is the middle of the board. open 0..1 */
-function clapper(g, x, y, open, n, T) {
-  line(g, [[x + 150, y + 900], [x + 24, y + 290]], { lw: 112 }); line(g, [[x + 150, y + 900], [x + 24, y + 290]], { lw: 100, color: P.ink, glow: 0 });
-  at(g, x, y, () => {
-    const W = 760, stripes = (h) => { for (let i = 0; i < 7; i++) shape(g, `M${20 + i * 112} 0 L${76 + i * 112} 0 L${44 + i * 112} ${-h} L${-12 + i * 112} ${-h} Z`, { fill: P.hot, stroke: null }); };
-    shape(g, box(-W / 2, -170, W, 440, 22), { fill: '#16070f', stroke: P.hot, lw: 8, glow: 22 });
-    label(g, 'OUR LOVE STORY', 0, -52, 76, { fill: P.cream }); line(g, [[-W / 2 + 30, 6], [W / 2 - 30, 6]], { color: P.hot, lw: 5, glow: 0 }); label(g, 'TAKE', -130, 122, 150, { fill: P.cream }); label(g, String(n), 166, 120, 200, { fill: P.gold, z: 1 + 0.06 * beat(T) }); heart(g, 306, 200, 0.34, { fill: ROSE });
-    const bar = (r, y0) => { g.save(); g.translate(-W / 2, y0); g.rotate(r); const B = box(0, -78, W, 78, 12); shape(g, B, { fill: PALE, stroke: P.hot, lw: 7, glow: 12 }); g.save(); g.clip(B); stripes(78); g.restore(); g.restore(); }; bar(0, -170); bar(-0.42 * open, -252); disc(g, -W / 2 + 26, -250, 20, { fill: P.gold, stroke: '#8a5a1c', lw: 4, glow: 0 });
-  }, { r: -0.03 });
-  const hx = x + 24, hy = y + 296; disc(g, hx, hy, 66, { fill: P.ink, lw: 6 }); for (const q of [-33, 0, 33]) line(g, [[hx + q, hy - 46], [hx + q, hy - 4]], { color: DIM, lw: 6, glow: 0 });
+// ---- the music box: he stands still in the middle, the girls ride round on the rim. turn: thirds of a turn so far
+const BX = 560, BY = 1640, slot = (i) => (160 + 120 * i) * TAU / 360;
+function musicbox(g, T, turn, girls, { boy, moving = 0, poseB, poseC } = {}) {
+  const rot = -turn * TAU / 3, w = sway(T), hop = 6 * beat(T, 6), ell = (rx, ry, y) => { const p = new Path2D(); p.ellipse(540, y, rx, ry, 0, 0, TAU); return p; };
+  moon(g, 540, 1110, 400); city(g, 1700, T, { seed: 61, h: 0.8 }); g.fillStyle = '#0a0610'; g.fillRect(-300, 1700, 1700, 900); line(g, [[-300, 1700], [1400, 1700]], { lw: 6 });
+  // box
+  shape(g, 'M70 1640 L70 1850 C70 1936 330 1976 540 1976 C750 1976 1010 1936 1010 1850 L1010 1640 Z', { fill: BERRY, stroke: P.gold, lw: 7, glow: 20 }); for (let i = 0; i < 7; i++) { const a = Math.PI * (i + 0.5) / 7, x = 540 - 452 * Math.cos(a), y = 1752 + 112 * Math.sin(a); at(g, x, y, () => heart(g, 0, 0, 0.42, { fill: i % 2 ? P.gold : ROSE, stroke: i % 2 ? null : PALE, lw: 4 }), { sx: 0.35 + 0.65 * Math.sin(a) }); }
+  shape(g, ell(470, 128, 1652), { fill: WINE, stroke: P.gold, lw: 7, glow: 14 }); shape(g, ell(428, 110, 1642), { fill: '#3a0f2c', stroke: P.hot, lw: 5, glow: 8 });
+  for (let i = 0; i < 18; i++) { const a = rot + i * TAU / 18; disc(g, 540 + 449 * Math.cos(a), 1647 + 119 * Math.sin(a), 9, { fill: i % 3 ? P.gold : PALE, stroke: null }); } for (let i = 0; i < 6; i++) { const a = rot + i * TAU / 6; line(g, [[540 + 110 * Math.cos(a), 1642 + 28 * Math.sin(a)], [540 + 390 * Math.cos(a), 1642 + 99 * Math.sin(a)]], { color: DIM, lw: 6, glow: 0 }); }
+  const hand = [BX - 142, BY - 318 + 12 * w], hold = 1 - clamp(moving * 2.2), draw = ([who, i]) => {
+    const a = slot(i) + rot, c = Math.cos(a), sn = Math.sin(a), x0 = 540 + 318 * c, y = 1642 + 84 * sn - hop, s = 0.86 + 0.09 * sn, ph = mod1((i - turn) / 3) * 3, inA = clamp(1 - Math.min(ph, 3 - ph) * 2.5), nB = clamp(1 - Math.abs(ph - 1) * 2.5), nC = clamp(1 - Math.abs(ph - 2) * 2.5), x = x0 + (nB > 0 ? nB * (BX - x0) : 0) + 84 * nC, d0 = clamp((BX - 20 - x) / 90, -1, 1), dir = ph > 0.02 && ph < 1.5 ? 1 : Math.abs(d0) < 0.66 ? (d0 < 0 ? -0.66 : 0.66) : d0;
+    const free = { hr: [x + dir * 74 * s, y - 262 * s], hl: [x - dir * 78 * s, y - 258 * s] }; let o = { x, y, s, dir, T, head: 0.03 * w, r: 0.03 * w, wind: 0.14 + 0.5 * moving, hr: mix(free.hr, hand, inA * hold), hl: free.hl }; if (nB > 0 && poseB) o = { ...o, ...poseB(o, nB) }; if (nC > 0 && poseC) o = { ...o, ...poseC(o, nC) }; return () => gal(g, who, o); };
+  const L = girls.map((q) => [Math.sin(slot(q[1]) + rot), draw(q)]).sort((a, b) => a[0] - b[0]); for (const [z, f] of L) if (z < 0) f();
+  const B = guy(g, { x: BX, y: BY + 16 - hop, s: 0.94, dir: -1, T, r: 0.03 * w, head: 0.05 + 0.04 * w, hr: mix([BX - 84, BY - 236], hand, hold), hl: [BX + 84, BY - 236 - hop], ...boy }); for (const [z, f] of L) if (z >= 0) f();
+  return B;
 }
-const clapOpen = (T, hit) => (T < hit ? 1 - ease((T - hit + 0.09) / 0.09) : 0);
-function ticks(g, x, y, u, r0 = 430) { if (u > 0 && u < 0.35) for (let i = 0; i < 12; i++) { const a = -Math.PI * (i + 0.5) / 12, d = r0 + 150 * out(u / 0.35), k = 1 - u / 0.35; line(g, [[x + d * Math.cos(a), y + d * 0.8 * Math.sin(a)], [x + (d + 70 * k) * Math.cos(a), y + (d + 70 * k) * 0.8 * Math.sin(a)]], { color: P.gold, lw: 10, a: k }); } }
-
-// ---- the film set: who dances with him, and who has been sent to the side
-function set(g, T, cast, side, extra) {
-  const G = 1790, s = 0.94, w = sway(T), hop = 7 * beat(T, 6), cx = side.length ? 690 : 540, mid = [cx, G - 320 + 16 * w];
-  moon(g, 540, 1110, 400); city(g, 1690, T, { seed: 61, h: 0.8 }); roof(g, 1690, { rail: 1 });
-  for (const [x, d] of [[40, 1], [1040, -1]]) { line(g, [[x, 1000], [x, 1716]], { color: P.pink, lw: 12 }); at(g, x, 985, () => { shape(g, 'M-46 -52 L60 -74 L60 74 L-46 52 Z', { fill: WOOD, lw: 5 }); shape(g, box(54, -70, 18, 140, 6), { fill: P.gold, stroke: null }); }, { sx: d, r: d * 0.35 }); }
-  side.forEach((who, i) => extra.side(who, 118 + i * 190, G, i));
-  const B = guy(g, { x: cx + 118, y: G - hop, s, dir: -1, T, r: 0.035 * w, head: 0.06 + 0.04 * w, hr: mid, hl: [cx + 200, G - 260 - hop], ...extra.boy });
-  const A = gal(g, cast, { x: cx - 112, y: G - hop, s, T, r: 0.035 * w, head: -0.05 + 0.04 * w, hr: mid, hl: [cx - 190, G - 250 - hop], wind: 0.2 + 0.1 * w }); heart(g, mid[0], G - 660 + 8 * w, 0.42 + 0.05 * beat(T), { fill: ROSE, stroke: P.gold, lw: 5, halo: 0.5 }); return { A, B };
-}
-// ---- 1: take one with her, take two with the next girl
-function take(g, t, c) {
-  const T = c.T, h1 = 0.35, h2 = 1.76, y = T < 1 ? 1390 + 1500 * ease((T - 0.55) / 0.4) ** 1.3 : 1390 + 1500 * (1 - ease((T - 1.14) / 0.4)) + 1500 * ease((T - 2.1) / 0.45) ** 1.3, two = T > h2; night(g, T, { stars: 120 });
-  const u = T - (two ? h2 : h1); cam(g, 540, 1190, 1 + (u > 0 ? 0.035 * Math.exp(-u * 7) : 0), () => {
-    const say = ease((T - 3.1) / 0.15); const R = set(g, T, two ? 1 : 0, two ? [0] : [], { boy: two ? { lid: T > 3.1 ? 0.05 : undefined } : {}, side: (who, x, G) => gal(g, who, { x: x + 30, y: G, s: 0.94, T, head: 0.04 - 0.1 * say, ...crossed(x + 30, G, 0.94), ...(say > 0 ? { hr: mix(crossed(x + 30, G, 0.94).hr, [x + 190, G - 470], say) } : {}) }) });
-    if (two) bubble(g, 850, 1010, 250, 130, R.B.head[0] + 6, R.B.head[1] - 74, cue(T, 2.5, 0.25, back), () => { for (let i = 0; i < 3; i++) disc(g, -64 + i * 64, 4 - 12 * Math.max(0, Math.sin(T * 7 - i * 0.9)), 17, { fill: WINE, stroke: null }); });
-    if (y < 2500) { clapper(g, 540, y, clapOpen(T, two || T > 1 ? h2 : h1), T < 1 ? 1 : 2, T); ticks(g, 540, y - 250, u); }
+// ---- 1: one turn of the music box, and somebody else holds his hand
+function first(g, t, c) {
+  const T = c.T, k = clamp((T - 1.5) / 0.62), turn = ease(k), mv = Math.sin(k * Math.PI), say = ease((T - 3.08) / 0.15), ask = cue(T, 2.45, 0.25, back); night(g, T, { stars: 120 });
+  cam(g, 540, 1190, lerp(1.05, 1, ease(T / 1.2)) + 0.02 * mv, () => {
+    const B = musicbox(g, T, turn, T > 1.5 ? [[0, 0], [1, 1]] : [[0, 0]], { moving: mv, boy: T > 3.05 ? { lid: 0.05 } : {}, poseC: (o, n) => { const A = crossed(o.x, o.y, o.s, -1); return { head: 0.05 - 0.1 * say, hl: mix(o.hl, A.hl, n), hr: mix(mix(o.hr, A.hr, n), [o.x - 150, o.y - 470], say) }; } });
+    if (T < 1.7) heart(g, 404, 1030 + 8 * sway(T), 0.5 * (1 - clamp((T - 1.5) / 0.2)) + 0.05 * beat(T) * (T < 1.5 ? 1 : 0), { fill: ROSE, stroke: P.gold, lw: 5, halo: 0.5 }); else heart(g, 404, 1030 + 8 * sway(T), 0.5 * cue(T, 2.1, 0.25, back), { fill: ROSE, stroke: P.gold, lw: 5 });
+    bubble(g, 800, 962, 250, 130, B.head[0] + 62, B.head[1] + 16, ask, () => { for (let i = 0; i < 3; i++) disc(g, -64 + i * 64, 4 - 12 * Math.max(0, Math.sin(T * 7 - i * 0.9)), 17, { fill: WINE, stroke: null }); });
   }); drift(g, T, 14, 2, { hearts: 0.4 });
 }
 
@@ -174,13 +167,15 @@ function echo(g, t, c) {
   }); drift(g, T, 12, 15, { hearts: 0.4 });
 }
 
-// ---- 11: take three, and now two of them watch
+// ---- 11: it turns once more, and the two from before are friends now. The last turn leads back to the beginning
 function again(g, t, c) {
-  const T = c.T, h = 28.42, three = T > h, u = T - h, y = T < 29.5 ? 1470 + 1500 * (1 - ease((T - 27.72) / 0.45)) + 1500 * ease((T - 28.72) / 0.45) ** 1.3 : 1390 + 1500 * (1 - ease((T - 29.86) / 0.4)); night(g, T, { stars: 120 });
-  cam(g, 540, 1190, 1 + (u > 0 ? 0.035 * Math.exp(-u * 7) : 0), () => {
-    const tl = ease((T - 29.15) / 0.2); set(g, T, three ? 2 : 1, three ? [0, 1] : [0], { side: (who, x, G, i) => { const X = three ? x - 6 : x + 30, s = three ? 0.86 : 0.94, d = who ? -1 : 1, A = crossed(X, G, s, d); const C = [207, G - 560]; gal(g, who, { x: X, y: G, s, dir: d, T, head: 0.05 - 0.08 * tl, ...A, ...(three ? { hr: mix(A.hr, [C[0] - d * 8, C[1]], tl) } : {}) }); if (three && i === 1 && T > 29.33) shower(g, ...C, T - 29.33, { n: 22, v: 800, hearts: 0.5, life: 0.9 }); } });
-    if (y < 2500) { clapper(g, 540, y, T > 29.5 ? 1 : clapOpen(T, h), T > 29.5 ? 4 : 3, T); ticks(g, 540, y - 250, u); }
+  const T = c.T, k1 = clamp((T - 28.15) / 0.62), k2 = clamp((T - 29.92) / 0.5), turn = 1 + ease(k1) + ease(k2), mv = Math.sin(k1 * Math.PI) + Math.sin(k2 * Math.PI), five = ease((T - 29.05) / 0.2) * (1 - ease((T - 29.8) / 0.14)), C = [786, 1094]; night(g, T, { stars: 120 });
+  cam(g, 540, 1190, 1 + 0.02 * mv + 0.05 * ease(k2), () => {
+    musicbox(g, T, turn, T > 28.15 ? [[0, 0], [1, 1], [2, 2]] : [[0, 0], [1, 1]], { moving: clamp(mv), boy: T > 29.05 && T < 29.9 ? { lid: 0.05 } : {},
+      poseB: (o) => T > 28.6 && T < 30.1 ? { x: o.x + 142 * five, hr: mix([o.x + 74 * o.s + 142 * five, o.y - 262 * o.s], C, five), hl: [o.x + 142 * five - 66, o.y - 226] } : {},
+      poseC: (o, n) => { const A = crossed(o.x, o.y, o.s, -1); return { hl: mix(o.hl, A.hl, n), hr: mix(mix(o.hr, A.hr, n), C, five), head: 0.05 - 0.08 * five }; } });
+    if (T > 29.24) shower(g, ...C, T - 29.24, { n: 26, v: 900, hearts: 0.6, life: 0.9 }); heart(g, 404, 1030 + 8 * sway(T), 0.5 * (1 - clamp(mv * 3)) + 0.05 * beat(T) * (mv < 0.1 ? 1 : 0), { fill: ROSE, stroke: P.gold, lw: 5, halo: mv < 0.1 ? 0.5 : 0 });
   }); drift(g, T, 14, 2, { hearts: 0.4 });
 }
 
-export default { title: 'dejavu', style: 4, pages, scenes: [[0, take], [3.95, same], [5.85, reused], [11.3, place], [13.98, jokes], [16.58, shadow], [20.08, mirror], [22.02, booth], [25.32, echo], [27.5, again]] };
+export default { title: 'dejavu', style: 4, pages, scenes: [[0, first], [3.95, same], [5.85, reused], [11.3, place], [13.98, jokes], [16.58, shadow], [20.08, mirror], [22.02, booth], [25.32, echo], [27.5, again]] };
