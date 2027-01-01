@@ -50,3 +50,5 @@ songs/human/audio.*
 songs/human/text.js
 songs/wake/audio.*
 songs/wake/text.js
+songs/closedeyes/audio.*
+songs/closedeyes/text.js
