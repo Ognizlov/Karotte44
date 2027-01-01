@@ -56,7 +56,7 @@ Bausteine in `engine/moonlight.js`: Mädchen und Junge (`figure`, Hände gehen g
 
 ## Echtes 3D (`film/`)
 
-`songs/weste`, `songs/latenight`, `songs/gladbach`, `songs/jahr1999` und `songs/ice` (jeweils `film.py`) sind 3D-Filme mit Blender (Cycles) statt gezeichneter Bilder. Song und Text liegen auch hier nicht im Repo. Benötigt: `pip install bpy fonttools brotli`.
+`songs/weste`, `songs/latenight`, `songs/gladbach`, `songs/jahr1999`, `songs/ice` und `songs/outfits` (jeweils `film.py`) sind 3D-Filme mit Blender (Cycles) statt gezeichneter Bilder. Song und Text liegen auch hier nicht im Repo. Benötigt: `pip install bpy fonttools brotli`.
 
 1. `python film/font.py` legt die Schriften an.
 2. `node film/times.mjs <name>` macht aus `songs/<name>/text.js` (Wörter mit Sekunden) die Zeiten für den Film.
@@ -64,7 +64,7 @@ Bausteine in `engine/moonlight.js`: Mädchen und Junge (`figure`, Hände gehen g
 4. `python film/film.py weste --scale 66 --samples 7` rechnet alle Bilder (etwa 8 Sekunden pro Bild, setzt nach einem Abbruch fort).
 5. `film/cut.sh weste 3.55 17.46` macht daraus mit dem Sound `out/weste-3d.mp4`.
 
-Bausteine: `film/kit.py` (Material, Licht, Kamera, Kette, Buchstaben), `film/things.py` (Geld, Schilder, Krone, Glasscherben ...), `film/things2.py` (Hochhaus, Jet, Auge, Handy, Rad, Tacho, Controller, Sofa, Plattenspieler ...), `film/things3.py` (Kapuzen, Fußball, Schnee, Tanne, Laterne, Zählwerk, Socken, Megafon, Herz, Planet, Zauberwürfel, Schloss, Kleid, Rose, Tresor ...), `film/stage.py` (Wortreihen, Licht, Kamerafahrt).
+Bausteine: `film/kit.py` (Material, Licht, Kamera, Kette, Buchstaben), `film/things.py` (Geld, Schilder, Krone, Glasscherben ...), `film/things2.py` (Hochhaus, Jet, Auge, Handy, Rad, Tacho, Controller, Sofa, Plattenspieler ...), `film/things3.py` (Kapuzen, Fußball, Schnee, Tanne, Laterne, Zählwerk, Socken, Megafon, Herz, Planet, Zauberwürfel, Schloss, Kleid, Rose, Tresor ...), `film/things4.py` (Pufferjacke, Auto, Korsage, Vorhang, Kanone, Geldscheine ...), `film/stage.py` (Wortreihen, Licht, Kamerafahrt).
 
 ## Klassiker mit eigenem Rap
 
