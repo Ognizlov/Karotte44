@@ -64,3 +64,5 @@ songs/outfits/audio.*
 songs/outfits/text.js
 songs/always/audio.*
 songs/always/text.js
+songs/hook/audio.*
+songs/hook/text.js
