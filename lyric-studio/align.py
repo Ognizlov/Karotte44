@@ -70,6 +70,11 @@ def words(audio, lines):
     for (li, wi), (a, b) in zip(owner, viterbi(logp, ids, vocab.get("<pad>", 0))):
         w = out[li][wi]
         out[li][wi] = {"w": lines[li][wi], "start": w["start"] if w else round(a * sec, 3), "end": round((b + 1) * sec, 3)}
+    last = 0.0
+    for li, line in enumerate(out):  # a word without letters (***) gets the end of the word before it
+        for wi, w in enumerate(line):
+            line[wi] = w = w or {"w": lines[li][wi], "start": last, "end": last}
+            last = w["end"]
     return out
 
 
