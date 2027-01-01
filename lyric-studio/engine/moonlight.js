@@ -100,7 +100,7 @@ function lock(f, w, n = 22) { const L = [], R = []; for (let i = 0; i <= n; i++)
 
 /**
  * kind 'girl' or 'boy'. o: x, y, s, dir, r (leans around the feet), T, head (tilt), wind 0..1 (hair), hl / hr (hand in world
- * coordinates) or al / ar (hand relative to the shoulder), feet [[x, y], [x, y]] relative to the standing foot, late: arms are returned, wear: colour of her dress.
+ * coordinates) or al / ar (hand relative to the shoulder), feet [[x, y], [x, y]] relative to the standing foot, late: arms are returned, wear: colour of her dress, hair: colour of the hair.
  */
 export function figure(g, kind, o) {
   const K = kind === 'girl' ? G : B, { x, y, s = 1, dir = 1, r = 0, T = 0, head = 0, wind = 0.75, bob = 0 } = o, co = Math.cos(r), si = Math.sin(r);
@@ -114,7 +114,7 @@ export function figure(g, kind, o) {
   const hc = [0, K.head + bob], locks = [];
   if (kind === 'girl') { const big = (l0, off, ph, lift) => (q) => { const len = l0 * (o.len ?? 1); const w = wind, sway = Math.sin(T * 3.1 - q * 5 + ph) * 26 * q; return [hc[0] - 26 + off * (1 - q) - q * len * (0.24 + 0.86 * w) + sway * (1 - w) * 0.8, hc[1] - 18 + q * len * (1.05 - 0.8 * w) - Math.sin(q * Math.PI) * 34 * w + sway * w * 1.1 + lift * q]; }; locks.push(big(400, 0, 0, 0), big(330, 18, 1.1, 74), big(300, -10, 2.2, -46)); }
   inside(() => {
-    if (kind === 'girl' && !o.nohair) { const p = [lock(locks[2], 30), lock(locks[1], 40), lock(locks[0], 52)]; for (const q of p) shape(g, q, { lw: 4.5 }); for (const q of p) shape(g, q, { stroke: null }); [0.3, -0.35].forEach((u, j) => { const L = []; for (let i = 3; i <= 18; i++) { const q = i / 22, v = locks[0](q); L.push([v[0], v[1] + u * 52 * (1 - q)]); } line(g, L, { lw: 2.6, a: 0.55, glow: 5 }); }); }
+    if (kind === 'girl' && !o.nohair) { const p = [lock(locks[2], 30), lock(locks[1], 40), lock(locks[0], 52)]; for (const q of p) shape(g, q, { lw: 4.5, fill: o.hair ?? P.ink }); for (const q of p) shape(g, q, { stroke: null, fill: o.hair ?? P.ink }); [0.3, -0.35].forEach((u, j) => { const L = []; for (let i = 3; i <= 18; i++) { const q = i / 22, v = locks[0](q); L.push([v[0], v[1] + u * 52 * (1 - q)]); } line(g, L, { lw: 2.6, a: 0.55, glow: 5 }); }); }
   });
   if (!o.late?.includes(0)) arm(0)();
   inside(() => {
@@ -133,7 +133,7 @@ export function figure(g, kind, o) {
   if (!o.late?.includes(1)) arm(1)();
   inside(() => {
     g.save(); g.translate(hc[0], hc[1]); g.translate(0, 60); g.rotate(head); g.translate(0, -60);
-    shape(g, FACE, { stroke: P.hot, lw: 4 }); shape(g, kind === 'girl' ? GCAP : BCAP, { lw: 4.5 });
+    shape(g, FACE, { stroke: P.hot, lw: 4 }); shape(g, kind === 'girl' ? GCAP : BCAP, { lw: 4.5, fill: o.hair ?? P.ink });
     if (kind === 'girl') { line(g, [[24, -54], [6, -74], [-20, -84]], { lw: 2.6, a: 0.55, glow: 4 }); line(g, [[-44, -30], [-34, -58], [-12, -74]], { lw: 2.6, a: 0.4, glow: 4 });
       g.save(); g.translate(-46, -66); g.rotate(-0.5 + 0.05 * Math.sin(T * 4)); for (const q of [-1, 1]) { shape(g, `M0 0 C${q * 16} 30 ${q * 26} 56 ${q * 40} 66 C${q * 30} 66 ${q * 18} 68 ${q * 12} 74 C${q * 4} 50 0 20 0 0 Z`, { fill: '#8d1240', lw: 3 }); shape(g, `M0 0 C${q * 20} -40 ${q * 66} -46 ${q * 64} -6 C${q * 66} 32 ${q * 20} 30 0 0 Z`, { fill: '#b3174e', stroke: P.hot, lw: 3 }); line(g, [[q * 12, -2], [q * 36, -12]], { lw: 2.4, color: P.hot, glow: 0, a: 0.8 }); } shape(g, 'M-11 -13 C0 -18 0 -18 11 -13 C15 0 15 0 11 13 C0 18 0 18 -11 13 C-15 0 -15 0 -11 -13 Z', { fill: '#d11f5c', stroke: P.hot, lw: 3 }); g.restore();
     } else { line(g, [[-52, -62], [-34, -78], [-16, -74]], { lw: 2.6, a: 0.5, glow: 4 }); line(g, [[14, -84], [32, -90], [44, -76]], { lw: 2.6, a: 0.5, glow: 4 }); }

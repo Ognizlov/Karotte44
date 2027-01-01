@@ -62,3 +62,5 @@ songs/puppet/audio.*
 songs/puppet/text.js
 songs/outfits/audio.*
 songs/outfits/text.js
+songs/always/audio.*
+songs/always/text.js
