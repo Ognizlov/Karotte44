@@ -86,8 +86,10 @@ def fly(c):
     for (l, *k), y, z, fit in P: col = GOLDL if len(k) == 1 and k[0] in (1, 4) else (1, .80, .55); ws += [(sign(c.s(l, q), 9, (x, y, z), col, 'steel', .5, .04, 1.0 if col is GOLDL else 1.5, fit=f_), c.w(l, q)) for q, x, f_ in ([(k[0], 0, fit)] if len(k) == 1 else [(k[0], -fit * .27, fit * .44), (k[1], fit * .27, fit * .44)])]
     moon(4.6, .85).location = (12, 95, 16); key_ = D.lights.new('sun', 'SUN'); key_.energy = 1.5; key_.color = (.62, .74, 1); key_.angle = .03; o = link(D.objects.new('sun', key_)); o.location = (8, 30, 30); look(o, (0, 0, 0))
     area((-6, -9, 10), (0, 1, 5), 3, 1500, WARM, 3); area((6, -4, 9), (0, 1, 5.5), 2, 1300, COLD, 4); spot((5, 9, 10), (0, 0, 5.2), 9500, (.72, .84, 1), 30, .6, .3); spot((-7, 6, 9), (0, 0, 5.2), 3200, (1, .78, .5), 30, .6, .3); cam = camera((0, -11, 6), (0, 2, 5), 40, 8); card(cam, .9, (.9, .93, 1), lo=.12)
+    for o, _ in ws: # no letters mirrored in the wings
+        for q in (o, *o.children_recursive): q.visible_glossy = False
     def anim(t):
-        k = t / c.len; j.location = (mix(-2.4, .15, out(t / 1.6, 2)) + .40 + .1 * math.sin(t * 2), mix(-1.0, 1.0, k), mix(4.3, 5.35, out(t / 1.5, 2))); j.rotation_euler = (rad(-20 + 5 * math.sin(t * 1.7)), rad(-21 + 3 * k), rad(-36 + 5 * k)); power(st, 25 * (t * 1.7 % 1 < .1))
+        k = t / c.len; j.location = (mix(-2.4, .15, out(t / 1.6, 2)) + .40 + .1 * math.sin(t * 2), mix(-1.0, 1.0, k), mix(5.15, 5.45, out(t / 1.5, 2))); j.rotation_euler = (rad(-20 + 5 * math.sin(t * 1.7)), rad(-21 + 3 * k), rad(-36 + 5 * k)); power(st, 25 * (t * 1.7 % 1 < .1))
         dk.location = (0, -5 - 3.4 * t, -.75)
         for o, w_ in ws: lit(o, t - w_, c.kick(t))
         cam_to(cam, (mix(.9, -.3, ease(k)), -11.0, mix(4.5, 6.0, out(t / 1.4))), (0, 4, mix(1.2, 1.55, out(t / 1.4))), (0, 0, 5.0), lens=41 + 1.8 * c.kick(t), roll=rad(-2 + 3 * k))
@@ -161,11 +163,11 @@ def drive(c):
     P = [(-6, 4.4), (-6, z0 - .35)] + [(cx + x, max(z, z0 - .35)) for x, z in a] + [(6, z0 - .35), (6, 4.4)]; o = outline(P, .7, paint, .10, 6); o.location = (0, .30, 0); ln = [(cx + 1.70 * math.cos(q), -.145, z0 + 1.70 * math.sin(q)) for q in np.linspace(math.pi + .1, -.1, 80)]; obj(tube(ln, .028, M['gold'], n=10)); box((8, 1.0, 5), M['black'], (0, 1.4, 0), bev=0)
     box((12, .05, .05), M['gold'], (0, -.08, z0 - .22), bev=.015); box((.012, .03, 4.5), M['black'], (1.93, -.055, 1.6), bev=0); wh, tn = wheel(R, M['gold'], mat('ty', (.016, .016, .017), 0, .55, bump=.15, bump_scale=60)); wh.location = (cx, -.10, z0)
     road = mat('road', (.020, .020, .023), 0, .30, rough_var=.16, rough_scale=1.4, coat=.8, bump=.5, bump_scale=26); plane(60, 60, road, (0, 0, z0 - R)); D_ = [box((1.6, .16, .012), mat('dash', (.75, .72, .66), 0, .5), (0, -2.6, z0 - R + .006), bev=0) for _ in range(5)]
-    w = rows(c, [(5, (0, 1, 2), .95, (0, -.16, 2.55), 3.4), (5, (3,), 1.3, (0, -.16, 1.25), 3.65, GOLDL)]); S = [area((0, -4.5, 4.2), (0, 0, 0), .22, 90, WARM if i % 2 else (1, .85, .7), 2.4) for i in range(3)]; area((4, -5, .5), (0, 0, -1.8), 1.0, 380, COLD, 3); area((-4, -5, 0), (0, 0, -1.8), 1.0, 480, WARM, 3); area((0, -6, -1.2), (0, 0, -1.75), 2.2, 150, (1, .85, .68), 1.2); cam = camera((0, -10, 0), (0, 0, 0), 50, 4); card(cam, .45); V = 15.0
+    w = rows(c, [(5, (0, 1, 2), .95, (0, -.16, 2.55), 3.4), (5, (3,), 1.3, (0, -.16, 1.25), 3.65, GOLDL)]); S = [area((0, -4.5, 4.2), (0, 0, 0), .6, 90, WARM if i % 2 else (1, .72, .45), 3) for i in range(3)]; area((4, -5, .5), (0, 0, -1.8), 1.5, 60, COLD, 3); area((-4, -5, 0), (0, 0, -1.8), 1.0, 480, WARM, 3); area((0, -6, -1.2), (0, 0, -1.75), 2.2, 150, (1, .85, .68), 1.2); cam = camera((0, -10, 0), (0, 0, 0), 50, 4); card(cam, .45); V = 15.0
     def anim(t):
         tn.rotation_euler.y = V / R * t;
         for i, d in enumerate(D_): d.location.x = 8 - ((i * 3.4 + V * t) % 17)
-        for i, s in enumerate(S): x = 7 - ((i * 4.7 + V * .8 * t) % 14); s.location.x = x; look(s, (x * .7, 0, 0)); s.data.energy = 48 * math.exp(-(x / 4.5) ** 2)
+        for i, s in enumerate(S): x = 7 - ((i * 4.7 + V * .8 * t) % 14); s.location.x = x; look(s, (x * .7, 0, 0)); s.data.energy = 9 * math.exp(-(x / 4.5) ** 2)
         w(t, c.kick(t)); b = .02 * math.sin(t * 41) + .015 * math.sin(t * 67); cam_to(cam, (mix(-2.6, .3, out(t / 1.0)), mix(-7.4, -10.2, out(t / .8)), mix(-1.6, -.15, out(t / .8)) + b), (0, 0, mix(-1.4, -.10, out(t / .7)) + b * .5), (0, -.3, -1), lens=50 + 2.2 * c.kick(t))
     return anim
 
