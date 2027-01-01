@@ -2,6 +2,7 @@ import { W, H, C, clamp, lerp, out, back, rng, at } from './lib.js';
 import { use } from './kit.js';
 import * as print from './print.js';
 import * as pixel from './pixel.js';
+import * as moonlight from './moonlight.js';
 
 const canvas = document.getElementById('c');
 const g = canvas.getContext('2d', { alpha: false });
@@ -33,6 +34,7 @@ window.boot = async (name, timeline) => {
   tl = timeline;
   song = (await import(`../songs/${name}/song.js`)).default;
   if (song.look) return collage();
+  if (song.style === 4) { await document.fonts.load('700 100px Oswald'); return moonlight.boot(g, song); }
   if (song.style === 2) await document.fonts.load('900 expanded 100px Archivo');
   await Promise.all([document.fonts.load('100px Anton'), document.fonts.load('700 30px Inter')]);
   await document.fonts.ready;
@@ -143,6 +145,7 @@ function drawLook(n) {
 window.draw = (n) => {
   if (song.look) return drawLook(n);
   const t = n / tl.fps;
+  if (song.style === 4) return moonlight.draw(g, scene, song, t, tl.frames / tl.fps);
   const i = Math.max(0, shots.findLastIndex((s) => t >= s.from)), s = shots[i], local = t - s.from;
   const kick = bass(t);
   sg.setTransform(1, 0, 0, 1, 0, 0);

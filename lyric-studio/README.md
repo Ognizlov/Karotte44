@@ -48,6 +48,12 @@ Text (`text.js`, eine Liste von Wörtern pro Zeile) liegen nicht im Repo, weil e
 (Drache, Medusa, Richter, Stadion, Ball, Felge ...) in `engine/myth.js`, das Liebespaar in
 `engine/pair.js`, das Weltall (Planeten, Rakete, Sternbilder, Schwarzes Loch) in `engine/space.js`. `intro` ist ein Bild vor der ersten Zeile, `fix` setzt falsch gemessene Wörter neu.
 
+## Style 4 „Moonlight“ (`songs/yours`)
+
+Nachtschwarz und Pink, Figuren nur aus Leuchtlinien vor einem riesigen Mond, goldene Funken, weiche Übergänge.
+`style: 4`, `scenes: [[Sekunde, Bild], ...]` und `pages` aus `text.js` (Seiten > Reihen > `[Wort, Sekunde, pink?]`, nicht im Repo).
+Bausteine in `engine/moonlight.js`: Mädchen und Junge (`figure`, Hände gehen genau an einen Punkt), Mond, Stadt, Dach, Herz, Funken, Schmetterling.
+
 ## Echtes 3D (`film/`)
 
 `songs/weste/film.py` und `songs/latenight/film.py` sind 3D-Filme mit Blender (Cycles) statt gezeichneter Bilder. Song und Text liegen auch hier nicht im Repo. Benötigt: `pip install bpy fonttools brotli`.
