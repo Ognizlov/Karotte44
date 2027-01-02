@@ -1,14 +1,19 @@
 // Style 4. The power goes out and they dance on, one picture per line, until the lights come back. Words (text.js) and sound are not in the repo.
 import { clamp, lerp, out, back, cue, rng, at } from '../../engine/lib.js';
-import { P, TAU, ease, cam, shape, line, glow, spark, heart, onHeart, night, moon, city, roof, shower, drift, figure, look, mod1, mix, blink, box, label, fade } from '../../engine/moonlight.js';
+import { P, TAU, ease, cam, shape, line, glow, spark, heart, onHeart, night, moon, city, roof, shower, drift, figure, look, eye, mod1, mix, blink, box, label, fade } from '../../engine/moonlight.js';
 import pages from './text.js';
 
 const ROSE = '#e01f58', DRESS = '#c81b52', DIM = '#a81a48', BERRY = '#7a1546', PALE = '#ffe3e8', WINE = '#8d1240', DARK = '#1a0716', WOOD = '#3b0f2c', BRONZE = '#8a5620';
 const lids = (T, o) => 0.05 + 0.95 * blink(T, o), sitY = (kind, y, s) => y + (kind === 'girl' ? 207 : 240) * s, SIT = [[40, -72], [48, -72]], BSIT = [[46, -84], [54, -84]];
 const disc = (g, x, y, r, o) => { if (r > 0) shape(g, box(x - r, y - r, 2 * r, 2 * r, r), o); };
 const BAR = 1.8945, bars = (T) => (T - 1.295) / (2 * BAR), pulse = (T, v = 6) => Math.exp(-mod1((T - 1.295) / (BAR / 3)) * (BAR / 3) * v), sway = (T) => Math.sin(TAU * bars(T));
-function gal(g, o) { const s = o.s ?? 1, A = figure(g, 'girl', { wear: DRESS, len: 0.85, wind: 0.14, ...o, late: [0, 1] }); look(g, A, 'girl', s, o.dir ?? 1, o.head ?? 0, o.lid ?? lids(o.T, 0.3), o.r ?? 0); o.skirt?.(g, A); if (o.noarms) return A; A.arms[0](); o.hold?.(g, A); A.arms[1](); return A; }
-function guy(g, o) { const s = o.s ?? 1, A = figure(g, 'boy', { ...o, late: [0, 1] }); look(g, A, 'boy', s, o.dir ?? 1, o.head ?? 0, o.lid ?? lids(o.T, 0.9), o.r ?? 0); if (o.late) return A; A.arms[0](); o.hold?.(g, A); A.arms[1](); return A; }
+/** Like look, but the pupils follow the point to. */
+function gaze(g, f, kind, s, dir, head, k, r, to) {
+  const co = Math.cos(head), si = Math.sin(head), h0 = kind === 'girl' ? -476 : -544, P2 = [-2, 37].map((a) => f.world([a * co + 44 * si, h0 + a * si - 44 * co])), m = mix(P2[0], P2[1], 0.5), d = Math.hypot(to[0] - m[0], to[1] - m[1]) || 1, v = [(to[0] - m[0]) / d, (to[1] - m[1]) / d], w = 13 * s;
+  for (const p of P2) { if (k > 0.6) { eye(g, ...p, 11.5 * s, k, { color: P.rose, lash: 3, r: dir * (head + r) }); continue; } at(g, p[0], p[1], () => { const e = new Path2D(), ry = w * 1.28 * (1 - k); e.ellipse(0, 0, w * 0.84, ry, 0, 0, TAU); g.fillStyle = '#ffd3de'; g.fill(e); g.save(); g.clip(e); const x = v[0] * w * 0.4, y = v[1] * w * 0.72; g.fillStyle = P.ink; g.beginPath(); g.ellipse(x, y, w * 0.47, w * 0.6, 0, 0, TAU); g.fill(); g.fillStyle = '#fff6ee'; g.beginPath(); g.arc(x - w * 0.12, y - w * 0.22, w * 0.15, 0, TAU); g.fill(); g.restore(); }); }
+}
+function gal(g, o) { const s = o.s ?? 1, A = figure(g, 'girl', { wear: DRESS, len: 0.85, wind: 0.14, ...o, late: [0, 1] }); (o.at ? gaze : look)(g, A, 'girl', s, o.dir ?? 1, o.head ?? 0, o.lid ?? lids(o.T, 0.3), o.r ?? 0, o.at); o.skirt?.(g, A); if (o.noarms) return A; A.arms[0](); o.hold?.(g, A); A.arms[1](); return A; }
+function guy(g, o) { const s = o.s ?? 1, A = figure(g, 'boy', { ...o, late: [0, 1] }); (o.at ? gaze : look)(g, A, 'boy', s, o.dir ?? 1, o.head ?? 0, o.lid ?? lids(o.T, 0.9), o.r ?? 0, o.at); if (o.late) return A; A.arms[0](); o.hold?.(g, A); A.arms[1](); return A; }
 const star5 = (r, q = 0.48) => { const p = new Path2D(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, d = i % 2 ? r * q : r; p[i ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); } p.closePath(); return p; };
 
 /** One soft arm from a to b (length L), the elbow on the side sd. For two people holding each other. */
@@ -23,8 +28,8 @@ function waltz(g, x, y, s, T, ph, { tw = 0, lid } = {}) {
   const she = spot(gx, y, s, dir, r), he = spot(bx, y, s, -1, r), H = [gx + 116 * s, y - 602 * s], M = [x, y - 424 * s], m1 = clamp(u / 0.4), m2 = clamp((u - 0.4) / 0.6), to = (p) => mix(mix(p, M, m1), H, m2), len = (a, b, L) => Math.min(L, Math.max(L * 0.62, Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.07)), hs = he(-62, 468), hh = to(she(-16, 350)), ss = she(44, 436), sh = to(he(4, 496));
   soft(g, mix(she(14, 432), she(-42, 436), u), mix(he(44, 500), she(-104, 300), u), 190 * s, 1, 30, s);
   soft(g, mix(he(-40, 440), he(62, 474), u), mix(she(-64, 352), he(100, 268), u), 226 * s, -1, 42, s);
-  guy(g, { x: bx, y, s, dir: -1, r, T, head: 0.13 - 0.1 * u, lid, feet: [[10 * w, -16 * lift(0)], [10 * w, -16 * lift(1)]], late: 1 });
-  gal(g, { x: gx, y, s, dir, r, T, wind: 0.2 + 0.5 * u, head: -0.05, lid, noarms: 1, feet: [[-8 * w, -14 * lift(1)], [-8 * w, -14 * lift(0)]] });
+  guy(g, { x: bx, y, s, dir: -1, r, T, head: 0.19 - 0.1 * u, lid: lid ?? 0.02 + 0.95 * blink(T, 0.25, 5.2), at: she(16, 520), feet: [[10 * w, -16 * lift(0)], [10 * w, -16 * lift(1)]], late: 1 });
+  gal(g, { x: gx, y, s, dir, r, T, wind: 0.2 + 0.5 * u, head: -0.17 + 0.08 * u, lid: lid ?? 0.02 + 0.95 * blink(T, 0.6, 5.2), at: he(-16, 588), noarms: 1, feet: [[-8 * w, -14 * lift(1)], [-8 * w, -14 * lift(0)]] });
   soft(g, hs, hh, len(hs, hh, 206 * s), -1, 42, s); soft(g, ss, sh, len(ss, sh, 184 * s), 1, 30, s);
 }
 
@@ -55,7 +60,7 @@ function street(g, T, b, pair, { flies = 0, k = 1 } = {}) {
 }
 function blackout(g, t, c) {
   const T = c.T, b = T < 5.9 ? -700 : lerp(-500, 1500, clamp((T - 5.95) / 0.42)), z = lerp(1.35, 1.0, ease((T - 2.2) / 2.6)) + 0.05 * ease((T - 6) / 1.5), tw = clamp((T - 3.55) / 1.5);
-  cam(g, 540, lerp(1290, 1190, ease((T - 2.2) / 2.6)), z, () => street(g, T, b, (q) => waltz(q, 540, G0, 0.95, T, bars(T), { tw: tw < 1 ? ease(tw) : 0, lid: T > 6.9 ? 1 : undefined }), { flies: ease((T - 6.3) / 0.6) }));
+  cam(g, 540, lerp(1290, 1190, ease((T - 2.2) / 2.6)), z, () => street(g, T, b, (q) => waltz(q, 540, G0, 0.95, T, bars(T), { tw: tw < 1 ? ease(tw) : 0 }), { flies: ease((T - 6.3) / 0.6) }));
 }
 
 // ---- 2: each of them has half a heart
@@ -194,7 +199,7 @@ function bunch(g, t, c) {
 function tonight(g, t, c) {
   const T = c.T, E = 42.43, ph = lerp(9.159, 10.658, (T - 36) / (E - 36)), b = lerp(1500, -700, clamp((T - 40.05) / 1.5)), far = ease((T - 37.3) / 1.5), end = ease((T - 41.3) / 1.13), tw = clamp((T - 38.15) / 1.4);
   cam(g, 540, lerp(lerp(1120, 1190, far), 1290, end), lerp(lerp(1.85, 1.0, far), 1.35, end), () => {
-    street(g, T, b, (q) => { if (T > 38.23 && T < 40.2) for (let i = 0; i < 30; i++) { const u = clamp((T - 38.23) / 0.5) * (1 - ease((T - 39.7) / 0.5)), a = i * TAU / 30 * 2 + T * 3.2, yy = i / 30; spark(q, 440 + (190 - 60 * yy) * Math.cos(a), G0 - 30 - 600 * yy + 34 * Math.sin(a), 22 * u * (0.6 + 0.4 * Math.sin(T * 6 + i)), { halo: 0.7 }); } waltz(q, 540, G0, 0.95, T, ph, { tw: tw < 1 ? ease(tw) : 0, lid: (T > 36.5 && T < 37.9) || (T > 40.1 && T < 41.7) ? 1 : undefined }); }, { flies: 1 - ease((T - 41.2) / 0.7) });
+    street(g, T, b, (q) => { if (T > 38.23 && T < 40.2) for (let i = 0; i < 30; i++) { const u = clamp((T - 38.23) / 0.5) * (1 - ease((T - 39.7) / 0.5)), a = i * TAU / 30 * 2 + T * 3.2, yy = i / 30; spark(q, 440 + (190 - 60 * yy) * Math.cos(a), G0 - 30 - 600 * yy + 34 * Math.sin(a), 22 * u * (0.6 + 0.4 * Math.sin(T * 6 + i)), { halo: 0.7 }); } waltz(q, 540, G0, 0.95, T, ph, { tw: tw < 1 ? ease(tw) : 0, lid: (T > 40.1 && T < 41.7) ? 1 : undefined }); }, { flies: 1 - ease((T - 41.2) / 0.7) });
     heart(g, 540, 905 + 8 * Math.sin(T * 3), 0.0, {});
   });
 }
