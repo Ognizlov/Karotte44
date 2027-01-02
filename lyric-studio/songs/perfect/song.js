@@ -7,20 +7,25 @@ const ROSE = '#e01f58', DRESS = '#c81b52', DIM = '#a81a48', BERRY = '#7a1546', P
 const lids = (T, o) => 0.05 + 0.95 * blink(T, o), sitY = (kind, y, s) => y + (kind === 'girl' ? 207 : 240) * s, SIT = [[40, -72], [48, -72]], BSIT = [[46, -84], [54, -84]];
 const disc = (g, x, y, r, o) => { if (r > 0) shape(g, box(x - r, y - r, 2 * r, 2 * r, r), o); };
 const BAR = 1.8945, bars = (T) => (T - 1.295) / (2 * BAR), pulse = (T, v = 6) => Math.exp(-mod1((T - 1.295) / (BAR / 3)) * (BAR / 3) * v), sway = (T) => Math.sin(TAU * bars(T));
-function gal(g, o) { const s = o.s ?? 1, A = figure(g, 'girl', { wear: DRESS, len: 0.85, wind: 0.14, ...o, late: [0, 1] }); look(g, A, 'girl', s, o.dir ?? 1, o.head ?? 0, o.lid ?? lids(o.T, 0.3), o.r ?? 0); o.skirt?.(g, A); A.arms[0](); o.hold?.(g, A); A.arms[1](); return A; }
+function gal(g, o) { const s = o.s ?? 1, A = figure(g, 'girl', { wear: DRESS, len: 0.85, wind: 0.14, ...o, late: [0, 1] }); look(g, A, 'girl', s, o.dir ?? 1, o.head ?? 0, o.lid ?? lids(o.T, 0.3), o.r ?? 0); o.skirt?.(g, A); if (o.noarms) return A; A.arms[0](); o.hold?.(g, A); A.arms[1](); return A; }
 function guy(g, o) { const s = o.s ?? 1, A = figure(g, 'boy', { ...o, late: [0, 1] }); look(g, A, 'boy', s, o.dir ?? 1, o.head ?? 0, o.lid ?? lids(o.T, 0.9), o.r ?? 0); if (o.late) return A; A.arms[0](); o.hold?.(g, A); A.arms[1](); return A; }
 const star5 = (r, q = 0.48) => { const p = new Path2D(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, d = i % 2 ? r * q : r; p[i ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); } p.closePath(); return p; };
 
-/** Both in a waltz. ph: bars / 2, tw 0..1: she turns once under his hand, pull: his free hand goes to that point. */
-function waltz(g, x, y, s, T, ph, { tw = 0, pull, pk = 0, gown = 0, lid } = {}) {
+/** One soft arm from a to b (length L), the elbow on the side sd. For two people holding each other. */
+function soft(g, a, b, L, sd, w, s) { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, k = Math.min(1, L / d), e = [a[0] + dx * k, a[1] + dy * k], o = Math.sqrt(Math.max(0, (L / 2) ** 2 - (d * k / 2) ** 2)) * 1.15 * sd, m = [(a[0] + e[0]) / 2 - dy / d * o, (a[1] + e[1]) / 2 + dx / d * o], p = new Path2D(); p.moveTo(...a); p.quadraticCurveTo(...m, ...e); g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.shadowColor = P.pink; g.shadowBlur = 12; g.lineWidth = (w + 9) * s; g.stroke(p); g.shadowBlur = 0; g.strokeStyle = P.ink; g.lineWidth = w * s; g.stroke(p); g.restore(); }
+/** A point on a body: q sideways in the picture, h up, leaning with it. */
+const spot = (x, y, s, dir, r) => (q, h) => [x + s * (q * Math.abs(dir) * Math.cos(r) + dir * h * Math.sin(r)), y - s * h * Math.cos(r)];
+
+/** Both in a slow dance: her arms around his neck, his around her waist. ph: bars / 2, tw 0..1: she turns once under his hand. */
+function waltz(g, x, y, s, T, ph, { tw = 0, lid } = {}) {
   const w = Math.sin(TAU * ph), q = mod1(ph * 2), hop = 12 * Math.sin(Math.PI * q) * s, up = Math.sin(clamp(tw) * Math.PI), u = ease(up * 1.6); x += 34 * w; y -= hop;
-  const gx = x - lerp(96, 150, u) * s, bx = x + 96 * s, r = 0.045 * w, c = Math.cos(tw * TAU), dir = Math.abs(c) < 0.62 ? (c < 0 ? -0.62 : 0.62) : c, lift = (i) => Math.max(0, Math.sin(TAU * (ph * 2 + i * 0.5)));
-  const H = mix([x - 8 * s, y - 418 * s + 8 * w], [gx + 78 * s, y - 606 * s], u), waist = [gx - 26 * s, y - 348 * s], sh = [bx - 2 * s, y - 486 * s];
-  const B = guy(g, { x: bx, y, s, dir: -1, r, T, head: 0.13 - 0.1 * u, lid, hr: mix(waist, H, u), hl: pk > 0 ? mix(H, pull, pk) : mix(H, [bx + 92 * s, y - 262 * s], u), feet: [[10 * w, -16 * lift(0)], [10 * w, -16 * lift(1)]], late: 1 });
-  const skirt = gown > 0 ? (c2, A) => at(c2, gx, y + hop, () => { const f = 20 * w + 60 * u, e = lerp(92, 150, gown), b = lerp(-160, 2, gown); shape(c2, `M-45 -334 C-76 -240 ${-e + f * 0.2} -120 ${-e - 30 + f * 0.4} ${b} C-90 ${b + 16} -50 ${b - 12} 0 ${b + 6} C50 ${b + 18} 90 ${b - 10} ${e + 10 + f * 0.4} ${b} C${e - 20} -130 76 -240 45 -334 Z`, { fill: DRESS, stroke: P.hot, lw: 5, glow: 18 }); for (const k of [-0.55, -0.15, 0.28, 0.66]) line(c2, [[k * 60, -300], [k * 130 + f * 0.2, b - 120], [k * e * 1.25 + f * 0.4, b - 14]], { color: P.hot, lw: 3, a: 0.6, glow: 4 }); line(c2, [[-45, -332], [0, -326], [45, -332]], { color: P.gold, lw: 8 }); const R = rng(9); for (let i = 0; i < 22; i++) { const v = R(), px = (R() * 2 - 1) * lerp(40, e * 0.85, v), py = lerp(-290, b - 20, v); spark(c2, px + f * 0.4 * v, py, 9 + 7 * Math.abs(Math.sin(T * 3 + i)), { halo: 0.3, a: 0.5 + 0.5 * Math.sin(T * 4 + i * 2) }); } }, { s, sx: Math.sign(dir) * Math.max(0.8, Math.abs(dir)), r }) : undefined;
-  B.arms[pk > 0 ? 0 : 1](); if (pk <= 0 && u > 0) B.arms[0]();
-  const A = gal(g, { x: gx, y, s, dir, r, T, wind: 0.2 + 0.5 * u, head: -0.05, lid, skirt, hr: dir > 0 ? mix(sh, H, u) : mix(H, [gx - 92 * s, y - 330 * s], u), hl: dir > 0 ? mix(H, [gx - 92 * s, y - 330 * s], u) : mix(sh, H, u), feet: [[-8 * w, -14 * lift(1)], [-8 * w, -14 * lift(0)]] });
-  if (pk <= 0 && u < 0.5) { B.arms[0](); B.arms[1](); } else if (pk > 0) B.arms[1](); return { A, B, H };
+  const gx = x - lerp(88, 150, u) * s, bx = x + 88 * s, r = 0.03 * w, c = Math.cos(tw * TAU), dir = Math.abs(c) < 0.62 ? (c < 0 ? -0.62 : 0.62) : c, lift = (i) => Math.max(0, Math.sin(TAU * (ph * 2 + i * 0.5)));
+  const she = spot(gx, y, s, dir, r), he = spot(bx, y, s, -1, r), H = [gx + 116 * s, y - 602 * s], M = [x, y - 424 * s], m1 = clamp(u / 0.4), m2 = clamp((u - 0.4) / 0.6), to = (p) => mix(mix(p, M, m1), H, m2), len = (a, b, L) => Math.min(L, Math.max(L * 0.62, Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.07)), hs = he(-62, 468), hh = to(she(-16, 350)), ss = she(44, 436), sh = to(he(4, 496));
+  soft(g, mix(she(14, 432), she(-42, 436), u), mix(he(44, 500), she(-104, 300), u), 190 * s, 1, 30, s);
+  soft(g, mix(he(-40, 440), he(62, 474), u), mix(she(-64, 352), he(100, 268), u), 226 * s, -1, 42, s);
+  guy(g, { x: bx, y, s, dir: -1, r, T, head: 0.13 - 0.1 * u, lid, feet: [[10 * w, -16 * lift(0)], [10 * w, -16 * lift(1)]], late: 1 });
+  gal(g, { x: gx, y, s, dir, r, T, wind: 0.2 + 0.5 * u, head: -0.05, lid, noarms: 1, feet: [[-8 * w, -14 * lift(1)], [-8 * w, -14 * lift(0)]] });
+  soft(g, hs, hh, len(hs, hh, 206 * s), -1, 42, s); soft(g, ss, sh, len(ss, sh, 184 * s), 1, 30, s);
 }
 
 const pump = (g) => { shape(g, 'M-62 -58 C-64 -34 -60 -16 -58 -4 L-54 40 L-42 40 L-36 4 C-10 10 14 34 50 40 L126 40 C146 40 146 22 126 12 C104 2 82 -6 66 -24 C44 4 -30 -6 -62 -58 Z', { fill: ROSE, stroke: PALE, lw: 4 }); heart(g, 92, 8, 0.15, { fill: P.gold }); };
@@ -59,12 +64,12 @@ function halves(g, t, c) {
   const T = c.T, near = ease((T - 7.6) / 1.1), k = ease((T - 9.15) / 0.75), join = ease((T - 8.5) / 0.55), s = 1.62, f = s / 0.96, F = 2170, x = 540, w = sway(T), gx = x - lerp(lerp(240, 190, near), 73 * f, k), bx = x + lerp(lerp(240, 190, near), 73 * f, k), sh = k > 0.6 ? 1 : 0.05; night(g, T, { stars: 130 });
   cam(g, 540, 1190, lerp(1.0, 1.07, ease((T - 7.5) / 4)), () => {
     moon(g, 540, 1330, 470); for (let i = 0; i < 16; i++) { const q = i * TAU / 16 + T * 0.12, a = ease((T - 9.9) / 0.3); line(g, [[540 + 505 * Math.cos(q), 1330 + 505 * Math.sin(q)], [540 + (560 + 26 * pulse(T)) * Math.cos(q), 1330 + (560 + 26 * pulse(T)) * Math.sin(q)]], { color: P.gold, lw: 7, a }); } city(g, 1900, T, { seed: 91, h: 0.9 }); g.fillStyle = '#0a0610'; g.fillRect(-200, 1900, 1500, 500);
-    const B = guy(g, { x: bx, y: F, s, dir: -1, r: 0.015 * w, T, head: 0.2 * k + 0.08, lid: sh, hr: mix([lerp(bx - 74, x + 74, join), F - 372 * f], [gx - 42 * f, F - 390 * f], k), hl: mix([bx + 92 * f, F - 270 * f], [gx - 34 * f, F - 446 * f], k), late: 1 });
-    const A = { x: gx, y: F, s, r: 0.015 * w, T, wind: lerp(0.5, 0.22, k), head: -0.03, lid: sh, hr: mix([lerp(gx + 74, x - 74, join), F - 372 * f], [bx + 56 * f, F - 440 * f], k), hl: mix([gx - 84 * f, F - 250 * f], [bx + 34 * f, F - 384 * f], k) };
+    const r = 0.015 * w, she = spot(gx, F, f, 1, r), he = spot(bx, F, f, -1, r), lay = F - 395 * f + 6 * w, hh = (q) => lerp(q < 0 ? gx + 62 : bx - 52, x, join), len = (a, b, L) => Math.min(L, Math.max(L * 0.6, Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.07));
+    soft(g, mix(she(-44, 436), she(14, 432), k), mix(she(-84, 256), he(44, 500), k), 190 * f, 1, 30, f); soft(g, mix(he(62, 474), he(-40, 440), k), mix(he(98, 268), she(-66, 352), k), 226 * f, -1, 42, f);
+    guy(g, { x: bx, y: F, s: f, dir: -1, r, T, head: 0.14 * k + 0.08, lid: sh, late: 1 });
     const hearts = () => { const y = F - 395 * f + 6 * w, hx = (q) => lerp(q < 0 ? gx + 62 : bx - 52, x, join), b = 1 + 0.16 * pulse(T, 5); glow(g, x, y, 260 * join, '#ff3d78', 0.55); at(g, hx(-1), y, () => shape(g, HALF, { fill: ROSE, stroke: P.gold, lw: 5, glow: 18 }), { s: 0.78 * b, r: -0.25 * (1 - join) }); at(g, hx(1), y, () => shape(g, HALF2, { fill: P.hot, stroke: P.gold, lw: 5, glow: 18 }), { s: 0.78 * b, r: 0.25 * (1 - join) }); if (T > 9.02) shower(g, x, y, T - 9.02, { n: 30, v: 1100, hearts: 0.6, life: 1.2 }); };
-    if (k < 0.02) { B.arms[0](); B.arms[1](); }
-    gal(g, { ...A, skirt: k >= 0.02 ? hearts : undefined }); if (k < 0.02) hearts();
-    if (k >= 0.02) { B.arms[0](); B.arms[1](); }
+    gal(g, { x: gx, y: F, s: f, r, T, wind: lerp(0.5, 0.22, k), head: -0.03 - 0.05 * k, lid: sh, noarms: 1, skirt: k >= 0.02 ? hearts : undefined });
+    const a = he(-62, 462), b = mix([hh(1) + 26, lay + 34], she(-18, 350), k), c2 = she(44, 434), d = mix([hh(-1) - 30, lay + 40], he(6, 496), k); soft(g, a, b, len(a, b, 206 * f), -1, 42, f); soft(g, c2, d, len(c2, d, 184 * f), 1, 30, f); if (k < 0.02) hearts();
   }); drift(g, T, 16, 5, { hearts: 0.5 });
 }
 
